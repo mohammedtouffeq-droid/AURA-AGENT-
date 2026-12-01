@@ -3728,6 +3728,16 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                 )
 
             preview_entry = next((wf["path"] for wf in written_files if wf["path"].lower().endswith((".html", ".htm"))), "")
+            preview_html = ""
+            files_content: List[Dict[str, Any]] = []
+            for wf in written_files[:6]:
+                fp = _safe_resolve_under(ws_dir, wf["path"])
+                if fp and fp.exists():
+                    raw_f = fp.read_text(encoding="utf-8", errors="replace")
+                    if wf["path"] == preview_entry and len(raw_f) <= 140000:
+                        preview_html = raw_f
+                    if len(raw_f) <= 60000:
+                        files_content.append({"path": wf["path"], "content": raw_f})
             tools_used = list(getattr(brain, "last_tools", []) or [])
             tools_used.append({"name": "autonomous_verify", "output": f"Completed in {len(passes_log)}/{max_passes} pass(es) · {'0 Errors (100% Verified)' if not verify_errors else f'{len(verify_errors)} remaining'}"})
             for wf in written_files:
@@ -3743,9 +3753,11 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                 "max_passes": max_passes,
                 "verified_clean": len(verify_errors) == 0,
                 "written_files": written_files,
+                "files_content": files_content,
                 "verify_errors": verify_errors,
                 "preview_entry": preview_entry,
                 "preview_url": f"/api/workspace/preview/{preview_entry}" if preview_entry else "",
+                "preview_html": preview_html,
                 "tools": tools_used,
                 "quota": quota_status,
                 "membership": mem,

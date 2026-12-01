@@ -304,9 +304,9 @@
         if (action === 'open_computer') { close(); if (typeof global.toggleAgentWorkspace === 'function') global.toggleAgentWorkspace('computer'); return; }
         if (action === 'permission_demo_browser') { await launchBrowserWithPerm(); return; }
         if (action === 'permission_demo_screen') { await launchScreenWithPerm(); return; }
-        if (action === 'open_work') { close(); if (typeof global.setAuraWorkspaceMode === 'function') global.setAuraWorkspaceMode('work'); return; }
-        if (action === 'open_work_ext') { close(); if (global.AuraWorkIDE) { await global.AuraWorkIDE.open(); global.AuraWorkIDE.setRail('extensions'); } return; }
-        if (action === 'open_work_memory') { close(); if (global.AuraWorkIDE) { await global.AuraWorkIDE.open(); global.AuraWorkIDE.setRail('memory'); } return; }
+        if (action === 'open_work') { close(); if (typeof global.openApexStudio === 'function') global.openApexStudio('workspace'); return; }
+        if (action === 'open_work_ext') { close(); if (typeof global.openModelSettings === 'function') global.openModelSettings('workide'); return; }
+        if (action === 'open_work_memory') { close(); if (typeof global.openApexStudio === 'function') global.openApexStudio('heal'); return; }
         if (action === 'open_studio') { close(); if (typeof global.openApexStudio === 'function') global.openApexStudio(); return; }
         if (action === 'open_vox_call') { close(); if (typeof global.openVoiceCallHud === 'function') global.openVoiceCallHud(true); return; }
         if (action === 'open_vox_console') { close(); if (typeof global.openJarvisConsole === 'function') global.openJarvisConsole(); return; }

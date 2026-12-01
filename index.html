@@ -5719,16 +5719,30 @@
             box-shadow: 0 40px 120px rgba(0, 0, 0, 0.88), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
             border-radius: 20px !important;
         }
+        .settings-field-grid > *,
+        .settings-field-group {
+            min-width: 0 !important;
+        }
         .settings-field-group select {
+            width: 100% !important;
+            max-width: 100% !important;
+            min-width: 0 !important;
+            box-sizing: border-box !important;
             white-space: nowrap !important;
             overflow: hidden !important;
             text-overflow: ellipsis !important;
             height: 38px !important;
-            padding-right: 28px !important;
+            padding: 0 28px 0 11px !important;
+            line-height: 36px !important;
+        }
+        .welcome-hero {
+            background: radial-gradient(ellipse at center, rgba(6, 8, 12, 0.54) 0%, rgba(6, 8, 12, 0.18) 58%, transparent 78%);
+            padding: 18px 26px;
+            border-radius: 24px;
         }
         .hero-subtitle, #heroGreetingSubtitle {
-            color: rgba(248, 250, 252, 0.92) !important;
-            text-shadow: 0 2px 16px rgba(0, 0, 0, 0.92), 0 1px 4px rgba(0, 0, 0, 0.95) !important;
+            color: rgba(248, 250, 252, 0.95) !important;
+            text-shadow: 0 2px 16px rgba(0, 0, 0, 0.94), 0 1px 4px rgba(0, 0, 0, 0.98) !important;
         }
         #settingsWallpaperGrid {
             grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
@@ -5762,6 +5776,9 @@
         .sub-plan-eyebrow {
             font-size: 9.5px !important;
             line-height: 1.35 !important;
+            min-height: 28px !important;
+            display: flex !important;
+            align-items: flex-start !important;
         }
         .btn-header-ultra {
             height: 28px; padding: 0 10px; border-radius: 8px;
@@ -7653,7 +7670,11 @@
                             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
                                 <button type="button" class="settings-btn-primary" onclick="downloadAuraLaptopCompanion()">Download aura_desktop_agent.py</button>
                                 <button type="button" class="settings-btn-ghost" onclick="checkLocalLaptopBridgeStatus()">Re-Check Connection</button>
+                                <button type="button" class="settings-btn-ghost" onclick="testAuraLaptopBridgeFromSettings()">Test Bridge</button>
                                 <button type="button" class="settings-btn-ghost" onclick="closeModelSettings(); openApexStudio();">Open Engineering Studio</button>
+                            </div>
+                            <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap;">
+                                <input id="laptopBridgeTokenInput" type="password" placeholder="Pair Token (auto-saved on download, or paste from terminal aura_pc_...)" oninput="saveLocalLaptopBridgeToken(this.value)" style="flex:1;min-width:220px;margin:0;height:32px;font-size:11.5px;font-family:var(--font-code);">
                             </div>
                             <div id="laptopCompanionNote" style="font-size:11.5px;color:#6ee7b7;font-family:var(--font-code);min-height:16px;"></div>
                         </div>
@@ -10535,9 +10556,10 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                     const localVaultThreads = (parsedVault && parsedVault.payload && Array.isArray(parsedVault.payload.threads))
                         ? parsedVault.payload.threads
                         : [];
-                    if (authMode === 'login' && parsedVault && localVaultThreads.length > (data.threads_count || 0)) {
+                    const vaultOwnerMatch = Boolean(parsedVault && parsedVault.payload && (!parsedVault.payload.username || String(parsedVault.payload.username).trim().toLowerCase() === String(u || '').trim().toLowerCase()));
+                    if (authMode === 'login' && parsedVault && localVaultThreads.length > (data.threads_count || 0) && localVaultThreads.length > 0 && vaultOwnerMatch) {
                         let restoredSigned = false;
-                        if (parsedVault.version === 2 && parsedVault.signature) {
+                        if (parsedVault.version === 2 && parsedVault.signature && parsedVault.user_id && currentUser && Number(parsedVault.user_id) === Number(currentUser.id)) {
                             try {
                                 const rRes = await apiFetch('/api/auth/restore_vault', {
                                     method: 'POST',
@@ -11916,12 +11938,16 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                     setScopedActiveThread(currentThreadId);
                 }
 
-                // Relentless Zero-Bug Auto-Verify Execution Loop (Paid Plus/Pro/Ultra + Owner only)
+                // Relentless Zero-Bug Auto-Verify Execution Loop (Paid Plus/Pro/Ultra + Owner only; default ON for paid)
                 const _paidRankNow = Number((activeMembershipState && activeMembershipState.rank) || 0);
-                const _isRelentlessOn = (() => {
-                    try { return localStorage.getItem('aura_relentless_auto_mode') === '1'; } catch (_) { return false; }
-                })();
                 const _isOwnerNow = typeof isCurrentUserKeyAdmin === 'function' && isCurrentUserKeyAdmin();
+                const _isRelentlessOn = (() => {
+                    try {
+                        const raw = localStorage.getItem('aura_relentless_auto_mode');
+                        if (raw === null && (_paidRankNow >= 3 || _isOwnerNow)) return true;
+                        return raw === '1';
+                    } catch (_) { return false; }
+                })();
                 if (_isRelentlessOn && (_paidRankNow >= 3 || _isOwnerNow) && text && !text.startsWith('/') && (!attachedToSend || attachedToSend.length === 0)) {
                     try {
                         const _maxP = (_paidRankNow >= 5 || _isOwnerNow) ? 8 : (_paidRankNow >= 4 ? 5 : 3);
@@ -11941,6 +11967,9 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                                 turnData.thinking.style.display = 'none';
                                 const passesArr = Array.isArray(autoData.passes) ? autoData.passes : [];
                                 const writtenArr = Array.isArray(autoData.written_files) ? autoData.written_files : [];
+                                const filesContentArr = Array.isArray(autoData.files_content) ? autoData.files_content : [];
+                                window._lastAutonomousFiles = filesContentArr;
+                                window._lastAutonomousPreviewHtml = autoData.preview_html || '';
                                 const cleanOk = Boolean(autoData.verified_clean);
                                 const badgeBg = cleanOk ? 'rgba(52,211,153,0.14)' : 'rgba(251,191,36,0.14)';
                                 const badgeClr = cleanOk ? '#34d399' : '#fbbf24';
@@ -11950,14 +11979,18 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                                       writtenArr.map(wf => `<span style="padding:2px 8px;border-radius:999px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);font-size:11px;color:#e4e4e7;">✓ ${escapeHtml(wf.path)} (${wf.lines}L)</span>`).join('') +
                                       `</div>`
                                     : '';
-                                const prevHtml = autoData.preview_url
-                                    ? `<a href="${escapeHtml(autoData.preview_url)}" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:5px;margin-top:8px;padding:4px 10px;border-radius:8px;background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.35);color:#7dd3fc;font-size:11.5px;font-weight:700;text-decoration:none;">↗ Open Verified Live Preview</a>`
+                                const prevHtml = (autoData.preview_url || autoData.preview_html)
+                                    ? `<button type="button" onclick="openVerifiedPreviewHtml('${escapeHtml(autoData.preview_url || '')}')" style="display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:8px;background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.35);color:#7dd3fc;font-size:11.5px;font-weight:700;cursor:pointer;">↗ Open Verified Live Preview</button>`
                                     : '';
+                                const syncPcBtn = filesContentArr.length
+                                    ? `<button type="button" onclick="syncGeneratedFilesToLaptop(window._lastAutonomousFiles)" style="display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:8px;background:rgba(52,211,153,0.14);border:1px solid rgba(52,211,153,0.35);color:#6ee7b7;font-size:11.5px;font-weight:700;cursor:pointer;">⬇ Sync to My Laptop</button>`
+                                    : '';
+                                const actionRow = (prevHtml || syncPcBtn) ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">${prevHtml}${syncPcBtn}</div>` : '';
                                 const summaryCard = `<div style="margin-bottom:12px;padding:10px 12px;border-radius:11px;background:${badgeBg};border:1px solid ${badgeBorder};font-size:12px;">` +
                                     `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">` +
                                     `<strong style="color:${badgeClr};">⚡ Relentless Auto-Verify · ${cleanOk ? '0 Errors (100% Verified)' : ((autoData.verify_errors || []).length + ' issue(s) noted')}</strong>` +
                                     `<span style="color:#a1a1aa;font-size:11px;">Pass ${passesArr.length || 1}/${autoData.max_passes || _maxP}</span>` +
-                                    `</div>${filesHtml}${prevHtml}</div>`;
+                                    `</div>${filesHtml}${actionRow}</div>`;
                                 turnData.bubble.innerHTML = summaryCard + renderMarkdown(autoData.reply);
                                 if (typeof hydrateInlineVisualCards === 'function') hydrateInlineVisualCards(turnData.bubble);
                                 if (typeof maybeAutoOpenArtifact === 'function') maybeAutoOpenArtifact(autoData.reply);
@@ -12319,7 +12352,8 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
 
                 if (allowAutoRestore && missingLocally.length > 0 && currentUser.username) {
                     let synced = null;
-                    if (localVault.signature && localVault.version === 2 && serverThreads.length === 0) {
+                    const vOwnerOk = Boolean(localVault && localVault.payload && (!localVault.payload.username || String(localVault.payload.username).trim().toLowerCase() === String(currentUser.username).trim().toLowerCase()));
+                    if (vOwnerOk && localVault.signature && localVault.version === 2 && localVault.user_id && Number(localVault.user_id) === Number(currentUser.id) && serverThreads.length === 0) {
                         try {
                             const rRes = await apiFetch('/api/auth/restore_vault', {
                                 method: 'POST',
@@ -15910,7 +15944,7 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
             const fallbackPlans = [
                 { id: 'tier_3', plan_number: 1, rank: 3, name: 'AURA Plus', price_label: '$40', duration_label: '20 Days', daily_limit: 100, unlimited: false, feature_coverage: '+40% Brain · Plus Luxury Suite', features: ['+40% Enhanced AURA Brain — Real Web Apps & Localhost Preview', '100 Chats / Day (24h Rolling) · 20-Day Admin Renewable', 'Champagne-Obsidian Luxury Workspace & 12 Exclusive 4K Wallpapers', 'Terminal Execution, Live Split Preview & Multi-File Diffs', 'Self-Healing Error Repair & Polyglot Code Sandbox'] },
                 { id: 'tier_4', plan_number: 2, rank: 4, name: 'AURA Pro', price_label: '$79', duration_label: '30 Days', daily_limit: 300, unlimited: false, feature_coverage: '+60% Over Plus · Pro Executive', features: ['+60% Stronger Pro Brain Beyond Plus — Deep Architecture', '6 Unlocked VOX Neural Voice Personas + Studio Controls', '300 Chats / Day (3x Plus Capacity) · 30-Day Validity', 'Distinct Sapphire-Titanium Executive UI & 24 Pro 4K Wallpapers', 'Parallel 4-Agent War Room, Git Diffs & Security AST Audits'] },
-                { id: 'tier_5', plan_number: 3, rank: 5, name: 'AURA Ultra', price_label: '$149', duration_label: '30 Days', daily_limit: null, unlimited: true, feature_coverage: 'Antigravity + Codex + Cloud Class', features: ['Flagship Ultra Autonomous Brain (Antigravity + Codex + Cloud)', 'Full Live Browser Control & Computer-Use Automation', 'Unlimited Daily Chats (Zero 24h Cap) · 30-Day Custom Validity', 'Distinct Liquid-Chrome Diamond UI + ALL 170+ 4K Wallpapers', 'Full VS Code Work IDE, 32+ Free Extensions & Self-Healing Memory'] }
+                { id: 'tier_5', plan_number: 3, rank: 5, name: 'AURA Ultra', price_label: '$149', duration_label: '30 Days', daily_limit: null, unlimited: true, feature_coverage: 'Antigravity + Codex + Cloud Class', features: ['Flagship Ultra Autonomous Brain (Antigravity + Codex + Cloud)', 'Full Live Browser Control & Computer-Use Automation', 'Unlimited Daily Chats (Zero 24h Cap) · 30-Day Custom Validity', 'Distinct Liquid-Chrome Diamond UI + ALL 170+ 4K Wallpapers', '100 Antigravity Ultra Powers, 8-Pass Zero-Bug Loop & Laptop Bridge'] }
             ];
             const paidPlans = (cachedMembershipTiers && cachedMembershipTiers.length)
                 ? cachedMembershipTiers.filter(t => Number(t.rank || 0) >= 3)
@@ -16293,8 +16327,90 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
 
         function syncWorkIdeSettingsUI() {
             const cb = document.getElementById('toggleRelentlessAutoMode');
-            if (cb) cb.checked = localStorage.getItem('aura_relentless_auto_mode') === '1';
+            const rank = Number((activeMembershipState && activeMembershipState.rank) || 0);
+            const rawMode = localStorage.getItem('aura_relentless_auto_mode');
+            if (cb) cb.checked = (rank >= 3 && rawMode === null) ? true : (rawMode === '1');
+            const tokInp = document.getElementById('laptopBridgeTokenInput');
+            if (tokInp && !tokInp.value) {
+                try { tokInp.value = localStorage.getItem('aura_laptop_bridge_token') || ''; } catch (_) {}
+            }
             checkLocalLaptopBridgeStatus();
+        }
+
+        function saveLocalLaptopBridgeToken(val) {
+            try { localStorage.setItem('aura_laptop_bridge_token', String(val || '').trim()); } catch (_) {}
+        }
+
+        function openVerifiedPreviewHtml(fallbackUrl) {
+            const html = window._lastAutonomousPreviewHtml || '';
+            if (html) {
+                const blob = new Blob([html], { type: 'text/html' });
+                const bUrl = URL.createObjectURL(blob);
+                window.open(bUrl, '_blank', 'noopener,noreferrer');
+                setTimeout(() => URL.revokeObjectURL(bUrl), 30000);
+                return;
+            }
+            if (fallbackUrl) window.open(fallbackUrl, '_blank', 'noopener,noreferrer');
+        }
+
+        async function executeOnLocalLaptopBridge(endpoint, payload, permSpec) {
+            const tok = (document.getElementById('laptopBridgeTokenInput')?.value || localStorage.getItem('aura_laptop_bridge_token') || '').trim();
+            if (!tok) {
+                if (typeof showBridgeToast === 'function') showBridgeToast('Download & run aura_desktop_agent.py (or paste Pair Token in Settings → Laptop Automation).', '#fbbf24');
+                openModelSettings('workide');
+                return null;
+            }
+            if (typeof window.requestAuraActionPermission === 'function' && permSpec) {
+                const perm = await window.requestAuraActionPermission(permSpec);
+                if (!perm.allowed) return null;
+            }
+            const res = await fetch('http://127.0.0.1:5055' + endpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-Aura-Bridge-Token': tok },
+                body: JSON.stringify(payload || {})
+            });
+            return await res.json().catch(() => ({ ok: false, error: 'Bridge JSON error' }));
+        }
+
+        async function syncGeneratedFilesToLaptop(files) {
+            const list = Array.isArray(files) ? files : [];
+            if (!list.length) return;
+            const res = await executeOnLocalLaptopBridge('/write_file', { path: list[0].path, content: list[0].content }, {
+                category: 'laptop_bridge',
+                title: 'Sync Verified Files to Your Laptop?',
+                action: `Write ${list.length} verified file(s) into ~/AURA_Projects`,
+                target: '127.0.0.1:5055 (Local Laptop Bridge)',
+                risk: 'MEDIUM'
+            });
+            if (!res) return;
+            for (let i = 1; i < list.length; i++) {
+                await executeOnLocalLaptopBridge('/write_file', { path: list[i].path, content: list[i].content }, null);
+            }
+            if (typeof showBridgeToast === 'function') {
+                showBridgeToast(res.ok ? `Synced ${list.length} file(s) to ${res.saved || '~/AURA_Projects'}!` : (res.error || 'Sync failed — check Pair Token.'), res.ok ? '#34d399' : '#fca5a5');
+            }
+        }
+
+        async function testAuraLaptopBridgeFromSettings() {
+            const note = document.getElementById('laptopCompanionNote');
+            try {
+                const res = await executeOnLocalLaptopBridge('/write_file', {
+                    path: 'aura_bridge_test.txt',
+                    content: 'AURA Universal Laptop Automation Bridge Verified! ' + new Date().toISOString() + '\n'
+                }, {
+                    category: 'laptop_bridge',
+                    title: 'Verify Local Laptop Bridge?',
+                    action: 'Write aura_bridge_test.txt into ~/AURA_Projects',
+                    target: '127.0.0.1:5055',
+                    risk: 'LOW'
+                });
+                if (note && res) {
+                    note.style.color = res.ok ? '#6ee7b7' : '#fca5a5';
+                    note.textContent = res.ok ? `✓ Verified! Saved directly to ${res.saved}` : `✕ ${res.error || 'Check Pair Token or run python aura_desktop_agent.py'}`;
+                }
+            } catch (err) {
+                if (note) { note.style.color = '#fca5a5'; note.textContent = 'Local agent not reachable on 127.0.0.1:5055 — run `python aura_desktop_agent.py` first.'; }
+            }
         }
 
         function toggleRelentlessAutonomousMode(enabled) {
