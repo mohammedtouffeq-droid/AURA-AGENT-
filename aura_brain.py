@@ -5262,22 +5262,26 @@ The unified pipeline processed your instruction across all core engines (**Time:
             # Check if Gemini called tools
             tool_calls = [p["functionCall"] for p in parts if "functionCall" in p]
 
-            if not _explicit_browser_open_request(user_prompt):
-                blocked_browser_calls = [
-                    call for call in tool_calls if call.get("name") == "tool_open_browser"
+            browser_open_allowed = _explicit_browser_open_request(user_prompt)
+            blocked_browser_requested = (
+                not browser_open_allowed
+                and any(call.get("name") == "tool_open_browser" for call in tool_calls)
+            )
+            if blocked_browser_requested:
+                active_tools_decl = [
+                    {
+                        **declaration,
+                        "functionDeclarations": [
+                            tool_declaration
+                            for tool_declaration in declaration["functionDeclarations"]
+                            if tool_declaration.get("name") != "tool_open_browser"
+                        ],
+                    }
+                    if isinstance(declaration, dict)
+                    and isinstance(declaration.get("functionDeclarations"), list)
+                    else declaration
+                    for declaration in active_tools_decl
                 ]
-                if blocked_browser_calls:
-                    tool_calls = [call for call in tool_calls if call.get("name") != "tool_open_browser"]
-                    if not tool_calls:
-                        return "I didn't open a browser because you didn't ask me to. What would you like help with?"
-                    model_turn["parts"] = [
-                        part for part in parts
-                        if not (
-                            isinstance(part, dict)
-                            and isinstance(part.get("functionCall"), dict)
-                            and part["functionCall"].get("name") == "tool_open_browser"
-                        )
-                    ]
 
             if not tool_calls:
                 reply_texts = [p["text"] for p in parts if "text" in p]
@@ -5295,16 +5299,22 @@ The unified pipeline processed your instruction across all core engines (**Time:
                 func_name = call.get("name")
                 args = call.get("args", {})
                 call_id = call.get("id", "call_default")
-                print(f"[*] AURA Runtime: Executing {func_name} with {args}")
 
                 tool_func = AVAILABLE_TOOLS.get(func_name)
-                if func_name in HOST_PRIVILEGED_TOOLS and is_restricted_web_user:
+                if func_name == "tool_open_browser" and not browser_open_allowed:
+                    result = {
+                        "success": False,
+                        "blocked": True,
+                        "error": "Browser was not opened because the user did not explicitly request it.",
+                    }
+                elif func_name in HOST_PRIVILEGED_TOOLS and is_restricted_web_user:
                     result = {
                         "success": False,
                         "blocked": True,
                         "error": f"Permission denied: '{func_name}' requires administrator privileges and is disabled for standard user accounts.",
                     }
                 elif tool_func:
+                    print(f"[*] AURA Runtime: Executing {func_name} with {args}")
                     import inspect
                     tool_sig = inspect.signature(tool_func)
                     kwargs = dict(args) if isinstance(args, dict) else {}

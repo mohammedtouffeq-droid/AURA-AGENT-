@@ -54,7 +54,7 @@ class ModelSettingsTests(unittest.TestCase):
         self.assertEqual(request.headers["X-goog-api-key"], "pool-only-key")
         self.assertEqual(result["candidates"][0]["content"]["parts"][0]["text"], "Configured key works.")
 
-    def test_browser_tool_requires_an_explicit_open_request(self) -> None:
+    def test_browser_tool_requires_an_explicit_open_request_without_blocking_chat(self) -> None:
         browser_open = Mock(return_value={"success": True})
         model_tool_response = {
             "candidates": [{
@@ -69,15 +69,35 @@ class ModelSettingsTests(unittest.TestCase):
                 }
             }]
         }
-        brain = AuraBrain()
-        with (
-            patch.object(brain, "_call_api", return_value=model_tool_response),
-            patch.dict(aura_brain.AVAILABLE_TOOLS, {"tool_open_browser": browser_open}),
-        ):
-            reply = brain.think_and_act("?", max_turns=1)
+        model_text_response = {
+            "candidates": [{
+                "content": {
+                    "role": "model",
+                    "parts": [{"text": "Hi! What can I help you with?"}],
+                }
+            }]
+        }
 
-        browser_open.assert_not_called()
-        self.assertIn("didn't ask me to", reply)
+        for prompt in ("?", "hello"):
+            with self.subTest(prompt=prompt):
+                brain = AuraBrain()
+                with (
+                    patch.object(
+                        brain,
+                        "_call_api",
+                        side_effect=[model_tool_response, model_text_response],
+                    ) as call_api,
+                    patch.dict(aura_brain.AVAILABLE_TOOLS, {"tool_open_browser": browser_open}),
+                ):
+                    reply = brain.think_and_act(prompt, max_turns=2)
+
+                browser_open.assert_not_called()
+                self.assertEqual(reply, "Hi! What can I help you with?")
+                self.assertNotIn("didn't ask me to", reply)
+                self.assertNotIn(
+                    "tool_open_browser",
+                    str(call_api.call_args_list[1].args[1]),
+                )
 
     def test_provider_selection_is_validated_and_persisted(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
