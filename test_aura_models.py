@@ -94,10 +94,34 @@ class ModelSettingsTests(unittest.TestCase):
                 browser_open.assert_not_called()
                 self.assertEqual(reply, "Hi! What can I help you with?")
                 self.assertNotIn("didn't ask me to", reply)
-                self.assertNotIn(
-                    "tool_open_browser",
-                    str(call_api.call_args_list[1].args[1]),
-                )
+                for api_call in call_api.call_args_list:
+                    declarations = str(api_call.args[1])
+                    self.assertNotIn("tool_open_browser", declarations)
+                    self.assertNotIn("tool_browser_action", declarations)
+
+    def test_offline_greeting_ignores_system_framing_and_stale_browser_refusal(self) -> None:
+        brain = AuraBrain()
+        history = [{
+            "role": "model",
+            "parts": [{"text": "I didn't open a browser because you didn't ask me to. What would you like help with?"}],
+        }]
+        framed_prompt = "[LANGUAGE LOCK: English]\nBrowser tools are available.\n\nhello"
+        with (
+            patch.object(aura_brain, "API_KEY", ""),
+            patch.object(aura_brain, "API_KEY_POOL", []),
+            patch.object(aura_brain, "ENV", {}),
+        ):
+            brain.api_key = ""
+            reply = brain.think_and_act(
+                framed_prompt,
+                conversation_history=history,
+                offline_user_prompt="hello",
+                max_turns=1,
+            )
+
+        self.assertIn("How can I help you today?", reply)
+        self.assertEqual(brain.last_tools, [])
+        self.assertEqual(history[0]["parts"][0]["text"], "I didn't open a browser because you didn't ask me to. What would you like help with?")
 
     def test_provider_selection_is_validated_and_persisted(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:

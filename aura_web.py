@@ -2086,6 +2086,7 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                 permission_mode=permission_mode,
                 approved=approved,
                 conversation_history=conv_history,
+                offline_user_prompt=prompt,
             )
             if engine_plan is not None and active_tier and not bool(body.get("voice_turn", False)):
                 reply = AURA_MODEL_ROUTER.postprocess_reply(active_tier, prompt, reply, engine_plan)
@@ -2191,6 +2192,7 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                     permission_mode=permission_mode,
                     approved=approved,
                     conversation_history=conv_history,
+                    offline_user_prompt=prompt,
                 ):
                     chunk_type = chunk.get("type")
                     if chunk_type == "token":
