@@ -3360,7 +3360,7 @@ def _mark_key_model_cooldown(api_key_val: str, model_name: str, ttl_seconds: flo
 
 
 def _explicit_browser_open_request(prompt: str) -> bool:
-    text = re.sub(r"\[LANGUAGE LOCK:[^\]]*\]", "", str(prompt or ""), flags=re.IGNORECASE).strip()
+    text = str(prompt or "").strip()
     if "\n\n" in text:
         text = text.rsplit("\n\n", 1)[-1].strip()
     has_open_intent = bool(re.search(r"\b(open|launch|visit|navigate to|go to|browse to)\b", text, re.IGNORECASE))
