@@ -3388,6 +3388,17 @@ _LEGACY_BROWSER_REFUSAL = (
 )
 
 
+def _gemini_error_response(message: str) -> Dict[str, Any]:
+    return {
+        "candidates": [{
+            "content": {
+                "role": "model",
+                "parts": [{"text": message}],
+            }
+        }]
+    }
+
+
 class AuraBrain:
     def __init__(self, provider: Optional[str] = None, model: Optional[str] = None):
         self.api_key = API_KEY
@@ -4462,14 +4473,29 @@ The unified pipeline processed your instruction across all core engines (**Time:
             return self._call_ollama(contents, tools)
         primary_key = (self.api_key or "").strip()
         user_byok = str(getattr(self, "user_api_key", "") or "").strip()
+        has_usable_user_key = len(user_byok) >= 20 and not user_byok.startswith("YOUR_")
         has_configured_pool_key = any(
             (candidate_key or "").strip() and not (candidate_key or "").strip().startswith("YOUR_")
             for candidate_key in API_KEY_POOL
         )
-        if (not primary_key or primary_key.startswith("YOUR_")) and not user_byok and not has_configured_pool_key:
-            return self._offline_autonomous_dispatch(contents, tools, user_prompt=offline_user_prompt)
+        if (
+            (not primary_key or primary_key.startswith("YOUR_"))
+            and not has_usable_user_key
+            and not has_configured_pool_key
+        ):
+            if user_byok and not has_usable_user_key:
+                return _gemini_error_response(
+                    "The personal Gemini key saved in this browser is not usable. "
+                    "Clear it and enter an authorized Gemini API key in Settings → AI & Model. "
+                    "AURA did not switch to another AI provider."
+                )
+            return _gemini_error_response(
+                "Gemini isn't configured for this chat: no usable Gemini API key was provided. "
+                "Add an authorized key in Settings → AI & Model → Optional Personal Gemini Key, "
+                "or ask the administrator to configure GEMINI_API_KEY. AURA did not switch to another AI provider."
+            )
         key_pool: List[str] = []
-        if user_byok and len(user_byok) >= 20 and not user_byok.startswith("YOUR_"):
+        if has_usable_user_key:
             key_pool.append(user_byok)
         pool_candidates: List[str] = []
         if primary_key and not primary_key.startswith("YOUR_") and primary_key not in key_pool:
@@ -4666,6 +4692,8 @@ The unified pipeline processed your instruction across all core engines (**Time:
                     ordered_pairs.append((mod, k_val))
 
         timed_out_models: set[str] = set()
+        gemini_http_errors: List[int] = []
+        gemini_transport_failed = False
         for mod, k_val in ordered_pairs:
             if not is_mocked_urlopen and mod in timed_out_models:
                 continue
@@ -4678,11 +4706,15 @@ The unified pipeline processed your instruction across all core engines (**Time:
             try:
                 return _cache_and_return(_post_gemini(mod, k_val, mod_payload, attempt_timeout))
             except urllib.error.HTTPError as e:
+                gemini_http_errors.append(e.code)
                 print(f"[*] AURA Gemini live HTTP {e.code} fallback for {mod}: {e}")
                 if e.code == 400 and "thinkingConfig" in (mod_payload.get("generationConfig") or {}):
                     try:
                         return _cache_and_return(_post_gemini(mod, k_val, primary_payload, max(2.2, min(max_att, deadline - time.monotonic()))))
+                    except urllib.error.HTTPError as retry_error:
+                        gemini_http_errors.append(retry_error.code)
                     except Exception:
+                        gemini_transport_failed = True
                         pass
                 if not is_mocked_urlopen:
                     if e.code == 429:
@@ -4694,6 +4726,7 @@ The unified pipeline processed your instruction across all core engines (**Time:
                 if e.code in (429, 403, 503, 404, 400):
                     continue
             except Exception as e:
+                gemini_transport_failed = True
                 print(f"[*] AURA Gemini live request fallback for {mod}: {e}")
                 if not is_mocked_urlopen:
                     timed_out_models.add(mod)
@@ -4713,66 +4746,39 @@ The unified pipeline processed your instruction across all core engines (**Time:
                     try:
                         pl_s = _payload_for_model(salvage_payload, mod, allow_thinking=True)
                         return _post_gemini(mod, k_val, pl_s, min(4.5, max(2.0, deadline - time.monotonic())))
+                    except urllib.error.HTTPError as e:
+                        gemini_http_errors.append(e.code)
+                        continue
                     except Exception:
+                        gemini_transport_failed = True
                         continue
 
-        # Secondary zero-key cloud LLM failover (Pollinations OpenAI-compatible text)
-        # Dedicated rescue budget so Gemini timeouts never starve the fallback provider.
-        is_test_key = str(primary_key).lower().startswith(("your_", "key-", "test", "mock"))
-        if not is_mocked_urlopen and not is_test_key and not include_tools and deadline_override is None:
-            secondary = self._try_pollinations_text_fallback(
-                compacted,
-                sys_instruction["parts"][0]["text"],
-                timeout_s=9.0,
+        if 429 in gemini_http_errors:
+            message = (
+                "Gemini rate limit or quota reached (HTTP 429). AURA did not switch to another AI provider. "
+                "Check the authorized Gemini project's quota and try again later."
             )
-            if secondary is not None:
-                return secondary
-
-        return self._offline_autonomous_dispatch(contents, tools)
-
-    @staticmethod
-    def _try_pollinations_text_fallback(
-        compacted_contents: List[Dict[str, Any]],
-        sys_text: str,
-        timeout_s: float = 9.0,
-    ) -> Optional[Dict[str, Any]]:
-        """Secondary cloud text LLM fallback via Pollinations when Gemini quota buckets saturate."""
-        try:
-            msgs: List[Dict[str, str]] = [{"role": "system", "content": sys_text[:1200]}]
-            recent_slice = compacted_contents[-3:]
-            last_idx = len(recent_slice) - 1
-            for idx, item in enumerate(recent_slice):
-                role = "assistant" if item.get("role") == "model" else "user"
-                text_parts = [str(p.get("text") or "").strip() for p in (item.get("parts") or []) if isinstance(p, dict) and p.get("text")]
-                joined = "\n".join(text_parts).strip()
-                joined = re.sub(r":::thought[\s\S]*?:::\s*", "", joined).strip()
-                if "[/ENGINE PROFILE]" in joined and idx < last_idx:
-                    joined = joined.split("[/ENGINE PROFILE]", 1)[-1].strip()
-                cap = 2000 if idx == last_idx else 500
-                if joined:
-                    msgs.append({"role": role, "content": joined[:cap]})
-            if len(msgs) <= 1:
-                return None
-            payload = json.dumps({"model": "openai", "messages": msgs}).encode("utf-8")
-            req = urllib.request.Request(
-                "https://text.pollinations.ai/openai",
-                data=payload,
-                headers={"Content-Type": "application/json", "User-Agent": "AURA-Core/2.6"},
-                method="POST",
+        elif 403 in gemini_http_errors:
+            message = (
+                "Gemini rejected access to this key or project (HTTP 403). Check that the key belongs to an "
+                "authorized active project; if Google suspended the project, only Google can restore access. "
+                "AURA did not switch to another AI provider."
             )
-            with urllib.request.urlopen(req, timeout=timeout_s) as resp:
-                if getattr(resp, "status", 200) != 200:
-                    return None
-                raw_txt = resp.read().decode("utf-8", errors="replace").strip()
-                data = json.loads(raw_txt)
-                content = (
-                    ((data.get("choices") or [{}])[0].get("message") or {}).get("content") or ""
-                ).strip()
-                if not content:
-                    return None
-                return {"candidates": [{"content": {"role": "model", "parts": [{"text": content}]}}]}
-        except Exception:
-            return None
+        elif gemini_http_errors:
+            message = (
+                f"Gemini could not complete this request (HTTP {gemini_http_errors[-1]}). "
+                "Check the key, model access, and project configuration. AURA did not switch to another AI provider."
+            )
+        elif gemini_transport_failed:
+            message = (
+                "AURA could not reach Gemini. Check the connection and try again. "
+                "AURA did not switch to another AI provider."
+            )
+        else:
+            message = (
+                "Gemini is temporarily unavailable. AURA did not switch to another AI provider; please retry."
+            )
+        return _gemini_error_response(message)
 
     @staticmethod
     def _safe_eval_arithmetic(expr: str) -> str:
@@ -5317,9 +5323,15 @@ The unified pipeline processed your instruction across all core engines (**Time:
         loop_start = time.monotonic()
         for turn in range(max_turns):
             if turn > 0 and (time.monotonic() - loop_start) > 9.5 and self.last_tools:
-                data = self._offline_autonomous_dispatch(
-                    self.history, active_tools_decl, user_prompt=effective_user_prompt
-                )
+                if self.provider == "gemini":
+                    data = _gemini_error_response(
+                        "Gemini did not return a final response before the request time limit. "
+                        "AURA did not switch to another AI provider."
+                    )
+                else:
+                    data = self._offline_autonomous_dispatch(
+                        self.history, active_tools_decl, user_prompt=effective_user_prompt
+                    )
             else:
                 try:
                     turn_deadline = (loop_start + 12.0) if (turn > 0 and self.last_tools) else None
@@ -5332,6 +5344,11 @@ The unified pipeline processed your instruction across all core engines (**Time:
                 except Exception as e:
                     if self.provider == "ollama":
                         return f"Ollama request failed: {e}. Check that Ollama is running locally and the selected model is installed."
+                    if self.provider == "gemini":
+                        return (
+                            "Gemini request failed before a response could be generated. "
+                            "Check Gemini access and try again. AURA did not switch to another AI provider."
+                        )
                     print(f"[*] AURA API call exception, using autonomous fallback: {e}")
                     data = self._offline_autonomous_dispatch(
                         self.history,

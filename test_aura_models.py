@@ -6,6 +6,7 @@ import json
 import os
 import tempfile
 import unittest
+import urllib.error
 from pathlib import Path
 from unittest.mock import Mock, patch
 
@@ -23,12 +24,36 @@ class ModelSettingsTests(unittest.TestCase):
             patch.object(aura_brain, "API_KEY", ""),
             patch.object(aura_brain, "API_KEY_POOL", []),
             patch("urllib.request.urlopen") as urlopen,
+            patch.object(AuraBrain, "_offline_autonomous_dispatch") as offline_dispatch,
         ):
             self.assertEqual(aura_brain._build_api_key_pool(), [])
             result = AuraBrain()._call_api(contents)
 
         urlopen.assert_not_called()
-        self.assertIn("candidates", result)
+        offline_dispatch.assert_not_called()
+        self.assertIn("no usable Gemini API key", result["candidates"][0]["content"]["parts"][0]["text"])
+
+    def test_gemini_quota_error_does_not_fall_back_to_another_provider(self) -> None:
+        contents = [{"role": "user", "parts": [{"text": "What can you do for me?"}]}]
+        quota_error = urllib.error.HTTPError(
+            "https://generativelanguage.googleapis.com/",
+            429,
+            "quota exceeded",
+            {},
+            io.BytesIO(b""),
+        )
+        with (
+            patch.object(aura_brain, "API_KEY", "authorized-test-key"),
+            patch.object(aura_brain, "API_KEY_POOL", []),
+            patch("urllib.request.urlopen", side_effect=quota_error),
+            patch.object(AuraBrain, "_offline_autonomous_dispatch") as offline_dispatch,
+        ):
+            brain = AuraBrain()
+            result = brain._call_api(contents)
+
+        offline_dispatch.assert_not_called()
+        self.assertIn("HTTP 429", result["candidates"][0]["content"]["parts"][0]["text"])
+        self.assertIn("did not switch to another AI provider", result["candidates"][0]["content"]["parts"][0]["text"])
 
     def test_gemini_key_pool_works_without_a_primary_key(self) -> None:
         contents = [{"role": "user", "parts": [{"text": "Hello"}]}]
@@ -106,12 +131,12 @@ class ModelSettingsTests(unittest.TestCase):
             "parts": [{"text": "I didn't open a browser because you didn't ask me to. What would you like help with?"}],
         }]
         framed_prompt = "[LANGUAGE LOCK: English]\nBrowser tools are available.\n\nhello"
+        def offline_reply(contents, tools=None, deadline_override=None, offline_user_prompt=None):
+            return brain._offline_autonomous_dispatch(contents, tools, user_prompt=offline_user_prompt)
+
         with (
-            patch.object(aura_brain, "API_KEY", ""),
-            patch.object(aura_brain, "API_KEY_POOL", []),
-            patch.object(aura_brain, "ENV", {}),
+            patch.object(brain, "_call_api", side_effect=offline_reply),
         ):
-            brain.api_key = ""
             reply = brain.think_and_act(
                 framed_prompt,
                 conversation_history=history,
