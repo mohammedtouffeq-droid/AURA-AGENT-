@@ -3370,6 +3370,24 @@ def _explicit_browser_open_request(prompt: str) -> bool:
     return has_open_intent and has_browser_target
 
 
+def _explicit_browser_action_request(prompt: str) -> bool:
+    text = str(prompt or "").strip()
+    if "\n\n" in text:
+        text = text.rsplit("\n\n", 1)[-1].strip()
+    has_web_intent = bool(
+        re.search(r"\b(open|launch|visit|navigate|browse|search|verify|read)\b", text, re.IGNORECASE)
+    )
+    has_web_target = bool(
+        re.search(r"\b(browser|chrome|web|website|webpage|online|url)\b|https?://|www\.", text, re.IGNORECASE)
+    )
+    return has_web_intent and has_web_target
+
+
+_LEGACY_BROWSER_REFUSAL = (
+    "I didn't open a browser because you didn't ask me to. What would you like help with?"
+)
+
+
 class AuraBrain:
     def __init__(self, provider: Optional[str] = None, model: Optional[str] = None):
         self.api_key = API_KEY
@@ -3486,24 +3504,28 @@ class AuraBrain:
         self.history = []
         self.last_tools = []
 
-    def _offline_autonomous_dispatch(self, contents: List[Dict[str, Any]], tools: Optional[List[Dict[str, Any]]] = None) -> Dict[str, Any]:
+    def _offline_autonomous_dispatch(
+        self,
+        contents: List[Dict[str, Any]],
+        tools: Optional[List[Dict[str, Any]]] = None,
+        user_prompt: Optional[str] = None,
+    ) -> Dict[str, Any]:
         """Autonomous offline intelligence engine for air-gapped environments, testing, and zero-key setups."""
-        user_text = ""
+        user_text = str(user_prompt or "").strip()
+        last_turn_had_tool_resp = False
         for item in reversed(contents):
             if item.get("role") == "user":
+                if user_prompt is None:
+                    for part in item.get("parts", []):
+                        if "text" in part:
+                            user_text += " " + part["text"]
                 for part in item.get("parts", []):
-                    if "text" in part:
-                        user_text += " " + part["text"]
+                    if "functionResponse" in part:
+                        last_turn_had_tool_resp = True
                 break
 
-        last_turn_had_tool_resp = False
-        if contents and contents[-1].get("role") == "user":
-            for part in contents[-1].get("parts", []):
-                if "functionResponse" in part:
-                    last_turn_had_tool_resp = True
-                    break
-
         if last_turn_had_tool_resp:
+            user_text = ""
             last_tool_name = self.last_tools[-1].get("name", "") if self.last_tools else ""
             last_output = self.last_tools[-1].get("output", {}) if self.last_tools else {}
 
@@ -4434,6 +4456,7 @@ The unified pipeline processed your instruction across all core engines (**Time:
         contents: List[Dict[str, Any]],
         tools: Optional[List[Dict[str, Any]]] = None,
         deadline_override: Optional[float] = None,
+        offline_user_prompt: Optional[str] = None,
     ) -> Dict[str, Any]:
         if self.provider == "ollama":
             return self._call_ollama(contents, tools)
@@ -4444,7 +4467,7 @@ The unified pipeline processed your instruction across all core engines (**Time:
             for candidate_key in API_KEY_POOL
         )
         if (not primary_key or primary_key.startswith("YOUR_")) and not user_byok and not has_configured_pool_key:
-            return self._offline_autonomous_dispatch(contents, tools)
+            return self._offline_autonomous_dispatch(contents, tools, user_prompt=offline_user_prompt)
         key_pool: List[str] = []
         if user_byok and len(user_byok) >= 20 and not user_byok.startswith("YOUR_"):
             key_pool.append(user_byok)
@@ -5191,7 +5214,16 @@ The unified pipeline processed your instruction across all core engines (**Time:
             "(e.g. `/goal`, `/plan`, `/boost`, `/teamwork`, `/brightness`, `/volume`, `/open`, `/files`, `/write`, `/read`, `/code`, `/weather`, `/news`, `/nexus`)."
         )
 
-    def think_and_act(self, user_prompt: str, attachments: Optional[List[Dict[str, Any]]] = None, permission_mode: str = "auto_pilot", approved: bool = False, max_turns: int = 15, conversation_history: Optional[List[Dict[str, Any]]] = None) -> str:
+    def think_and_act(
+        self,
+        user_prompt: str,
+        attachments: Optional[List[Dict[str, Any]]] = None,
+        permission_mode: str = "auto_pilot",
+        approved: bool = False,
+        max_turns: int = 15,
+        conversation_history: Optional[List[Dict[str, Any]]] = None,
+        offline_user_prompt: Optional[str] = None,
+    ) -> str:
         """Runs the ReAct loop: Prompt -> Thought -> Tool Execution -> Final Response with full Multimodal support."""
         self.last_tools = []
         direct_out = self._execute_direct_command(user_prompt, permission_mode=permission_mode, approved=approved)
@@ -5226,9 +5258,29 @@ The unified pipeline processed your instruction across all core engines (**Time:
             user_parts = [{"text": "Analyze the attached input."}]
 
         # Preload prior turns for continuous conversational memory
-        self.history = list(conversation_history) if conversation_history else []
+        self.history = []
+        for entry in conversation_history or []:
+            if not isinstance(entry, dict):
+                continue
+            clean_entry = dict(entry)
+            if entry.get("role") == "model":
+                clean_parts = []
+                for part in entry.get("parts", []):
+                    if not isinstance(part, dict) or not isinstance(part.get("text"), str):
+                        clean_parts.append(part)
+                        continue
+                    text = part["text"].replace(_LEGACY_BROWSER_REFUSAL, "").strip()
+                    if text:
+                        clean_parts.append({**part, "text": text})
+                if not clean_parts:
+                    continue
+                clean_entry["parts"] = clean_parts
+            self.history.append(clean_entry)
         self.history.append({"role": "user", "parts": user_parts})
 
+        effective_user_prompt = offline_user_prompt if offline_user_prompt is not None else user_prompt
+        browser_open_allowed = _explicit_browser_open_request(effective_user_prompt)
+        browser_action_allowed = _explicit_browser_action_request(effective_user_prompt)
         is_restricted_web_user = (
             self.user_id is not None and str(self.user_role).lower() not in ("admin", "superuser")
         )
@@ -5241,19 +5293,51 @@ The unified pipeline processed your instruction across all core engines (**Time:
         else:
             active_tools_decl = GEMINI_TOOLS_DECLARATION
 
+        if not browser_open_allowed or not browser_action_allowed:
+            browser_tools_to_hide = set()
+            if not browser_open_allowed:
+                browser_tools_to_hide.add("tool_open_browser")
+            if not browser_action_allowed:
+                browser_tools_to_hide.add("tool_browser_action")
+            active_tools_decl = [
+                {
+                    **declaration,
+                    "functionDeclarations": [
+                        tool_declaration
+                        for tool_declaration in declaration["functionDeclarations"]
+                        if tool_declaration.get("name") not in browser_tools_to_hide
+                    ],
+                }
+                if isinstance(declaration, dict)
+                and isinstance(declaration.get("functionDeclarations"), list)
+                else declaration
+                for declaration in active_tools_decl
+            ]
+
         loop_start = time.monotonic()
         for turn in range(max_turns):
             if turn > 0 and (time.monotonic() - loop_start) > 9.5 and self.last_tools:
-                data = self._offline_autonomous_dispatch(self.history, active_tools_decl)
+                data = self._offline_autonomous_dispatch(
+                    self.history, active_tools_decl, user_prompt=effective_user_prompt
+                )
             else:
                 try:
                     turn_deadline = (loop_start + 12.0) if (turn > 0 and self.last_tools) else None
-                    data = self._call_api(self.history, active_tools_decl, deadline_override=turn_deadline)
+                    data = self._call_api(
+                        self.history,
+                        active_tools_decl,
+                        deadline_override=turn_deadline,
+                        offline_user_prompt=effective_user_prompt,
+                    )
                 except Exception as e:
                     if self.provider == "ollama":
                         return f"Ollama request failed: {e}. Check that Ollama is running locally and the selected model is installed."
                     print(f"[*] AURA API call exception, using autonomous fallback: {e}")
-                    data = self._offline_autonomous_dispatch(self.history, GEMINI_TOOLS_DECLARATION)
+                    data = self._offline_autonomous_dispatch(
+                        self.history,
+                        active_tools_decl,
+                        user_prompt=effective_user_prompt,
+                    )
 
             candidate = data.get("candidates", [{}])[0]
             model_turn = candidate.get("content", {})
@@ -5261,27 +5345,6 @@ The unified pipeline processed your instruction across all core engines (**Time:
 
             # Check if Gemini called tools
             tool_calls = [p["functionCall"] for p in parts if "functionCall" in p]
-
-            browser_open_allowed = _explicit_browser_open_request(user_prompt)
-            blocked_browser_requested = (
-                not browser_open_allowed
-                and any(call.get("name") == "tool_open_browser" for call in tool_calls)
-            )
-            if blocked_browser_requested:
-                active_tools_decl = [
-                    {
-                        **declaration,
-                        "functionDeclarations": [
-                            tool_declaration
-                            for tool_declaration in declaration["functionDeclarations"]
-                            if tool_declaration.get("name") != "tool_open_browser"
-                        ],
-                    }
-                    if isinstance(declaration, dict)
-                    and isinstance(declaration.get("functionDeclarations"), list)
-                    else declaration
-                    for declaration in active_tools_decl
-                ]
 
             if not tool_calls:
                 reply_texts = [p["text"] for p in parts if "text" in p]
@@ -5301,11 +5364,14 @@ The unified pipeline processed your instruction across all core engines (**Time:
                 call_id = call.get("id", "call_default")
 
                 tool_func = AVAILABLE_TOOLS.get(func_name)
-                if func_name == "tool_open_browser" and not browser_open_allowed:
+                if (
+                    (func_name == "tool_open_browser" and not browser_open_allowed)
+                    or (func_name == "tool_browser_action" and not browser_action_allowed)
+                ):
                     result = {
                         "success": False,
                         "blocked": True,
-                        "error": "Browser was not opened because the user did not explicitly request it.",
+                        "error": "Browser actions are available only when the user explicitly requests browser or web activity.",
                     }
                 elif func_name in HOST_PRIVILEGED_TOOLS and is_restricted_web_user:
                     result = {
@@ -5385,13 +5451,30 @@ The unified pipeline processed your instruction across all core engines (**Time:
 
         return "Task execution finished with all tool steps resolved."
 
-    def think_and_act_stream(self, user_prompt: str, attachments: Optional[List[Dict[str, Any]]] = None, permission_mode: str = "auto_pilot", approved: bool = False, max_turns: int = 15, conversation_history: Optional[List[Dict[str, Any]]] = None):
+    def think_and_act_stream(
+        self,
+        user_prompt: str,
+        attachments: Optional[List[Dict[str, Any]]] = None,
+        permission_mode: str = "auto_pilot",
+        approved: bool = False,
+        max_turns: int = 15,
+        conversation_history: Optional[List[Dict[str, Any]]] = None,
+        offline_user_prompt: Optional[str] = None,
+    ):
         """Streaming generator yielding dicts:
            {'type': 'tool', 'name': str}
            {'type': 'token', 'delta': str}
            {'type': 'done', 'reply': str, 'tools': list}
         """
-        full_reply = self.think_and_act(user_prompt, attachments=attachments, permission_mode=permission_mode, approved=approved, max_turns=max_turns, conversation_history=conversation_history)
+        full_reply = self.think_and_act(
+            user_prompt,
+            attachments=attachments,
+            permission_mode=permission_mode,
+            approved=approved,
+            max_turns=max_turns,
+            conversation_history=conversation_history,
+            offline_user_prompt=offline_user_prompt,
+        )
 
         for t in self.last_tools:
             yield {"type": "tool", "name": t.get("name", "tool"), "output": t.get("output")}
