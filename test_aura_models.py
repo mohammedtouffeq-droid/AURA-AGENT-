@@ -7,7 +7,7 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import aura_brain
 from aura_brain import AuraBrain
@@ -53,6 +53,31 @@ class ModelSettingsTests(unittest.TestCase):
         request = urlopen.call_args.args[0]
         self.assertEqual(request.headers["X-goog-api-key"], "pool-only-key")
         self.assertEqual(result["candidates"][0]["content"]["parts"][0]["text"], "Configured key works.")
+
+    def test_browser_tool_requires_an_explicit_open_request(self) -> None:
+        browser_open = Mock(return_value={"success": True})
+        model_tool_response = {
+            "candidates": [{
+                "content": {
+                    "role": "model",
+                    "parts": [{
+                        "functionCall": {
+                            "name": "tool_open_browser",
+                            "args": {"url": "https://www.google.com"},
+                        }
+                    }],
+                }
+            }]
+        }
+        brain = AuraBrain()
+        with (
+            patch.object(brain, "_call_api", return_value=model_tool_response),
+            patch.dict(aura_brain.AVAILABLE_TOOLS, {"tool_open_browser": browser_open}),
+        ):
+            reply = brain.think_and_act("?", max_turns=1)
+
+        browser_open.assert_not_called()
+        self.assertIn("didn't ask me to", reply)
 
     def test_provider_selection_is_validated_and_persisted(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
