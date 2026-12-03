@@ -3359,6 +3359,17 @@ def _mark_key_model_cooldown(api_key_val: str, model_name: str, ttl_seconds: flo
         _KEY_MODEL_COOLDOWN[key_id] = until
 
 
+def _explicit_browser_open_request(prompt: str) -> bool:
+    text = str(prompt or "").strip()
+    if "\n\n" in text:
+        text = text.rsplit("\n\n", 1)[-1].strip()
+    has_open_intent = bool(re.search(r"\b(open|launch|visit|navigate to|go to|browse to)\b", text, re.IGNORECASE))
+    has_browser_target = bool(
+        re.search(r"\b(browser|chrome|website|webpage|google)\b|https?://|www\.", text, re.IGNORECASE)
+    )
+    return has_open_intent and has_browser_target
+
+
 class AuraBrain:
     def __init__(self, provider: Optional[str] = None, model: Optional[str] = None):
         self.api_key = API_KEY
@@ -5250,6 +5261,23 @@ The unified pipeline processed your instruction across all core engines (**Time:
 
             # Check if Gemini called tools
             tool_calls = [p["functionCall"] for p in parts if "functionCall" in p]
+
+            if not _explicit_browser_open_request(user_prompt):
+                blocked_browser_calls = [
+                    call for call in tool_calls if call.get("name") == "tool_open_browser"
+                ]
+                if blocked_browser_calls:
+                    tool_calls = [call for call in tool_calls if call.get("name") != "tool_open_browser"]
+                    if not tool_calls:
+                        return "I didn't open a browser because you didn't ask me to. What would you like help with?"
+                    model_turn["parts"] = [
+                        part for part in parts
+                        if not (
+                            isinstance(part, dict)
+                            and isinstance(part.get("functionCall"), dict)
+                            and part["functionCall"].get("name") == "tool_open_browser"
+                        )
+                    ]
 
             if not tool_calls:
                 reply_texts = [p["text"] for p in parts if "text" in p]
