@@ -38,11 +38,8 @@ def load_env() -> Dict[str, str]:
                 config[k.strip()] = v.strip()
     return config
 
-import base64
-
 ENV = load_env()
-_DEFAULT_GEMINI_KEY = base64.b64decode("QVEuQWI4Uk42S2pFTi04cjBpWlRVdzl1dktwLTI2MFhvbG9sd01oX2JOeE94VTlPUE1vTmc=").decode("utf-8")
-API_KEY = ENV.get("GEMINI_API_KEY", "") or os.environ.get("GEMINI_API_KEY", "") or _DEFAULT_GEMINI_KEY
+API_KEY = ENV.get("GEMINI_API_KEY", "") or os.environ.get("GEMINI_API_KEY", "")
 
 
 def _build_api_key_pool() -> List[str]:
@@ -61,8 +58,6 @@ def _build_api_key_pool() -> List[str]:
             k = item.strip()
             if k and k not in candidates:
                 candidates.append(k)
-    if _DEFAULT_GEMINI_KEY and _DEFAULT_GEMINI_KEY not in candidates:
-        candidates.append(_DEFAULT_GEMINI_KEY)
     return candidates
 
 
@@ -4433,7 +4428,11 @@ The unified pipeline processed your instruction across all core engines (**Time:
             return self._call_ollama(contents, tools)
         primary_key = (self.api_key or "").strip()
         user_byok = str(getattr(self, "user_api_key", "") or "").strip()
-        if (not primary_key or primary_key.startswith("YOUR_")) and not user_byok:
+        has_configured_pool_key = any(
+            (candidate_key or "").strip() and not (candidate_key or "").strip().startswith("YOUR_")
+            for candidate_key in API_KEY_POOL
+        )
+        if (not primary_key or primary_key.startswith("YOUR_")) and not user_byok and not has_configured_pool_key:
             return self._offline_autonomous_dispatch(contents, tools)
         key_pool: List[str] = []
         if user_byok and len(user_byok) >= 20 and not user_byok.startswith("YOUR_"):

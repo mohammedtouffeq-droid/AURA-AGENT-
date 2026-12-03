@@ -11725,6 +11725,14 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
             renderThreadActiveState();
         }
 
+        function isExplicitWorkspaceTaskPrompt(prompt) {
+            const value = String(prompt || '').trim();
+            if (!value || value.startsWith('/')) return false;
+            if (/^(hi|hello|hey|yoo|yo|sup|wassup|namaste|salam)[!.?,\s]*$/i.test(value)) return false;
+            if (/^(what|how|why|when|where|who|is|are|can|could|do|does|did|would|should|will)\b/i.test(value)) return false;
+            return /\b(build|create|make|write|code|implement|fix|debug|refactor|generate|develop|scaffold|add|update|change|edit|run tests|test this|deploy)\b/i.test(value);
+        }
+
         // ---------------- Live Streaming Message Dispatcher ----------------
         async function sendMessage() {
             // Auto-heal lock if stale
@@ -11938,17 +11946,15 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                     setScopedActiveThread(currentThreadId);
                 }
 
-                // Relentless Zero-Bug Auto-Verify Execution Loop (Paid Plus/Pro/Ultra + Owner only; default ON for paid)
+                // Auto-verify is opt-in and only handles explicit workspace tasks, never ordinary chat.
                 const _paidRankNow = Number((activeMembershipState && activeMembershipState.rank) || 0);
                 const _isOwnerNow = typeof isCurrentUserKeyAdmin === 'function' && isCurrentUserKeyAdmin();
                 const _isRelentlessOn = (() => {
                     try {
-                        const raw = localStorage.getItem('aura_relentless_auto_mode');
-                        if (raw === null && (_paidRankNow >= 3 || _isOwnerNow)) return true;
-                        return raw === '1';
+                        return localStorage.getItem('aura_relentless_auto_mode') === '1';
                     } catch (_) { return false; }
                 })();
-                if (_isRelentlessOn && (_paidRankNow >= 3 || _isOwnerNow) && text && !text.startsWith('/') && (!attachedToSend || attachedToSend.length === 0)) {
+                if (_isRelentlessOn && (_paidRankNow >= 3 || _isOwnerNow) && isExplicitWorkspaceTaskPrompt(text) && (!attachedToSend || attachedToSend.length === 0)) {
                     try {
                         const _maxP = (_paidRankNow >= 5 || _isOwnerNow) ? 8 : (_paidRankNow >= 4 ? 5 : 3);
                         if (turnData && turnData.thinking) {
@@ -16327,9 +16333,8 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
 
         function syncWorkIdeSettingsUI() {
             const cb = document.getElementById('toggleRelentlessAutoMode');
-            const rank = Number((activeMembershipState && activeMembershipState.rank) || 0);
             const rawMode = localStorage.getItem('aura_relentless_auto_mode');
-            if (cb) cb.checked = (rank >= 3 && rawMode === null) ? true : (rawMode === '1');
+            if (cb) cb.checked = rawMode === '1';
             const tokInp = document.getElementById('laptopBridgeTokenInput');
             if (tokInp && !tokInp.value) {
                 try { tokInp.value = localStorage.getItem('aura_laptop_bridge_token') || ''; } catch (_) {}
