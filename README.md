@@ -14,7 +14,7 @@
 
 3. **Reasoning Mode Selector & Multi-Provider Brain (`aura_brain.py`, `aura_settings.py`)**
    - Switch dynamically between **`Fast Core`**, **`Architect Mode`** (`## Plan`, `## Implementation`, `## Verification`), and **`Verifier Mode`** (low-temperature security/edge-case auditing) in `/api/chat` and `/api/chat/stream`.
-   - Per-user configurable **Google Gemini** (via server `GEMINI_API_KEY` env var) or **local Ollama** (`127.0.0.1:11434`).
+   - Per-user configurable **Google Gemini** (requires a server-side `GEMINI_API_KEY` or a user-supplied key) or **local Ollama** (`127.0.0.1:11434`). AURA does not bundle a shared Gemini key.
 
 4. **JARVIS Safe Automations & Per-Tenant Hardware Kill Switch (`aura_jarvis_hub.py`)**
    - Thread-safe coordinator (`JARVIS_HUB`) exposing audited real routines via `GET /api/jarvis/status`, `POST /api/jarvis/run`, and `POST /api/jarvis/kill_switch`:
@@ -49,7 +49,8 @@
 ## Quickstart (Local & Cloud)
 
 ```powershell
-# Optional: configure your Gemini API key in environment (never commit secrets)
+# Configure this only when using Gemini (never commit secrets).
+# Without a configured key, Gemini requests stay on AURA's keyless offline path.
 $env:GEMINI_API_KEY="your_gemini_api_key_here"
 
 # Start AURA Web OS (default http://127.0.0.1:5050)

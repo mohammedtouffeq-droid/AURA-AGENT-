@@ -3,16 +3,57 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import aura_brain
 from aura_brain import AuraBrain
 from aura_settings import AuraSettingsManager
 
 
 class ModelSettingsTests(unittest.TestCase):
+    def test_unconfigured_gemini_does_not_use_a_repository_fallback_key(self) -> None:
+        contents = [{"role": "user", "parts": [{"text": "Hello"}]}]
+        with (
+            patch.dict(os.environ, {}, clear=True),
+            patch.object(aura_brain, "ENV", {}),
+            patch.object(aura_brain, "API_KEY", ""),
+            patch.object(aura_brain, "API_KEY_POOL", []),
+            patch("urllib.request.urlopen") as urlopen,
+        ):
+            self.assertEqual(aura_brain._build_api_key_pool(), [])
+            result = AuraBrain()._call_api(contents)
+
+        urlopen.assert_not_called()
+        self.assertIn("candidates", result)
+
+    def test_gemini_key_pool_works_without_a_primary_key(self) -> None:
+        contents = [{"role": "user", "parts": [{"text": "Hello"}]}]
+        response_body = json.dumps({
+            "candidates": [{
+                "content": {"role": "model", "parts": [{"text": "Configured key works."}]}
+            }]
+        }).encode("utf-8")
+        with (
+            patch.dict(os.environ, {"GEMINI_API_KEYS": "pool-only-key"}, clear=True),
+            patch.object(aura_brain, "ENV", {}),
+            patch.object(aura_brain, "API_KEY", ""),
+        ):
+            key_pool = aura_brain._build_api_key_pool()
+            with (
+                patch.object(aura_brain, "API_KEY_POOL", key_pool),
+                patch("urllib.request.urlopen", return_value=io.BytesIO(response_body)) as urlopen,
+            ):
+                result = AuraBrain()._call_api(contents)
+
+        self.assertEqual(key_pool, ["pool-only-key"])
+        request = urlopen.call_args.args[0]
+        self.assertEqual(request.headers["X-goog-api-key"], "pool-only-key")
+        self.assertEqual(result["candidates"][0]["content"]["parts"][0]["text"], "Configured key works.")
+
     def test_provider_selection_is_validated_and_persisted(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
             config_path = Path(temp_dir) / "settings.json"

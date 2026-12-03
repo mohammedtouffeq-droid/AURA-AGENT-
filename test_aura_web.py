@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import json
+import re
+import subprocess
 import threading
 import time
 import unittest
@@ -28,6 +30,25 @@ class AuraWebIntegrationTests(unittest.TestCase):
             cls.server.server_close()
         except Exception:
             pass
+
+    def test_relentless_auto_verify_is_opt_in_and_skips_conversation(self):
+        html = (Path(__file__).resolve().parent / "index.html").read_text(encoding="utf-8")
+        self.assertIn("return localStorage.getItem('aura_relentless_auto_mode') === '1';", html)
+        self.assertIn("if (cb) cb.checked = rawMode === '1';", html)
+        match = re.search(
+            r"function isExplicitWorkspaceTaskPrompt\(prompt\) \{.*?\n        \}",
+            html,
+            flags=re.DOTALL,
+        )
+        self.assertIsNotNone(match)
+        script = match.group(0) + """
+if (isExplicitWorkspaceTaskPrompt('yoo')) throw new Error('greeting routed as workspace task');
+if (isExplicitWorkspaceTaskPrompt('hi')) throw new Error('greeting routed as workspace task');
+if (isExplicitWorkspaceTaskPrompt('How do I build a website?')) throw new Error('question routed as workspace task');
+if (!isExplicitWorkspaceTaskPrompt('Build a website for my portfolio')) throw new Error('explicit task missed');
+"""
+        proc = subprocess.run(["node", "-e", script], text=True, capture_output=True, timeout=15)
+        self.assertEqual(proc.returncode, 0, msg=proc.stderr)
 
     def test_get_root_page(self):
         req = urllib.request.Request(f"http://127.0.0.1:{self.port}/")
