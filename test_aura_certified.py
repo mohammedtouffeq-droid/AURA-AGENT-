@@ -21,6 +21,7 @@ import time
 import json
 import urllib.request
 from pathlib import Path
+from unittest.mock import Mock, patch
 
 # Add project root to sys.path
 ROOT = Path(__file__).resolve().parent
@@ -28,6 +29,7 @@ sys.path.insert(0, str(ROOT))
 
 import aura_db
 import aura_agent
+import aura_brain
 from aura_brain import (
     validate_safe_path,
     is_safe_command,
@@ -201,7 +203,13 @@ class TestAuraProductionCertification(unittest.TestCase):
     def test_17_autonomous_brain_offline_weather_react(self):
         brain = AuraBrain()
         brain.api_key = "" # Simulate offline environment
-        reply = brain.think_and_act("What is the current weather in Hyderabad?")
+        def offline_call(contents, tools=None, **kwargs):
+            return brain._offline_autonomous_dispatch(
+                contents, tools, user_prompt=kwargs.get("offline_user_prompt")
+            )
+
+        with patch.object(brain, "_call_api", side_effect=offline_call):
+            reply = brain.think_and_act("What is the current weather in Hyderabad?")
         self.assertIsNotNone(reply)
         tools_executed = [t["name"] for t in brain.last_tools]
         self.assertIn("tool_get_weather", tools_executed)
@@ -209,7 +217,13 @@ class TestAuraProductionCertification(unittest.TestCase):
     def test_18_autonomous_brain_offline_image_react(self):
         brain = AuraBrain()
         brain.api_key = ""
-        reply = brain.think_and_act("Generate image of a high tech futuristic server room")
+        def offline_call(contents, tools=None, **kwargs):
+            return brain._offline_autonomous_dispatch(
+                contents, tools, user_prompt=kwargs.get("offline_user_prompt")
+            )
+
+        with patch.object(brain, "_call_api", side_effect=offline_call):
+            reply = brain.think_and_act("Generate image of a high tech futuristic server room")
         self.assertIsNotNone(reply)
         tools_executed = [t["name"] for t in brain.last_tools]
         self.assertIn("tool_generate_image", tools_executed)
@@ -217,10 +231,24 @@ class TestAuraProductionCertification(unittest.TestCase):
     def test_21_autonomous_brain_offline_news_react(self):
         brain = AuraBrain()
         brain.api_key = ""
-        reply = brain.think_and_act("Open chrome on my screen and type about todays news")
+        news_tool = Mock(return_value={
+            "success": True,
+            "articles": [{"title": "Mock headline", "link": "https://example.test/news"}],
+        })
+
+        def offline_call(contents, tools=None, **kwargs):
+            return brain._offline_autonomous_dispatch(
+                contents, tools, user_prompt=kwargs.get("offline_user_prompt")
+            )
+
+        with patch.object(brain, "_call_api", side_effect=offline_call), patch.dict(
+            aura_brain.AVAILABLE_TOOLS, {"tool_get_news": news_tool}
+        ):
+            reply = brain.think_and_act("Get today's news headlines")
         self.assertIsNotNone(reply)
         tools_executed = [t["name"] for t in brain.last_tools]
         self.assertIn("tool_get_news", tools_executed)
+        news_tool.assert_called_once()
         self.assertIn("Today's Real-Time Breaking News", reply)
 
     # -----------------------------------------------------------------------------

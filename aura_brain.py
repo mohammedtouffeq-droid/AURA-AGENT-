@@ -2350,10 +2350,10 @@ def tool_live_browser_control(
     if act in ("click", "type", "scroll", "back", "forward", "reload", "press"):
         return LIVE_BROWSER.perform_action(
             uid,
-            action_type=act,
+            action=act,
             selector=selector,
             text=text,
-            direction=direction,
+            delta_y=-420 if str(direction).lower() == "up" else 420,
             tab_id=tab_id or None,
         )
     if act in ("understand", "inspect", "read", "screenshot"):
@@ -4483,6 +4483,38 @@ The unified pipeline processed your instruction across all core engines (**Time:
             and not has_usable_user_key
             and not has_configured_pool_key
         ):
+            if not user_byok:
+                offline_result = self._offline_autonomous_dispatch(
+                    contents, tools, user_prompt=offline_user_prompt
+                )
+                offline_parts = (
+                    offline_result.get("candidates", [{}])[0]
+                    .get("content", {})
+                    .get("parts", [])
+                )
+                has_offline_tool_call = any(
+                    isinstance(part, dict) and "functionCall" in part
+                    for part in offline_parts
+                )
+                last_user_parts = next(
+                    (
+                        item.get("parts", [])
+                        for item in reversed(contents)
+                        if item.get("role") == "user"
+                    ),
+                    [],
+                )
+                has_tool_response = any(
+                    isinstance(part, dict) and "functionResponse" in part
+                    for part in last_user_parts
+                )
+                last_tool_was_blocked = bool(
+                    self.last_tools
+                    and isinstance(self.last_tools[-1].get("output"), dict)
+                    and self.last_tools[-1]["output"].get("blocked")
+                )
+                if has_offline_tool_call or (has_tool_response and not last_tool_was_blocked):
+                    return offline_result
             if user_byok and not has_usable_user_key:
                 return _gemini_error_response(
                     "The personal Gemini key saved in this browser is not usable. "

@@ -24,14 +24,27 @@ class ModelSettingsTests(unittest.TestCase):
             patch.object(aura_brain, "API_KEY", ""),
             patch.object(aura_brain, "API_KEY_POOL", []),
             patch("urllib.request.urlopen") as urlopen,
-            patch.object(AuraBrain, "_offline_autonomous_dispatch") as offline_dispatch,
+            patch.object(
+                AuraBrain,
+                "_offline_autonomous_dispatch",
+                return_value={
+                    "candidates": [{
+                        "content": {
+                            "role": "model",
+                            "parts": [{"text": "Hey! How can I help you today?"}],
+                        }
+                    }]
+                },
+            ) as offline_dispatch,
         ):
             self.assertEqual(aura_brain._build_api_key_pool(), [])
             result = AuraBrain()._call_api(contents)
 
         urlopen.assert_not_called()
-        offline_dispatch.assert_not_called()
-        self.assertIn("no usable Gemini API key", result["candidates"][0]["content"]["parts"][0]["text"])
+        offline_dispatch.assert_called_once()
+        reply = result["candidates"][0]["content"]["parts"][0]["text"]
+        self.assertIn("no usable Gemini API key", reply)
+        self.assertNotIn("How can I help you today?", reply)
 
     def test_gemini_quota_error_does_not_fall_back_to_another_provider(self) -> None:
         contents = [{"role": "user", "parts": [{"text": "What can you do for me?"}]}]
@@ -54,6 +67,19 @@ class ModelSettingsTests(unittest.TestCase):
         offline_dispatch.assert_not_called()
         self.assertIn("HTTP 429", result["candidates"][0]["content"]["parts"][0]["text"])
         self.assertIn("did not switch to another AI provider", result["candidates"][0]["content"]["parts"][0]["text"])
+
+    def test_live_browser_control_uses_supported_action_arguments(self) -> None:
+        with patch("aura_live_browser.LIVE_BROWSER.perform_action", return_value={"success": True}) as perform:
+            result = aura_brain.tool_live_browser_control(
+                action="scroll",
+                direction="up",
+                user_id=123,
+            )
+
+        self.assertTrue(result["success"])
+        self.assertEqual(perform.call_args.kwargs["action"], "scroll")
+        self.assertEqual(perform.call_args.kwargs["delta_y"], -420)
+        self.assertNotIn("action_type", perform.call_args.kwargs)
 
     def test_gemini_key_pool_works_without_a_primary_key(self) -> None:
         contents = [{"role": "user", "parts": [{"text": "Hello"}]}]
