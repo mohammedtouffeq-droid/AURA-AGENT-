@@ -302,13 +302,21 @@ class TestAuditRemediationP0P1(unittest.TestCase):
         self.assertTrue(oi_app.get("success"))
 
     def test_19_aura_brain_offline_os_automation_dispatch(self):
+        from unittest.mock import patch
         from aura_brain import AuraBrain
 
         brain = AuraBrain()
-        r1 = brain.think_and_act("Make my laptop brightness low")
-        self.assertTrue("brightness" in r1.lower() or "display" in r1.lower())
+        def offline_call(contents, tools=None, **kwargs):
+            return brain._offline_autonomous_dispatch(
+                contents, tools, user_prompt=kwargs.get("offline_user_prompt")
+            )
 
-        r2 = brain.think_and_act("Open WhatsApp on laptop on my screen")
+        with patch("aura_brain.API_KEY_POOL", []), patch.object(
+            brain, "_call_api", side_effect=offline_call
+        ):
+            r1 = brain.think_and_act("Make my laptop brightness low")
+            self.assertTrue("brightness" in r1.lower() or "display" in r1.lower())
+            r2 = brain.think_and_act("Open WhatsApp on laptop on my screen")
         self.assertTrue("whatsapp" in r2.lower())
 
     def test_20_relogin_with_client_vault_on_cold_start(self):
