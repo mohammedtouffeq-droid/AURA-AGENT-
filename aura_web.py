@@ -240,7 +240,8 @@ def _prepare_aura_turn(
         if voice_turn and getattr(brain, "provider", "gemini") == "gemini":
             brain.model = "gemini-3-flash-preview"
         prefix_parts = [p for p in (lang_policy, device_block, tier_profile if not voice_turn else "") if p]
-        return "\n\n".join(prefix_parts) + f"\n\n{dispatch_prompt}", effective_permission, None, norm_tier, resolved_lang
+        brain.extra_system_instruction = "\n\n".join(prefix_parts)
+        return dispatch_prompt, effective_permission, None, norm_tier, resolved_lang
 
     reasoning_mode = str(body.get("reasoning_mode", "fast") or "fast").strip().lower()
     plan = AURA_MODEL_ROUTER.prepare_turn(user_id, norm_tier, prompt, reasoning_mode=reasoning_mode)
@@ -254,8 +255,8 @@ def _prepare_aura_turn(
     elif reasoning_mode == "verifier":
         brain.thinking_level = "low"
     head_parts = [p for p in (lang_policy, device_block, tier_profile, plan.system_framing) if p]
-    framed_prompt = "\n\n".join(head_parts) + f"\n\n{dispatch_prompt}"
-    return framed_prompt, effective_permission, plan, norm_tier, resolved_lang
+    brain.extra_system_instruction = "\n\n".join(head_parts)
+    return dispatch_prompt, effective_permission, plan, norm_tier, resolved_lang
 
 
 def _build_conversation_history(
@@ -277,7 +278,13 @@ def _build_conversation_history(
         txt = str(m.get("content", "") or "").strip()
         if not txt:
             continue
-        if role == "model" and (txt.startswith("Understood. You said:") or txt.startswith("Hello! I heard you.")):
+        if role == "model" and (
+            txt.startswith("Understood. You said:")
+            or txt.startswith("Understood. I'll reply")
+            or txt.startswith("Understood. I\u2019ll reply")
+            or txt.startswith("Hello! I heard you.")
+            or txt == "Workspace actions resolved cleanly."
+        ):
             continue
         max_chars = recent_char_cap if idx >= total - 4 else older_char_cap
         if len(txt) > max_chars:
@@ -3757,16 +3764,22 @@ class AuraWebHandler(BaseHTTPRequestHandler):
             passes_log: List[Dict[str, Any]] = []
             written_files: List[Dict[str, Any]] = []
             verify_errors: List[Dict[str, Any]] = []
-            current_prompt = (
+            brain.extra_system_instruction = (
                 f"{tier_dir}\n{mistake_guard}\n"
                 f"[AURA RELENTLESS ZERO-BUG AUTONOMOUS ENGINE — MAX {max_passes} VERIFICATION PASSES]\n"
                 f"Execute this user order completely with zero stubs, zero excuses, and production-ready code. "
-                f"When generating files, label fenced blocks as ```lang:relative/path.ext``` so AURA writes & verifies them automatically.\n\n"
-                f"ORDER: {goal}"
-            )
+                f"When generating files, label fenced blocks as ```lang:relative/path.ext``` so AURA writes & verifies them automatically."
+            ).strip()
+            current_prompt = goal
             final_reply = ""
             for pass_num in range(1, max_passes + 1):
-                final_reply = brain.think_and_act(current_prompt, permission_mode="auto_pilot", approved=True, conversation_history=conv_history if pass_num == 1 else None)
+                final_reply = brain.think_and_act(
+                    current_prompt,
+                    permission_mode="auto_pilot",
+                    approved=True,
+                    conversation_history=conv_history if pass_num == 1 else None,
+                    offline_user_prompt=goal,
+                )
                 w_files, errs = _write_and_verify(final_reply)
                 if w_files:
                     written_files = w_files

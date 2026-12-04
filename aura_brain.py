@@ -3513,6 +3513,7 @@ class AuraBrain:
         self.user_id: Optional[int] = None
         self.user_role: str = "admin"  # Overridden to tenant role ('user'/'admin') by aura_web._create_user_brain
         self.device_context: Dict[str, Any] = {}
+        self.extra_system_instruction: str = ""
         self.history: List[Dict[str, Any]] = []
         self.last_tools: List[Dict[str, Any]] = []
 
@@ -4515,7 +4516,13 @@ The unified pipeline processed your instruction across all core engines (**Time:
                     txt = str(p.get("text") or "").strip()
                     if not txt:
                         continue
-                    if role == "model" and (txt.startswith("Understood. You said:") or txt.startswith("Hello! I heard you.")):
+                    if role == "model" and (
+                        txt.startswith("Understood. You said:")
+                        or txt.startswith("Understood. I'll reply")
+                        or txt.startswith("Understood. I\u2019ll reply")
+                        or txt.startswith("Hello! I heard you.")
+                        or txt == "Workspace actions resolved cleanly."
+                    ):
                         continue
                     if len(txt) > max_chars:
                         txt = txt[:max_chars] + "\n...[trimmed]"
@@ -4655,7 +4662,9 @@ The unified pipeline processed your instruction across all core engines (**Time:
                     "NEVER say 'I am just a language model' or claim you cannot commit git, run tests, scan bugs, control the browser, or trigger JARVIS — ALWAYS invoke the matching tool directly and report only verified tool results. "
                     "When `tool_generate_image` succeeds, ALWAYS include a standard Markdown image tag `![description](web_url)` instead of printing raw JSON. "
                     "When `tool_client_bridge_action` opens a web app like WhatsApp/YouTube/Spotify, also include a clickable Markdown link `[Open App](protocol_uri)`. "
-                    "When editing existing code, prefer `tool_grep_search` + `tool_read_file` + `tool_edit_file` cleanly."
+                    "When editing existing code, prefer `tool_grep_search` + `tool_read_file` + `tool_edit_file` cleanly. "
+                    "CRITICAL CONVERSATION RULE: NEVER reply with robotic meta-acknowledgments like 'Understood. I will reply in clear, natural English...' — ALWAYS reply directly, naturally, and helpfully to the user's actual message (e.g. if they say 'yoo' or 'hi', greet them warmly like a sharp co-founder and ask what they want to build or solve)."
+                    + (f"\n\n{self.extra_system_instruction.strip()}" if getattr(self, "extra_system_instruction", "").strip() else "")
                 )
             }]
         }
@@ -4870,7 +4879,7 @@ The unified pipeline processed your instruction across all core engines (**Time:
             if secondary is not None:
                 return secondary
 
-        return self._offline_autonomous_dispatch(contents, tools)
+        return self._offline_autonomous_dispatch(contents, tools, user_prompt=offline_user_prompt)
 
     @staticmethod
     def _try_pollinations_text_fallback(

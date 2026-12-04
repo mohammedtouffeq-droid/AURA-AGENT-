@@ -13996,7 +13996,7 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                 return;
             }
             const raw = localStorage.getItem('aura_relentless_auto_mode');
-            const active = raw === null ? true : raw === '1';
+            const active = raw === '1';
             const passes = (rank >= 5 || isOwner) ? '8x' : (rank >= 4 ? '5x' : '3x');
             btn.style.display = 'inline-flex';
             btn.style.borderColor = active ? 'rgba(52,211,153,0.45)' : 'rgba(255,255,255,0.14)';
@@ -14006,8 +14006,7 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
         }
 
         function toggleComposerRelentlessPill() {
-            const raw = localStorage.getItem('aura_relentless_auto_mode');
-            const currentlyOn = raw === null ? true : raw === '1';
+            const currentlyOn = localStorage.getItem('aura_relentless_auto_mode') === '1';
             toggleRelentlessAutonomousMode(!currentlyOn);
             syncComposerRelentlessPill();
         }

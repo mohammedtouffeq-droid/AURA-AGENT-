@@ -120,6 +120,7 @@ class TestAuraModelEnginesHttpAndUi(unittest.TestCase):
 
         def _fake_think(self_brain, prompt, **kwargs):
             captured["prompt"] = prompt
+            captured["extra_sys"] = getattr(self_brain, "extra_system_instruction", "")
             captured["temp"] = getattr(self_brain, "temperature", None)
             self_brain.last_tools = []
             return "Full interactive architecture delivered."
@@ -133,7 +134,8 @@ class TestAuraModelEnginesHttpAndUi(unittest.TestCase):
             ) as resp:
                 out = json.loads(resp.read().decode("utf-8"))
                 self.assertEqual(out["aura_model"], "aura-2.6")
-                self.assertIn("[ENGINE PROFILE: AURA 2.6", captured["prompt"])
+                self.assertEqual(captured["prompt"], "Build an ant simulation")
+                self.assertIn("[ENGINE PROFILE: AURA 2.6", captured["extra_sys"])
                 self.assertIn(":::thought AURA 2.6 Deep Multi-Agent Trace", out["reply"])
                 self.assertAlmostEqual(captured["temp"], 0.25)
 
@@ -145,7 +147,8 @@ class TestAuraModelEnginesHttpAndUi(unittest.TestCase):
             ) as resp:
                 out2 = json.loads(resp.read().decode("utf-8"))
                 self.assertEqual(out2["aura_model"], "aura-2.0")
-                self.assertIn("[ENGINE PROFILE: AURA 2.0", captured["prompt"])
+                self.assertEqual(captured["prompt"], "Teach me recursion quickly")
+                self.assertIn("[ENGINE PROFILE: AURA 2.0", captured["extra_sys"])
                 self.assertNotIn(":::thought", out2["reply"])
                 self.assertAlmostEqual(captured["temp"], 0.55)
 

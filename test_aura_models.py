@@ -193,6 +193,23 @@ class ModelSettingsTests(unittest.TestCase):
         self.assertEqual(parts[1]["functionCall"]["args"], {"verbose": True})
         self.assertEqual(parts[1]["functionCall"]["id"], "tool_call_1")
 
+    def test_ultra_prompt_framing_lives_in_system_instruction_and_never_pollutes_casual_chat(self):
+        """Ensures _prepare_aura_turn keeps 'yoo' / '??' clean in user prompt and moves tier/device rules into systemInstruction."""
+        from aura_web import _prepare_aura_turn
+        import aura_membership
+
+        brain = AuraBrain(provider="gemini", model="gemini-3-flash-preview")
+        owner_user = {"id": 1, "username": "ig.ahmed.irl", "role": "admin", "settings": {}}
+        ultra_mem = aura_membership.resolve_user_membership(owner_user)
+
+        for casual in ("yoo", "??", "bhai kaise ho"):
+            clean_prompt, _perm, _plan, _tier, _lang = _prepare_aura_turn(
+                owner_user, casual, {"aura_model": "aura-2.3"}, "auto_pilot", brain, membership=ultra_mem
+            )
+            self.assertEqual(clean_prompt, casual)
+            self.assertIn("LANGUAGE LOCK", brain.extra_system_instruction)
+            self.assertFalse(aura_brain._explicit_browser_open_request(clean_prompt))
+
 
 if __name__ == "__main__":
     unittest.main()
