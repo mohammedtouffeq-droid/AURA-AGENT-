@@ -190,7 +190,7 @@
                             <span style="font-size:17px;font-weight:800;letter-spacing:-0.02em;color:#ffffff;">AURA ULTRA · 100 Antigravity Capabilities</span>
                             <span id="au100StatusPill" style="font-family:var(--font-code,monospace);font-size:10.5px;font-weight:800;padding:3px 9px;border-radius:999px;background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.45);color:#7dd3fc;">CHECKING...</span>
                         </div>
-                        <div style="font-size:12px;color:#94a3b8;margin-top:3px;">10 Flagship Pillars × 10 Executable Powers — Live Browser, Screen Control (Ask-Permission), Full VS Code Work IDE, Self-Healing Memory, 4-Agent Swarm &amp; VOX Ultra.</div>
+                        <div style="font-size:12px;color:#94a3b8;margin-top:3px;">10 Flagship Pillars × 10 Executable Powers — Live Browser, Screen Control (Ask-Permission), 8-Pass Relentless Zero-Bug Loop, Laptop Bridge, Self-Healing Memory, 4-Agent Swarm &amp; VOX Ultra.</div>
                     </div>
                     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
                         <button type="button" class="au100-run-btn" onclick="AuraUltra100.launchBrowserWithPerm()">Live Browser</button>

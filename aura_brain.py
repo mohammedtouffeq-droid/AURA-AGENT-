@@ -39,11 +39,17 @@ def load_env() -> Dict[str, str]:
     return config
 
 ENV = load_env()
-API_KEY = ENV.get("GEMINI_API_KEY", "") or os.environ.get("GEMINI_API_KEY", "")
+API_KEY = (ENV.get("GEMINI_API_KEY", "") or os.environ.get("GEMINI_API_KEY", "")).strip()
+
+_SECRET_REDACT_RE = re.compile(r"(AIza[0-9A-Za-z_\-]{20,}|AQ\.[0-9A-Za-z_\-]{20,}|sk-[0-9A-Za-z_\-]{20,}|ghp_[0-9A-Za-z]{20,})")
+
+
+def _redact_secrets_in_text(text: Any) -> str:
+    return _SECRET_REDACT_RE.sub("[REDACTED_SECRET]", str(text or ""))
 
 
 def _build_api_key_pool() -> List[str]:
-    """Collects comma-separated Gemini keys (GEMINI_API_KEYS / AURA_GEMINI_KEYS) + primary fallback keys."""
+    """Collects comma-separated Gemini keys from environment variables ONLY (zero hardcoded secrets)."""
     raw_multi = (
         ENV.get("GEMINI_API_KEYS", "")
         or os.environ.get("GEMINI_API_KEYS", "")
@@ -3390,7 +3396,7 @@ _LEGACY_BROWSER_REFUSAL = (
 
 class AuraBrain:
     def __init__(self, provider: Optional[str] = None, model: Optional[str] = None):
-        self.api_key = API_KEY
+        self.api_key = API_KEY or os.environ.get("GEMINI_API_KEY", "").strip()
         self.provider = provider or "gemini"
         self.model = model or MODEL_NAME
         self.temperature: float = 0.3
@@ -4678,7 +4684,7 @@ The unified pipeline processed your instruction across all core engines (**Time:
             try:
                 return _cache_and_return(_post_gemini(mod, k_val, mod_payload, attempt_timeout))
             except urllib.error.HTTPError as e:
-                print(f"[*] AURA Gemini live HTTP {e.code} fallback for {mod}: {e}")
+                print(f"[*] AURA Gemini live HTTP {e.code} fallback for {mod}: {_redact_secrets_in_text(e)}")
                 if e.code == 400 and "thinkingConfig" in (mod_payload.get("generationConfig") or {}):
                     try:
                         return _cache_and_return(_post_gemini(mod, k_val, primary_payload, max(2.2, min(max_att, deadline - time.monotonic()))))
@@ -4687,6 +4693,8 @@ The unified pipeline processed your instruction across all core engines (**Time:
                 if not is_mocked_urlopen:
                     if e.code == 429:
                         _mark_key_model_cooldown(k_val, mod, 25.0)
+                    elif e.code == 403:
+                        _mark_key_model_cooldown(k_val, mod, 300.0)
                     elif e.code in (503, 504):
                         _mark_key_model_cooldown(k_val, mod, 12.0)
                     elif e.code == 404:
@@ -4694,7 +4702,7 @@ The unified pipeline processed your instruction across all core engines (**Time:
                 if e.code in (429, 403, 503, 404, 400):
                     continue
             except Exception as e:
-                print(f"[*] AURA Gemini live request fallback for {mod}: {e}")
+                print(f"[*] AURA Gemini live request fallback for {mod}: {_redact_secrets_in_text(e)}")
                 if not is_mocked_urlopen:
                     timed_out_models.add(mod)
                     _mark_key_model_cooldown(k_val, mod, 15.0)

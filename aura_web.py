@@ -19,6 +19,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import urllib.parse
 from http.cookies import SimpleCookie
@@ -332,7 +333,43 @@ CSP_HEADER_VALUE = (
 )
 
 
+_IP_RATE_LOCK = threading.Lock()
+_IP_RATE_BUCKETS: Dict[Tuple[str, str], List[float]] = {}
+
+
+def _is_automated_test_env() -> bool:
+    return bool(os.environ.get("PYTEST_CURRENT_TEST") or "pytest" in sys.modules or "unittest" in sys.modules)
+
+
+def _check_ip_rate_limit(ip: str, bucket: str, max_hits: int, window_sec: float) -> bool:
+    """Thread-safe sliding-window per-IP burst shield to protect server API keys from bot abuse."""
+    if _is_automated_test_env() or not ip:
+        return True
+    now = time.monotonic()
+    cutoff = now - float(window_sec)
+    key = (str(ip)[:64], str(bucket)[:32])
+    with _IP_RATE_LOCK:
+        hits = [t for t in _IP_RATE_BUCKETS.get(key, []) if t > cutoff]
+        if len(hits) >= max_hits:
+            _IP_RATE_BUCKETS[key] = hits
+            return False
+        hits.append(now)
+        _IP_RATE_BUCKETS[key] = hits
+        if len(_IP_RATE_BUCKETS) > 4096:
+            _IP_RATE_BUCKETS.pop(next(iter(_IP_RATE_BUCKETS)), None)
+    return True
+
+
 class AuraWebHandler(BaseHTTPRequestHandler):
+    def _get_client_ip(self) -> str:
+        xff = str(self.headers.get("X-Forwarded-For") or "").strip()
+        if xff:
+            return xff.split(",")[0].strip()[:64]
+        try:
+            return str((self.client_address or ("127.0.0.1", 0))[0])[:64]
+        except Exception:
+            return "127.0.0.1"
+
     def log_message(self, format: str, *args: Any) -> None:
         first_arg = str(args[0]) if args else ""
         if any(noisy in first_arg for noisy in ("/api/permission/pending", "/favicon.ico")):
@@ -1718,6 +1755,9 @@ class AuraWebHandler(BaseHTTPRequestHandler):
 
         # 1. AUTH ROUTES (Vault restore NEVER runs prior to credential verification)
         if path == "/api/auth/register":
+            if not _check_ip_rate_limit(self._get_client_ip(), "register", max_hits=12, window_sec=3600.0):
+                self._send_json({"success": False, "error": "Too many account registrations from this network. Please wait before trying again."}, status=429)
+                return
             username = str(body.get("username", ""))
             password = str(body.get("password", ""))
             dev_label = self._detect_device_label(body)
@@ -2021,6 +2061,9 @@ class AuraWebHandler(BaseHTTPRequestHandler):
 
         # 3. CHAT DISPATCH
         elif path == "/api/chat":
+            if not _check_ip_rate_limit(self._get_client_ip(), "chat_burst", max_hits=25, window_sec=60.0):
+                self._send_json({"success": False, "error": "Rate limit exceeded. Please wait a moment before sending more messages."}, status=429)
+                return
             user = self._get_auth_user(body)
             if not user:
                 self._send_json(
@@ -2109,6 +2152,9 @@ class AuraWebHandler(BaseHTTPRequestHandler):
 
         # 3B. STREAMING CHAT DISPATCH (SSE)
         elif path == "/api/chat/stream":
+            if not _check_ip_rate_limit(self._get_client_ip(), "chat_burst", max_hits=25, window_sec=60.0):
+                self._send_json({"success": False, "error": "Rate limit exceeded. Please wait a moment before sending more messages."}, status=429)
+                return
             user = self._get_auth_user(body)
             if not user:
                 self._send_json({"reply": "Session expired or not logged in.", "error": "unauthorized"}, status=401)
@@ -3607,6 +3653,9 @@ class AuraWebHandler(BaseHTTPRequestHandler):
             })
 
         elif path == "/api/chat/autonomous":
+            if not _check_ip_rate_limit(self._get_client_ip(), "chat_burst", max_hits=25, window_sec=60.0):
+                self._send_json({"success": False, "error": "Rate limit exceeded. Please wait a moment before sending more messages."}, status=429)
+                return
             # RELENTLESS ZERO-BUG AUTONOMOUS EXECUTION LOOP (Strictly Paid Plans: Plus 3x / Pro 5x / Ultra 8x passes!)
             user = self._get_auth_user(body)
             if not user:

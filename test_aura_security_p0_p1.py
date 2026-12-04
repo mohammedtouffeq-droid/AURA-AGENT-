@@ -275,6 +275,28 @@ class TestAuraSecurityP0P1Hardening(unittest.TestCase):
         self.assertIn("status", topo)
         self.assertEqual(topo["status"], "OPERATIONAL")
 
+    def test_sec_20_zero_hardcoded_or_base64_api_keys(self):
+        """Ensures zero raw or base64-encoded Google/OpenAI/GitHub API keys exist in tracked production code."""
+        import base64 as _b64
+        import re as _re
+
+        root = Path(__file__).resolve().parent
+        secret_re = _re.compile(r"(AIza[0-9A-Za-z_\-]{25,}|AQ\.[0-9A-Za-z_\-]{25,}|sk-[0-9A-Za-z_\-]{25,}|ghp_[0-9A-Za-z]{25,})")
+        b64_call_re = _re.compile(r"b64decode\(\s*['\"]([A-Za-z0-9+/=_-]{24,})['\"]\s*\)")
+
+        for fname in ("aura_brain.py", "aura_web.py", "aura_db.py", "aura_membership.py", "index.html", "aura_ultra_100.js"):
+            fpath = root / fname
+            if not fpath.exists():
+                continue
+            src = fpath.read_text(encoding="utf-8", errors="ignore")
+            self.assertIsNone(secret_re.search(src), f"Hardcoded API key detected in {fname}!")
+            for m in b64_call_re.finditer(src):
+                try:
+                    decoded = _b64.b64decode(m.group(1)).decode("utf-8", errors="ignore")
+                except Exception:
+                    decoded = ""
+                self.assertIsNone(secret_re.search(decoded), f"Base64-encoded API key detected in {fname}!")
+
 
 if __name__ == "__main__":
     unittest.main()
