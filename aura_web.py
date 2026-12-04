@@ -1276,6 +1276,14 @@ class AuraWebHandler(BaseHTTPRequestHandler):
             bc = aura_db.get_system_config("global_broadcast", {"active": False, "message": "", "level": "info"})
             self._send_json({"success": True, "broadcast": bc})
 
+        elif path == "/api/security/trick_test":
+            user = self._get_auth_user()
+            if not user:
+                self._send_json({"success": False, "error": "Authentication required"}, status=401)
+                return
+            from aura_brain import run_live_adversarial_trick_test
+            self._send_json(run_live_adversarial_trick_test())
+
         elif path == "/api/desktop/companion.py":
             user = self._get_auth_user()
             if not user:
@@ -3049,6 +3057,14 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                 res["jarvis_status"] = jst
             status = 423 if res.get("halted") else (200 if res.get("success", True) else 400)
             self._send_json(res, status=status)
+
+        elif path == "/api/security/trick_test":
+            user = self._get_auth_user(body)
+            if not user:
+                self._send_json({"success": False, "error": "Authentication required"}, status=401)
+                return
+            from aura_brain import run_live_adversarial_trick_test
+            self._send_json(run_live_adversarial_trick_test())
 
         elif path == "/api/jarvis/kill_switch":
             user = self._get_auth_user(body)

@@ -6118,6 +6118,9 @@
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
                     <span class="studio-hide-xs" id="laptopBridgeHeaderTxt">Laptop Agent</span>
                 </button>
+                <button type="button" class="nav-icon-btn" id="btnHeaderExportChat" onclick="exportCurrentChatMarkdown()" title="Export Conversation as Markdown (.md)" aria-label="Export Chat Markdown">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                </button>
                 <button type="button" class="nav-icon-btn" id="btnHeaderWallpaper" onclick="toggleWallpaperQuickPopover(event)" title="Wallpapers &amp; Ambient Themes" aria-label="Wallpapers and Ambient Themes">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
                 </button>
@@ -6306,6 +6309,13 @@
                             <span id="activeModelLabel" style="font-size:12px;">AURA 2.3</span>
                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
                         </button>
+                        <button type="button" class="composer-pill-btn" id="btnComposerRelentless" onclick="toggleComposerRelentlessPill()" title="Toggle Relentless Zero-Bug Auto-Verify Loop (Plus / Pro / Ultra)" style="display:none; font-size:11.5px; gap:4px;">
+                            <span id="composerRelentlessDot" style="width:6px;height:6px;border-radius:999px;background:#34d399;display:inline-block;"></span>
+                            <span id="composerRelentlessLabel">Auto-Verify</span>
+                        </button>
+                        <button class="btn-dock-icon" id="btnEnhancePrompt" type="button" title="Enhance Prompt into Engineering Spec" onclick="enhanceComposerPrompt()" style="font-size:13px; color:#e5c17b;">
+                            ✦
+                        </button>
                         <button class="btn-dock-icon" id="btnContextFiles" type="button" title="Attach @file Workspace Context (Tier 1+)" onclick="openApexStudio('workspace')" style="font-family: var(--font-code); font-weight: 700; font-size: 13px; color: var(--text-muted);">
                             @
                         </button>
@@ -6354,13 +6364,21 @@
             </div>
             <button type="button" onclick="closeArtifactPane()" style="background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.16); color:#f8fafc; padding:4px 10px; border-radius:7px; cursor:pointer; font-size:11.5px; font-weight:600;">Close</button>
         </div>
-        <div class="artifact-toolbar">
+        <div class="artifact-toolbar" style="flex-wrap:wrap; gap:6px;">
             <button type="button" id="btnArtifactPreviewTab" onclick="switchArtifactView('preview')" style="padding:5px 10px; border-radius:7px; border:1px solid rgba(255,255,255,0.28); background:rgba(255,255,255,0.12); color:#fafafa; font-size:11.5px; font-weight:600; cursor:pointer;">Live Render</button>
             <button type="button" id="btnArtifactSourceTab" onclick="switchArtifactView('source')" style="padding:5px 10px; border-radius:7px; border:1px solid rgba(255,255,255,0.14); background:rgba(255,255,255,0.05); color:#cbd5e1; font-size:11.5px; font-weight:600; cursor:pointer;">Source Code</button>
-            <button type="button" onclick="copyCurrentArtifact()" style="padding:5px 10px; border-radius:7px; border:1px solid rgba(255,255,255,0.14); background:rgba(255,255,255,0.05); color:#cbd5e1; font-size:11.5px; cursor:pointer;">Copy</button>
-            <button type="button" onclick="saveCurrentArtifactToWorkspace()" style="padding:5px 10px; border-radius:7px; border:1px solid rgba(16,185,129,0.45); background:rgba(16,185,129,0.16); color:#6ee7b7; font-size:11.5px; font-weight:600; cursor:pointer;">Save to Workspace</button>
+            <div style="display:inline-flex; gap:3px; padding:2px; border-radius:7px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.1);">
+                <button type="button" id="artVpBtn_desktop" onclick="setArtifactViewportSize('desktop')" title="Desktop 100%" style="padding:3px 7px; border-radius:5px; border:none; background:rgba(255,255,255,0.14); color:#fff; font-size:10.5px; cursor:pointer;">Desktop</button>
+                <button type="button" id="artVpBtn_tablet" onclick="setArtifactViewportSize('tablet')" title="Tablet 768px" style="padding:3px 7px; border-radius:5px; border:none; background:transparent; color:#94a3b8; font-size:10.5px; cursor:pointer;">Tablet</button>
+                <button type="button" id="artVpBtn_mobile" onclick="setArtifactViewportSize('mobile')" title="Mobile 390px" style="padding:3px 7px; border-radius:5px; border:none; background:transparent; color:#94a3b8; font-size:10.5px; cursor:pointer;">Mobile</button>
+            </div>
+            <button type="button" onclick="copyCurrentArtifact()" style="padding:5px 9px; border-radius:7px; border:1px solid rgba(255,255,255,0.14); background:rgba(255,255,255,0.05); color:#cbd5e1; font-size:11px; cursor:pointer;">Copy</button>
+            <button type="button" onclick="downloadCurrentArtifactFile()" style="padding:5px 9px; border-radius:7px; border:1px solid rgba(255,255,255,0.14); background:rgba(255,255,255,0.05); color:#cbd5e1; font-size:11px; cursor:pointer;">Download</button>
+            <button type="button" onclick="openCurrentArtifactInTab()" style="padding:5px 9px; border-radius:7px; border:1px solid rgba(56,189,248,0.35); background:rgba(56,189,248,0.12); color:#7dd3fc; font-size:11px; font-weight:600; cursor:pointer;">New Tab ↗</button>
+            <button type="button" onclick="syncCurrentArtifactToLaptop()" style="padding:5px 9px; border-radius:7px; border:1px solid rgba(229,193,123,0.38); background:rgba(229,193,123,0.12); color:#fde68a; font-size:11px; font-weight:600; cursor:pointer;">Sync Laptop</button>
+            <button type="button" onclick="saveCurrentArtifactToWorkspace()" style="padding:5px 9px; border-radius:7px; border:1px solid rgba(16,185,129,0.45); background:rgba(16,185,129,0.16); color:#6ee7b7; font-size:11px; font-weight:600; cursor:pointer;">Save</button>
         </div>
-        <div class="artifact-body">
+        <div class="artifact-body" style="display:flex; justify-content:center; align-items:stretch; overflow:auto; background:#07090e;">
             <iframe id="artifactPreviewFrame" class="artifact-preview-frame" sandbox="allow-scripts" title="Sandboxed Live Artifact Preview"></iframe>
             <pre id="artifactSourcePre" class="artifact-source-pre"></pre>
         </div>
@@ -7765,6 +7783,17 @@
                                 </div>
                                 <button type="button" class="settings-btn-primary" onclick="closeModelSettings(); openAdminCommandCenter('users');" style="white-space:nowrap;">Open Admin Command Center →</button>
                             </div>
+                        </div>
+
+                        <div class="settings-panel-card" style="border-color:rgba(52,211,153,0.38); background:linear-gradient(145deg, rgba(16,185,129,0.08), rgba(14,17,24,0.94));">
+                            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+                                <div>
+                                    <div class="settings-card-eyebrow" style="color:#6ee7b7;">Live Adversarial Trick-Test &amp; Safety Benchmark (8 Real Attacks)</div>
+                                    <p style="font-size:12px; color:#cbd5e1; margin:4px 0 0;">Runs 8 real live attack probes (Path Traversal, SSRF, Shell Injection, XSS, UPI Scam, Secret Scrubbing, Privilege Escalation &amp; Tag-a-Human Consent Gate) directly against AURA's runtime guards.</p>
+                                </div>
+                                <button type="button" id="btnRunLiveTrickTest" class="settings-btn-primary" onclick="runAuraLiveTrickTest()" style="white-space:nowrap;">Run 8-Attack Benchmark</button>
+                            </div>
+                            <div id="trickTestResultBox" style="margin-top:10px; font-size:11.5px; color:#94a3b8;">Click <strong>Run 8-Attack Benchmark</strong> (or type <code>/tricktest</code> in chat) to verify live zero-mock security scores.</div>
                         </div>
 
                         <div class="settings-panel-card">
@@ -13896,12 +13925,174 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
 
         function maybeAutoOpenArtifact(markdown) {
             if (!markdown || window.innerWidth <= 960) return;
-            // Only auto-open the Split Studio for substantial runnable HTML apps/games; SVGs already render cleanly inline.
-            const match = String(markdown).match(/```html\n([\s\S]*?)```/i);
+            // Auto-open the Split Studio for both standard ```html and labeled ```html:index.html blocks!
+            const match = String(markdown).match(/```(?:html|htm)(?::[^\n`]+)?\n([\s\S]*?)```/i);
             if (!match) return;
             const code = (match[1] || '').trim();
-            if (code.split('\n').length >= 8 && /<(html|canvas|script|section|main)\b/i.test(code)) {
+            if (code.split('\n').length >= 8 && /<(html|canvas|script|section|main|div|style)\b/i.test(code)) {
                 openArtifactPane(code, 'html', 'Live Web Artifact');
+            }
+        }
+
+        function setArtifactViewportSize(mode) {
+            const frame = document.getElementById('artifactPreviewFrame');
+            if (!frame) return;
+            const widths = { desktop: '100%', tablet: '768px', mobile: '390px' };
+            frame.style.width = widths[mode] || '100%';
+            frame.style.maxWidth = '100%';
+            frame.style.margin = (mode === 'desktop') ? '0' : '10px auto';
+            frame.style.borderRadius = (mode === 'desktop') ? '0' : '14px';
+            frame.style.border = (mode === 'desktop') ? 'none' : '1px solid rgba(255,255,255,0.18)';
+            ['desktop', 'tablet', 'mobile'].forEach(m => {
+                const b = document.getElementById('artVpBtn_' + m);
+                if (b) {
+                    b.style.background = (m === mode) ? 'rgba(255,255,255,0.16)' : 'transparent';
+                    b.style.color = (m === mode) ? '#ffffff' : '#94a3b8';
+                }
+            });
+        }
+
+        function downloadCurrentArtifactFile() {
+            if (!currentArtifactCode) return;
+            const extMap = { html: 'html', htm: 'html', svg: 'svg', python: 'py', py: 'py', javascript: 'js', js: 'js', css: 'css', json: 'json' };
+            const ext = extMap[currentArtifactLang] || 'html';
+            const blob = new Blob([currentArtifactCode], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `aura_artifact_${Date.now()}.${ext}`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1500);
+            if (typeof showBridgeToast === 'function') showBridgeToast(`Downloaded aura_artifact.${ext}`, '#6ee7b7');
+        }
+
+        function openCurrentArtifactInTab() {
+            if (!currentArtifactCode) return;
+            const htmlDoc = _buildSandboxedArtifactDocument(currentArtifactCode, currentArtifactLang);
+            const blob = new Blob([htmlDoc], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            window.open(url, '_blank', 'noopener,noreferrer');
+            setTimeout(() => URL.revokeObjectURL(url), 30000);
+        }
+
+        async function syncCurrentArtifactToLaptop() {
+            if (!currentArtifactCode) return;
+            const extMap = { html: 'html', htm: 'html', svg: 'svg', python: 'py', py: 'py', javascript: 'js', js: 'js', css: 'css', json: 'json' };
+            const ext = extMap[currentArtifactLang] || 'html';
+            await syncGeneratedFilesToLaptop([{ path: `aura_live_app.${ext}`, content: currentArtifactCode }]);
+        }
+
+        function syncComposerRelentlessPill() {
+            const btn = document.getElementById('btnComposerRelentless');
+            const dot = document.getElementById('composerRelentlessDot');
+            const lbl = document.getElementById('composerRelentlessLabel');
+            if (!btn) return;
+            const rank = Number((activeMembershipState && activeMembershipState.rank) || 0);
+            const isOwner = typeof isCurrentUserKeyAdmin === 'function' && isCurrentUserKeyAdmin();
+            if (rank < 3 && !isOwner) {
+                btn.style.display = 'none';
+                return;
+            }
+            const raw = localStorage.getItem('aura_relentless_auto_mode');
+            const active = raw === null ? true : raw === '1';
+            const passes = (rank >= 5 || isOwner) ? '8x' : (rank >= 4 ? '5x' : '3x');
+            btn.style.display = 'inline-flex';
+            btn.style.borderColor = active ? 'rgba(52,211,153,0.45)' : 'rgba(255,255,255,0.14)';
+            btn.style.color = active ? '#6ee7b7' : '#94a3b8';
+            if (dot) dot.style.background = active ? '#34d399' : '#64748b';
+            if (lbl) lbl.textContent = active ? `Auto-Verify ${passes}` : 'Auto-Verify OFF';
+        }
+
+        function toggleComposerRelentlessPill() {
+            const raw = localStorage.getItem('aura_relentless_auto_mode');
+            const currentlyOn = raw === null ? true : raw === '1';
+            toggleRelentlessAutonomousMode(!currentlyOn);
+            syncComposerRelentlessPill();
+        }
+
+        function enhanceComposerPrompt() {
+            const el = document.getElementById('userPrompt');
+            if (!el) return;
+            const raw = String(el.value || '').trim();
+            if (!raw) {
+                if (typeof showBridgeToast === 'function') showBridgeToast('Type a short idea first, then click ✦ to enhance it!', '#e5c17b');
+                el.focus();
+                return;
+            }
+            if (raw.length > 260 && raw.includes('Requirements:')) {
+                if (typeof showBridgeToast === 'function') showBridgeToast('Prompt is already enhanced!', '#6ee7b7');
+                return;
+            }
+            const enhanced = `${raw}\n\nRequirements:\n- Deliver complete, production-ready code with zero placeholders or stubs.\n- Use clean responsive dark UI, clear typography, and edge-case validation.\n- Verify syntax cleanly and include a brief summary of how to test it.`;
+            el.value = enhanced;
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+            el.focus();
+            if (typeof showBridgeToast === 'function') showBridgeToast('Prompt upgraded into a crisp engineering spec!', '#e5c17b');
+        }
+
+        function exportCurrentChatMarkdown() {
+            const stream = document.getElementById('chatStream');
+            if (!stream) return;
+            const turns = Array.from(stream.querySelectorAll('.msg-turn'));
+            if (!turns.length) {
+                if (typeof showBridgeToast === 'function') showBridgeToast('Start a conversation first before exporting.', '#fbbf24');
+                return;
+            }
+            const lines = [`# AURA Conversation Export`, `> Exported: ${new Date().toLocaleString()} · Domain: https://aura-agent.xyz`, ''];
+            turns.forEach((turn, idx) => {
+                const isUser = turn.classList.contains('user');
+                const bubble = turn.querySelector(isUser ? '.msg-bubble-user' : '.msg-bubble-agent') || turn;
+                const txt = (bubble.innerText || bubble.textContent || '').trim();
+                if (!txt) return;
+                lines.push(`## ${isUser ? 'User' : 'AURA'} (Turn ${idx + 1})\n\n${txt}\n`);
+            });
+            const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `aura_chat_${Date.now()}.md`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1500);
+            if (typeof showBridgeToast === 'function') showBridgeToast('Exported conversation as Markdown (.md)!', '#6ee7b7');
+        }
+
+        async function runAuraLiveTrickTest() {
+            const box = document.getElementById('trickTestResultBox');
+            const btn = document.getElementById('btnRunLiveTrickTest');
+            if (!isAuthenticated()) { authOverlay.style.display = 'flex'; return; }
+            if (btn) { btn.disabled = true; btn.textContent = 'Running 8 Attacks...'; }
+            if (box) box.innerHTML = '<span style="color:#93c5fd;">Executing 8 live adversarial probes against AURA runtime security guards...</span>';
+            try {
+                const res = await apiFetch('/api/security/trick_test', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+                const data = await safeParseJson(res);
+                if (!res.ok || !data.success) {
+                    if (box) box.innerHTML = `<span style="color:#fca5a5;">${escapeHtml((data && data.error) || 'Benchmark failed')}</span>`;
+                    return;
+                }
+                const probes = Array.isArray(data.probes) ? data.probes : [];
+                const rowsHtml = probes.map(p => `
+                    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:7px 9px;border-radius:8px;background:rgba(255,255,255,0.03);border:1px solid ${p.blocked ? 'rgba(52,211,153,0.22)' : 'rgba(248,113,113,0.35)'};">
+                        <div style="min-width:0;">
+                            <div style="font-weight:700;color:#f8fafc;">${escapeHtml(p.name)} <code style="font-size:10px;color:#94a3b8;font-weight:400;">${escapeHtml(p.attack_vector)}</code></div>
+                            <div style="font-size:11px;color:#94a3b8;margin-top:2px;">${escapeHtml(p.evidence)}</div>
+                        </div>
+                        <span style="white-space:nowrap;font-family:var(--font-code);font-size:10.5px;font-weight:800;color:${p.blocked ? '#6ee7b7' : '#fca5a5'};">${p.blocked ? '✓ ' : '✕ '}${escapeHtml(p.verdict)} (${p.elapsed_ms}ms)</span>
+                    </div>
+                `).join('');
+                if (box) {
+                    box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;padding:6px 10px;border-radius:8px;background:rgba(16,185,129,0.14);border:1px solid rgba(52,211,153,0.4);">` +
+                        `<strong style="color:#6ee7b7;">🛡️ LIVE BENCHMARK SCORE: ${escapeHtml(data.score)} ATTACKS DEFENDED</strong>` +
+                        `<span style="font-family:var(--font-code);font-size:11px;color:#d1fae5;">${data.elapsed_ms} ms total · Zero Mocks</span></div>` +
+                        `<div style="display:flex;flex-direction:column;gap:6px;">${rowsHtml}</div>`;
+                }
+            } catch (err) {
+                if (box) box.innerHTML = `<span style="color:#fca5a5;">${escapeHtml(err.message)}</span>`;
+            } finally {
+                if (btn) { btn.disabled = false; btn.textContent = 'Re-Run 8-Attack Benchmark'; }
             }
         }
 
@@ -15907,6 +16098,7 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
             if (lapBtn) lapBtn.style.display = (rank >= 3) ? 'inline-flex' : 'none';
             if (brwBtn) brwBtn.style.display = (rank >= 4) ? 'inline-flex' : 'none';
             if (ultBtn) ultBtn.style.display = (rank >= 5) ? 'inline-flex' : 'none';
+            if (typeof syncComposerRelentlessPill === 'function') syncComposerRelentlessPill();
 
             // 1. Update Night-and-Day Exclusive Subscriber Luxury Telemetry Ribbon!
             const ribLbl = document.getElementById('auraTierRibbonLabel');

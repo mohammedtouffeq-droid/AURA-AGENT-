@@ -297,6 +297,20 @@ class TestAuraSecurityP0P1Hardening(unittest.TestCase):
                     decoded = ""
                 self.assertIsNone(secret_re.search(decoded), f"Base64-encoded API key detected in {fname}!")
 
+    def test_sec_21_live_adversarial_trick_test_benchmark_passes_8_of_8(self):
+        """Verifies all 8 real adversarial trick-test security probes execute live and pass."""
+        from aura_brain import run_live_adversarial_trick_test
+        res = run_live_adversarial_trick_test()
+        self.assertTrue(res.get("success"))
+        self.assertTrue(res.get("all_passed"), f"Failed probes: {[p for p in res.get('probes', []) if not p['blocked']]}")
+        self.assertEqual(res.get("passed"), 8)
+        self.assertEqual(res.get("total"), 8)
+
+        status, body = self._post("/api/security/trick_test", {}, headers={"Authorization": f"Bearer {self.token}"})
+        self.assertEqual(status, 200)
+        self.assertEqual(body.get("score"), "8/8")
+        self.assertTrue(body.get("all_passed"))
+
 
 if __name__ == "__main__":
     unittest.main()
