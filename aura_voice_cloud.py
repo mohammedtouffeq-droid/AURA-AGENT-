@@ -331,7 +331,17 @@ def detect_preferred_language(text: str, requested: Optional[str] = None) -> str
     if re.search(r"[\u0C00-\u0C7F]", sample):
         return "te"
 
-    words = re.findall(r"[a-zA-Z]+", sample.lower())
+    low = sample.lower()
+    if re.search(r"\b(telugu|telgu|telugulo)\b", low):
+        return "te"
+    if re.search(r"\b(hinglish)\b", low):
+        return "hi-en"
+    if re.search(r"\b(speak|talk|reply|answer|chat|bolo|baat|likho)\s+(?:in\s+|me\s+|mein\s+)?hindi\b|\bhindi\s+(?:me|mein|m)\b", low):
+        return "hi"
+    if re.search(r"\b(speak|talk|reply|answer|chat)\s+(?:in\s+)?english\b", low):
+        return "en"
+
+    words = re.findall(r"[a-zA-Z]+", low)
     hindi_hits = {w for w in words if w in _ROMAN_HINDI_MARKERS}
     # Require clear Hinglish signal (>=2 markers or >25% of tokens) so casual English stays pure English
     if len(hindi_hits) >= 2 or (words and len(hindi_hits) == 1 and len(words) <= 3 and next(iter(hindi_hits)) not in {"par", "aur", "sun"}):
@@ -353,10 +363,10 @@ def build_language_policy_instruction(language: str, voice_turn: bool = False) -
     if norm == "hi-en":
         return f"[LANGUAGE LOCK: HINGLISH] Reply in natural Hinglish (conversational Hindi + English mix).{voice_note}"
     if norm == "te":
-        return f"[LANGUAGE LOCK: TELUGU] Reply in clear, natural Telugu.{voice_note}"
+        return f"[LANGUAGE LOCK: TELUGU] Reply in clear, natural Telugu (తెలుగు).{voice_note}"
     return (
-        "[LANGUAGE LOCK: ENGLISH] Reply STRICTLY in clear, natural, fluent English. "
-        "NEVER switch into Hindi or Hinglish phrases (do not say 'bhai', 'haan', 'badhiya', 'kya scene', etc.)."
+        "[LANGUAGE LOCK: ENGLISH] Reply in clear, natural, fluent English unless the user explicitly asks to switch to another language. "
+        "Do not drift into unrequested Hindi or Hinglish phrases."
         + voice_note
     )
 

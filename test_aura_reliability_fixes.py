@@ -872,24 +872,34 @@ def test_http_cookie_account_proofs_and_luxury_settings_tabs_intact(isolated_ser
 
 
 def test_v31_multibucket_gemini_failover_403_diagnosis_and_natural_math():
-    """Verify v31 multi-bucket Gemini failover (3.0 -> 2.5-flash), distinct tier routing, 403 admin diagnosis, and natural math."""
+    """Verify v34 proven-bucket Gemini failover (3.0 -> flash-latest), Telugu switch, pasted-error browser guard, 403 diagnosis & natural math."""
     import io
     import urllib.error
     from unittest.mock import patch
     from aura_engine_20 import Aura20StudyEngine
     from aura_engine_23 import Aura23ArchitectEngine
     from aura_engine_26 import Aura26ApexEngine
+    from aura_voice_cloud import detect_preferred_language
 
-    assert Aura20StudyEngine.preferred_llm == "gemini-2.5-flash-lite"
-    assert Aura23ArchitectEngine.preferred_llm == "gemini-2.5-flash"
+    assert Aura20StudyEngine.preferred_llm == "gemini-3-flash-preview"
+    assert Aura23ArchitectEngine.preferred_llm == "gemini-3-flash-preview"
     assert Aura26ApexEngine.preferred_llm == "gemini-3-flash-preview"
+
+    # Explicit language switch detection (including common spelling 'telgu')
+    assert detect_preferred_language("speak in telgu now", None) == "te"
+    assert detect_preferred_language("speak in telugu now", None) == "te"
+    assert detect_preferred_language("hindi mein baat karo", None) == "hi"
+
+    # Pasted error logs containing 'Open Google AI Studio' & URLs must NEVER trigger tool_open_browser
+    pasted_err = "bhai ye kya tah AURA Google Gemini API returned HTTP 403 Forbidden Instant Fix: Open Google AI Studio https://aistudio.google.com/apikey"
+    assert aura_brain._explicit_browser_open_request(pasted_err) is False
 
     called_urls = []
 
     class _MockOkResp:
         def read(self):
             return json.dumps({
-                "candidates": [{"content": {"role": "model", "parts": [{"text": "Recovered cleanly on Gemini 2.5 Flash!"}]}}]
+                "candidates": [{"content": {"role": "model", "parts": [{"text": "Recovered cleanly on Gemini Flash Latest!"}]}}]
             }).encode("utf-8")
         def __enter__(self):
             return self
@@ -903,15 +913,15 @@ def test_v31_multibucket_gemini_failover_403_diagnosis_and_natural_math():
         return _MockOkResp()
 
     brain = aura_brain.AuraBrain(provider="gemini", model="gemini-3-flash-preview")
-    brain.api_key = "unit_synthetic_credential_for_v31_test_01"
+    brain.api_key = "unit_synthetic_credential_for_v34_test_01"
     with patch("urllib.request.urlopen", side_effect=_fail_first_then_succeed):
         res = brain._call_api([{"role": "user", "parts": [{"text": "Explain TCP handshake"}]}], [])
-    assert res["candidates"][0]["content"]["parts"][0]["text"] == "Recovered cleanly on Gemini 2.5 Flash!"
-    assert brain.last_cloud_provider == "gemini:gemini-2.5-flash"
-    assert any("gemini-2.5-flash" in u for u in called_urls)
+    assert res["candidates"][0]["content"]["parts"][0]["text"] == "Recovered cleanly on Gemini Flash Latest!"
+    assert brain.last_cloud_provider == "gemini:gemini-flash-latest"
+    assert any("gemini-flash-latest" in u for u in called_urls)
 
     # Admin gets explicit actionable 403 diagnosis instead of misleading "High student traffic"
-    brain_403 = aura_brain.AuraBrain(provider="gemini", model="gemini-2.5-flash")
+    brain_403 = aura_brain.AuraBrain(provider="gemini", model="gemini-3-flash-preview")
     brain_403.user_role = "admin"
     brain_403.last_cloud_error_code = 403
     brain_403.last_cloud_error_detail = "Project suspended"

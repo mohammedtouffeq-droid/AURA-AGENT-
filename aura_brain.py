@@ -3477,14 +3477,27 @@ def _mark_key_model_cooldown(api_key_val: str, model_name: str, ttl_seconds: flo
         _KEY_MODEL_COOLDOWN[key_id] = until
 
 
+def _is_pasted_diagnostic_or_question(text: str) -> bool:
+    low = str(text or "").lower()
+    if any(m in low for m in ("http 403", "http error 403", "instant fix", "traceback", "ye kya tah", "ye kya tha", "what was that", "what was taht")):
+        return True
+    if len(low) > 260 and ("aura" in low and ("error" in low or "forbidden" in low or "throttled" in low)):
+        return True
+    return False
+
+
 def _explicit_browser_open_request(prompt: str) -> bool:
     text = str(prompt or "").strip()
     if "\n\n" in text:
         text = text.rsplit("\n\n", 1)[-1].strip()
-    has_open_intent = bool(re.search(r"\b(open|launch|visit|navigate to|go to|browse to)\b", text, re.IGNORECASE))
+    if _is_pasted_diagnostic_or_question(text):
+        return False
+    has_open_intent = bool(re.search(r"\b(open|launch|visit|navigate to|go to|browse to|page khol|kholo)\b", text, re.IGNORECASE))
     has_browser_target = bool(
-        re.search(r"\b(browser|chrome|website|webpage|google)\b|https?://|www\.", text, re.IGNORECASE)
+        re.search(r"\b(browser|chrome|website|webpage|google\.com|open google)\b|https?://|www\.", text, re.IGNORECASE)
     )
+    if re.search(r"\bgoogle\s+ai\s+studio\b", text, re.IGNORECASE) and not re.match(r"^\s*(please\s+)?(open|launch|visit|go to)\b", text, re.IGNORECASE):
+        return False
     return has_open_intent and has_browser_target
 
 
@@ -3492,6 +3505,8 @@ def _explicit_browser_action_request(prompt: str) -> bool:
     text = str(prompt or "").strip()
     if "\n\n" in text:
         text = text.rsplit("\n\n", 1)[-1].strip()
+    if _is_pasted_diagnostic_or_question(text):
+        return False
     has_web_intent = bool(
         re.search(r"\b(open|launch|visit|navigate|browse|search|verify|read)\b", text, re.IGNORECASE)
     )
@@ -4016,7 +4031,7 @@ The unified pipeline processed your instruction across all core engines (**Time:
                     }
                 }]
             }
-        elif "browser" in lower_q or "open google" in lower_q or "page khol" in lower_q:
+        elif _explicit_browser_open_request(user_text):
             url = "https://www.google.com"
             m = re.search(r"(https?://\S+)", user_text)
             if m:
@@ -4656,7 +4671,7 @@ The unified pipeline processed your instruction across all core engines (**Time:
             _clean_api_key(candidate_key) and not _clean_api_key(candidate_key).startswith("YOUR_")
             for candidate_key in API_KEY_POOL
         )
-        if (not primary_key or primary_key.startswith("YOUR_")) and not user_byok and not has_configured_pool_key:
+        if (not primary_key or primary_key.startswith("YOUR_")) and not user_byok and (bool(API_KEY) or not has_configured_pool_key):
             return self._offline_autonomous_dispatch(contents, tools, user_prompt=offline_user_prompt)
         key_pool: List[str] = []
         if user_byok and len(user_byok) >= 20 and not user_byok.startswith("YOUR_"):
@@ -4738,15 +4753,15 @@ The unified pipeline processed your instruction across all core engines (**Time:
         for m in (
             primary_model,
             "gemini-3-flash-preview",
-            "gemini-2.5-flash",
-            "gemini-2.5-flash-lite",
-            "gemini-2.0-flash",
             "gemini-flash-latest",
             "gemini-flash-lite-latest",
+            "gemini-3.1-flash-lite-preview",
+            "gemini-2.5-flash",
+            "gemini-2.5-flash-lite",
         ):
             if m and m not in models_to_try:
                 models_to_try.append(m)
-        models_to_try = models_to_try[:6]
+        models_to_try = models_to_try[:7]
 
         is_mocked_urlopen = not getattr(urllib.request.urlopen, "__module__", "").startswith("urllib.")
 
@@ -4866,16 +4881,14 @@ The unified pipeline processed your instruction across all core engines (**Time:
                     ordered_pairs.append((mod, k_val))
 
         timed_out_models: set[str] = set()
-        dead_403_keys: Dict[str, int] = {}
+        saw_429_burst = False
         for mod, k_val in ordered_pairs:
             if not is_mocked_urlopen and mod in timed_out_models:
-                continue
-            if not is_mocked_urlopen and dead_403_keys.get(k_val, 0) >= 2:
                 continue
             remaining = deadline - time.monotonic()
             if remaining < 2.2:
                 break
-            max_att = 5.2 if mod in (primary_model, "gemini-2.5-flash", "gemini-2.5-flash-lite") else 4.0
+            max_att = 5.5 if mod in (primary_model, "gemini-3-flash-preview", "gemini-flash-latest") else 4.0
             attempt_timeout = max(2.2, min(max_att, remaining))
             mod_payload = _payload_for_model(primary_payload, mod, allow_thinking=True)
             try:
@@ -4910,10 +4923,11 @@ The unified pipeline processed your instruction across all core engines (**Time:
                         pass
                 if not is_mocked_urlopen:
                     if e.code == 429:
-                        _mark_key_model_cooldown(k_val, mod, 8.0)
+                        saw_429_burst = True
+                        _mark_key_model_cooldown(k_val, mod, 6.0)
                     elif e.code == 403:
-                        dead_403_keys[k_val] = dead_403_keys.get(k_val, 0) + 1
-                        _mark_key_model_cooldown(k_val, mod, 120.0)
+                        # Cool down ONLY this (key, model) pair — never kill a key across other allowed Gemini models!
+                        _mark_key_model_cooldown(k_val, mod, 300.0)
                     elif e.code in (503, 504):
                         _mark_key_model_cooldown(k_val, mod, 10.0)
                     elif e.code == 404:
@@ -4927,15 +4941,32 @@ The unified pipeline processed your instruction across all core engines (**Time:
                     _mark_key_model_cooldown(k_val, mod, 12.0)
                 continue
 
-        # Fast tool-free conversational salvage call across distinct stable Gemini buckets
+        # Fast 1-second burst recovery retry on proven primary models if transient 429 hit
+        if not is_mocked_urlopen and saw_429_burst and (deadline - time.monotonic()) >= 4.5:
+            time.sleep(1.1)
+            for mod in ("gemini-3-flash-preview", "gemini-flash-latest", "gemini-flash-lite-latest"):
+                if (deadline - time.monotonic()) < 2.2 or mod in timed_out_models:
+                    break
+                for k_val in key_pool[:2]:
+                    try:
+                        pl_r = _payload_for_model(primary_payload, mod, allow_thinking=True)
+                        res_r = _cache_and_return(_post_gemini(mod, k_val, pl_r, min(4.8, max(2.2, deadline - time.monotonic()))))
+                        self.last_cloud_provider = f"gemini:{mod}"
+                        self.last_cloud_error_code = None
+                        self.last_cloud_error_detail = ""
+                        return res_r
+                    except Exception:
+                        continue
+
+        # Fast tool-free conversational salvage call across proven Gemini buckets
         if include_tools and (deadline - time.monotonic()) >= 2.5:
             salvage_contents = self._compact_contents_for_api(contents, strip_tools_history=True)
             salvage_payload = _make_payload(salvage_contents, use_tools=False)
-            for mod in ("gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-3-flash-preview", "gemini-2.0-flash"):
+            for mod in ("gemini-3-flash-preview", "gemini-flash-latest", "gemini-flash-lite-latest", "gemini-2.5-flash"):
                 if (deadline - time.monotonic()) < 2.0 or mod in timed_out_models:
                     break
                 for k_val in key_pool[:2]:
-                    if not is_mocked_urlopen and (dead_403_keys.get(k_val, 0) >= 2 or _is_key_model_cooled_down(k_val, mod)):
+                    if not is_mocked_urlopen and _is_key_model_cooled_down(k_val, mod):
                         continue
                     try:
                         pl_s = _payload_for_model(salvage_payload, mod, allow_thinking=True)

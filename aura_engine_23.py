@@ -14,7 +14,7 @@ class Aura23ArchitectEngine(BaseAuraModelEngine):
     tagline = "Engineering, Code & Systems Architect"
     tier_rank = 2
     default_temperature = 0.2
-    preferred_llm = "gemini-2.5-flash"
+    preferred_llm = "gemini-3-flash-preview"
 
     def _compose_blueprint(
         self, prompt: str, ws_info: Dict[str, Any], reasoning_mode: str
