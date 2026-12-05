@@ -5974,10 +5974,19 @@
             border: 1px solid rgba(255, 255, 255, 0.16);
             color: #93c5fd;
         }
-        .wallpaper-thumb-badge.hacker { color: #6ee7b7; border-color: rgba(52, 211, 153, 0.35); }
-        .wallpaper-thumb-badge.auto { color: #fde68a; border-color: rgba(250, 204, 21, 0.35); }
-        .wallpaper-thumb-badge.modcars { color: #fda4af; border-color: rgba(244, 63, 94, 0.42); }
-        .wallpaper-thumb-badge.environment { color: #7dd3fc; border-color: rgba(56, 189, 248, 0.40); }
+        .wallpaper-thumb-badge.hacker { color: #6ee7b7; border-color: rgba(52, 211, 153, 0.42); }
+        .wallpaper-thumb-badge.auto { color: #fde68a; border-color: rgba(250, 204, 21, 0.38); }
+        .wallpaper-thumb-badge.modcars { color: #fda4af; border-color: rgba(244, 63, 94, 0.45); }
+        .wallpaper-thumb-badge.cockpit { color: #fb923c; border-color: rgba(251, 146, 60, 0.48); }
+        .wallpaper-thumb-badge.space { color: #93c5fd; border-color: rgba(96, 165, 250, 0.48); }
+        .wallpaper-thumb-badge.cyberpunk { color: #e879f9; border-color: rgba(232, 121, 249, 0.48); }
+        .wallpaper-thumb-badge.environment { color: #7dd3fc; border-color: rgba(56, 189, 248, 0.42); }
+        .wallpaper-thumb-badge.live {
+            color: #ffffff;
+            background: linear-gradient(90deg, rgba(244,63,94,0.88), rgba(56,189,248,0.88));
+            border-color: rgba(255, 255, 255, 0.45);
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.45);
+        }
         .wallpaper-thumb-motion {
             display: block;
             font-size: 8.5px;
@@ -5986,6 +5995,281 @@
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
+        }
+
+        /* =========================================================================
+           AURA v32 FLAGSHIP LAYOUT: ZERO-CLUTTER HEADER, CURSOR-DRAGGABLE PANELS,
+           COLLAPSIBLE SIDEBAR FOLDERS, PREMIUM RIGHT STUDIO & REELS WALLPAPER DOCK
+           ========================================================================= */
+        #auraTierRibbon { display: none !important; }
+        body.aura-resizing-panels { cursor: col-resize !important; user-select: none !important; }
+        body.aura-resizing-panels iframe, body.aura-resizing-panels webview { pointer-events: none !important; }
+
+        /* Dynamic Customizable Chat Width & Text Scale */
+        :root {
+            --aura-chat-max-w: 840px;
+            --aura-chat-font-scale: 1;
+        }
+        .chat-content-width {
+            max-width: var(--aura-chat-max-w) !important;
+            transition: max-width 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .bottom-dock-wrapper .input-dock-card {
+            max-width: var(--aura-chat-max-w) !important;
+        }
+        .chat-stream-container {
+            font-size: calc(14.5px * var(--aura-chat-font-scale));
+        }
+
+        /* Desktop Collapsible & Cursor-Resizable Left Sidebar */
+        .sidebar {
+            transition: width 0.22s cubic-bezier(0.16, 1, 0.3, 1), transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
+        }
+        body.aura-resizing-panels .sidebar,
+        body.aura-resizing-panels .artifact-split-pane,
+        body.aura-resizing-panels .agent-workspace-pane {
+            transition: none !important;
+        }
+        @media (min-width: 961px) {
+            .sidebar.desktop-collapsed {
+                width: 0 !important;
+                min-width: 0 !important;
+                border-right-width: 0 !important;
+                overflow: hidden !important;
+                opacity: 0;
+                pointer-events: none;
+            }
+        }
+
+        /* Luminous Cursor-Draggable Panel Resize Handles */
+        .aura-panel-resizer {
+            width: 6px;
+            flex-shrink: 0;
+            cursor: col-resize;
+            position: relative;
+            z-index: 35;
+            background: transparent;
+            transition: background 0.16s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .aura-panel-resizer::after {
+            content: '';
+            width: 2px;
+            height: 36px;
+            border-radius: 99px;
+            background: rgba(255, 255, 255, 0.14);
+            opacity: 0;
+            transition: opacity 0.18s ease, height 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+        }
+        .aura-panel-resizer:hover,
+        .aura-panel-resizer.dragging {
+            background: rgba(56, 189, 248, 0.12);
+        }
+        .aura-panel-resizer:hover::after,
+        .aura-panel-resizer.dragging::after {
+            opacity: 1;
+            height: 68px;
+            background: linear-gradient(180deg, #38bdf8, #a78bfa);
+            box-shadow: 0 0 14px rgba(56, 189, 248, 0.65);
+        }
+        #artifactResizeHandle { display: none; }
+        #artifactResizeHandle.open { display: flex; }
+        @media (max-width: 960px) {
+            .aura-panel-resizer { display: none !important; }
+        }
+
+        /* Collapsible Left Sidebar Folders & Tools Dock */
+        .sb-folder-head {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            font-size: 10.5px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            padding: 6px 8px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+        .sb-folder-head:hover { background: rgba(255,255,255,0.05); color: #f8fafc; }
+        .sb-folder-chev { transition: transform 0.2s ease; flex-shrink: 0; }
+        .sb-folder-collapsed .sb-folder-chev { transform: rotate(-90deg); }
+        .sb-folder-collapsed .sb-folder-body { display: none !important; }
+        .sb-tools-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 5px;
+            padding: 4px 0 6px;
+        }
+        .sb-tool-chip {
+            display: inline-flex;
+            align-items: center;
+            justify-content: flex-start;
+            gap: 6px;
+            height: 30px;
+            padding: 0 9px;
+            border-radius: 9px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: rgba(255, 255, 255, 0.04);
+            color: #e2e8f0;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            transition: all 0.16s ease;
+        }
+        .sb-tool-chip:hover {
+            background: rgba(56, 189, 248, 0.12);
+            border-color: rgba(56, 189, 248, 0.42);
+            color: #ffffff;
+            transform: translateY(-1px);
+        }
+        .sb-tool-chip.accent-ultra {
+            border-color: rgba(125, 211, 252, 0.34);
+            background: linear-gradient(135deg, rgba(56, 189, 248, 0.14), rgba(168, 85, 247, 0.12));
+            color: #e0f2fe;
+        }
+        .sb-tool-chip.span-2 { grid-column: 1 / -1; justify-content: center; }
+
+        /* Layout & Screen Customizer Floating Popover */
+        .layout-customizer-popover {
+            position: absolute;
+            top: 54px;
+            right: 16px;
+            width: min(310px, calc(100vw - 24px));
+            padding: 14px;
+            border-radius: 16px;
+            background: rgba(10, 12, 19, 0.94);
+            backdrop-filter: blur(26px) saturate(165%);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            box-shadow: 0 28px 80px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+            z-index: 120;
+            display: none;
+            flex-direction: column;
+            gap: 11px;
+        }
+        .layout-customizer-popover.open { display: flex; }
+        .lc-seg-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+        .lc-seg-btn {
+            height: 29px;
+            border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.12);
+            background: rgba(255,255,255,0.04);
+            color: #cbd5e1;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .lc-seg-btn:hover { border-color: rgba(255,255,255,0.28); color: #fff; }
+        .lc-seg-btn.active { background: #f8fafc; color: #090b10; border-color: #f8fafc; font-weight: 700; }
+
+        /* Ultra-Premium Liquid-Obsidian Right Split Screen (#artifactSplitPane & #agentWorkspacePane) */
+        .artifact-split-pane {
+            width: 44%;
+            min-width: 320px;
+            max-width: 78vw;
+            background: linear-gradient(175deg, rgba(13, 16, 25, 0.93) 0%, rgba(7, 9, 14, 0.96) 100%) !important;
+            backdrop-filter: blur(30px) saturate(170%);
+            -webkit-backdrop-filter: blur(30px) saturate(170%);
+            border-left: 1px solid rgba(255, 255, 255, 0.14) !important;
+            box-shadow: -22px 0 70px rgba(0, 0, 0, 0.72), inset 1px 0 0 rgba(125, 211, 252, 0.14) !important;
+        }
+        .artifact-split-pane.maximized {
+            position: fixed !important;
+            inset: 14px !important;
+            width: auto !important;
+            max-width: none !important;
+            border-radius: 18px !important;
+            border: 1px solid rgba(125, 211, 252, 0.35) !important;
+            z-index: 400 !important;
+            box-shadow: 0 40px 120px rgba(0, 0, 0, 0.92), 0 0 60px rgba(56, 189, 248, 0.16) !important;
+        }
+        .artifact-header {
+            padding: 12px 16px !important;
+            background: linear-gradient(90deg, rgba(56, 189, 248, 0.08), rgba(168, 85, 247, 0.05), rgba(15, 18, 28, 0.9)) !important;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.09) !important;
+        }
+        .artifact-mac-dots { display: inline-flex; align-items: center; gap: 5px; margin-right: 4px; }
+        .artifact-mac-dot { width: 8px; height: 8px; border-radius: 99px; display: inline-block; opacity: 0.85; }
+        .artifact-live-pill {
+            display: inline-flex; align-items: center; gap: 5px;
+            font-family: var(--font-code); font-size: 9.5px; font-weight: 700;
+            padding: 2px 8px; border-radius: 999px;
+            background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(52, 211, 153, 0.38); color: #6ee7b7;
+        }
+        .artifact-live-dot { width: 6px; height: 6px; border-radius: 99px; background: #34d399; box-shadow: 0 0 8px #34d399; }
+        .artifact-toolbar {
+            background: rgba(9, 11, 18, 0.84) !important;
+            padding: 8px 14px !important;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.07) !important;
+        }
+        .artifact-body {
+            background: radial-gradient(circle at 50% 0%, rgba(56,189,248,0.06), #06080d 62%) !important;
+            padding: 12px !important;
+        }
+        .artifact-preview-frame {
+            border-radius: 12px !important;
+            box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55) !important;
+        }
+        .agent-workspace-pane {
+            background: linear-gradient(175deg, rgba(12, 15, 23, 0.94) 0%, rgba(6, 8, 13, 0.97) 100%) !important;
+            backdrop-filter: blur(28px) saturate(165%);
+            border-left: 1px solid rgba(255, 255, 255, 0.14) !important;
+            box-shadow: -20px 0 64px rgba(0, 0, 0, 0.7) !important;
+        }
+
+        /* Viral Scrolling Reels Wallpaper Popover Upgrade */
+        .wallpaper-quick-popover {
+            width: min(410px, calc(100vw - 24px)) !important;
+            max-height: min(78vh, 660px) !important;
+            background: rgba(9, 11, 18, 0.94) !important;
+            backdrop-filter: blur(28px) saturate(175%) !important;
+            border: 1px solid rgba(255, 255, 255, 0.15) !important;
+        }
+        .wp-quick-cats {
+            display: flex;
+            gap: 5px;
+            overflow-x: auto;
+            padding-bottom: 3px;
+            scrollbar-width: none;
+        }
+        .wp-quick-cats::-webkit-scrollbar { display: none; }
+        .wp-quick-cat-chip {
+            flex-shrink: 0;
+            height: 25px;
+            padding: 0 9px;
+            border-radius: 999px;
+            border: 1px solid rgba(255,255,255,0.12);
+            background: rgba(255,255,255,0.05);
+            color: #cbd5e1;
+            font-size: 10.5px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .wp-quick-cat-chip:hover { color: #fff; border-color: rgba(255,255,255,0.3); }
+        .wp-quick-cat-chip.active { background: #f8fafc; color: #090b10; border-color: #f8fafc; font-weight: 700; }
+        #quickWallpaperGrid.wallpaper-gallery-grid {
+            max-height: 278px;
+            overflow-y: auto;
+            padding-right: 4px;
+            scroll-snap-type: y proximity;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        }
+        #quickWallpaperGrid .wallpaper-thumb {
+            height: 76px !important;
+            scroll-snap-align: start;
         }
     </style>
 </head>
@@ -6022,6 +6306,9 @@
                 </div>
                 <span>AURA</span>
             </div>
+            <button type="button" class="nav-icon-btn" onclick="toggleDesktopSidebar()" title="Collapse Sidebar (Drag edge to resize)" aria-label="Collapse Sidebar" style="width:28px;height:28px;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><polyline points="15 9 12 12 15 15"/></svg>
+            </button>
         </div>
 
         <button class="btn-new-chat" id="btnNewChat" onclick="createNewChatSession(); closeMobileSidebar();">
@@ -6030,22 +6317,71 @@
         </button>
 
         <div class="threads-scroll" id="threadsContainer">
-            <div class="thread-group-title" style="display:flex; align-items:center; justify-content:space-between;">
-                <span>Recent Chats <span class="thread-count-badge" id="threadCountBadge">0</span></span>
-                <button type="button" onclick="loadThreads(true)" title="Refresh saved chats" style="background:none; border:none; color:var(--text-muted); cursor:pointer; font-size:11px; padding:0; display:inline-flex; align-items:center; gap:4px;">
-                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
-                    <span>Sync</span>
-                </button>
-            </div>
-            <div class="sidebar-search-row">
-                <input type="search" id="threadSearchInput" placeholder="Search chats..." oninput="filterThreadsList(this.value)" autocomplete="off">
-            </div>
-            <div id="threadsList">
-                <div style="font-size: 12px; color: var(--text-subtle); padding: 8px 10px;">Loading history...</div>
+            <div id="sbFolderChats" class="sb-folder-section">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:4px; margin-bottom:4px;">
+                    <button type="button" class="sb-folder-head" onclick="toggleSidebarFolder('sbFolderChats')" style="flex:1;">
+                        <span style="display:inline-flex; align-items:center; gap:6px;">
+                            <svg class="sb-folder-chev" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+                            <span>Chats <span class="thread-count-badge" id="threadCountBadge">0</span></span>
+                        </span>
+                    </button>
+                    <button type="button" onclick="loadThreads(true)" title="Refresh saved chats" style="background:none; border:none; color:var(--text-muted); cursor:pointer; font-size:10.5px; padding:4px 6px; display:inline-flex; align-items:center; gap:4px; border-radius:6px;">
+                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                        <span>Sync</span>
+                    </button>
+                </div>
+                <div class="sb-folder-body">
+                    <div class="sidebar-search-row">
+                        <input type="search" id="threadSearchInput" placeholder="Search chats..." oninput="filterThreadsList(this.value)" autocomplete="off">
+                    </div>
+                    <div id="threadsList">
+                        <div style="font-size: 12px; color: var(--text-subtle); padding: 8px 10px;">Loading history...</div>
+                    </div>
+                </div>
             </div>
         </div>
 
         <div class="sidebar-footer">
+            <!-- Collapsible Workspace Tools & Controls Dock (Moved cleanly from Top Header!) -->
+            <div id="sbFolderTools" class="sb-folder-section" style="margin-bottom:6px; border-bottom:1px solid rgba(255,255,255,0.06); padding-bottom:4px;">
+                <button type="button" class="sb-folder-head" onclick="toggleSidebarFolder('sbFolderTools')">
+                    <span style="display:inline-flex; align-items:center; gap:6px;">
+                        <svg class="sb-folder-chev" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+                        <span>Workspace &amp; Tools</span>
+                    </span>
+                </button>
+                <div class="sb-folder-body">
+                    <div class="sb-tools-grid">
+                        <button type="button" class="sb-tool-chip accent-ultra span-2" id="btnHeaderUpgradeFree" onclick="openModelSettings('membership')" title="Unlock Autonomous Zero-Bug Mode, Laptop Automation &amp; Live Browser">
+                            <span>✦ Upgrade Plus · Pro · Ultra</span>
+                        </button>
+                        <button type="button" class="sb-tool-chip accent-ultra" id="btnHeaderUltra100" style="display:none;" onclick="if(window.AuraUltra100) window.AuraUltra100.open(); closeMobileSidebar();" title="AURA Ultra — 100 Antigravity Flagship Capabilities">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                            <span>Ultra 100</span>
+                        </button>
+                        <button type="button" class="sb-tool-chip" id="btnHeaderLiveWorkspace" style="display:none;" onclick="toggleAgentWorkspace('browser'); closeMobileSidebar();" title="AURA Live Browser &amp; Screen Control (Pro / Ultra)">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="2" y1="8" x2="22" y2="8"/><line x1="8" y1="21" x2="16" y2="21"/></svg>
+                            <span>Browser</span>
+                        </button>
+                        <button type="button" class="sb-tool-chip" id="btnHeaderStudio" style="display:none;" onclick="openModelSettings('workide'); closeMobileSidebar();" title="Universal Laptop Automation Bridge">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                            <span id="laptopBridgeHeaderTxt">Laptop</span>
+                        </button>
+                        <button type="button" class="sb-tool-chip" id="headerAdminBtn" style="display:none;" onclick="openAdminCommandCenter('users'); closeMobileSidebar();" title="Owner Admin Control Center (@ig.ahmed.irl)">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#93c5fd" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                            <span>Admin</span>
+                        </button>
+                        <button type="button" class="sb-tool-chip" onclick="openModelSettings('appearance'); closeMobileSidebar();" title="150+ Viral &amp; NASA Live Wallpapers">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                            <span>Wallpapers</span>
+                        </button>
+                        <button type="button" class="sb-tool-chip" onclick="openModelSettings(); closeMobileSidebar();" title="All Settings, API Keys &amp; Security">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg>
+                            <span>Settings</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
             <div class="sidebar-sub-card" id="sidebarSubCard" onclick="openModelSettings('membership')" title="View Active Subscription & Quota">
                 <div class="sidebar-sub-top">
                     <span class="sidebar-sub-name" id="sidebarSubName">AURA Sovereign</span>
@@ -6078,17 +6414,23 @@
         </div>
     </aside>
 
+    <!-- Cursor-Draggable Left Sidebar Resizer (Drag to resize or double-click to reset) -->
+    <div class="aura-panel-resizer" id="sidebarResizeHandle" role="separator" aria-orientation="vertical" title="Drag to resize sidebar · Double-click to reset"></div>
+
     <!-- ---------------- Main Chat Viewport ---------------- -->
     <main class="main-chat-viewport">
         <div id="auraWallpaperLayer" class="aura-wallpaper-layer" aria-hidden="true"></div>
-        <!-- Minimal Top Header -->
+        <!-- Ultra-Clean Minimalist Top Header (Zero Clutter) -->
         <header class="top-navbar">
             <div class="navbar-left">
                 <button class="btn-mobile-menu" id="btnMobileMenu" onclick="toggleMobileSidebar()" aria-label="Toggle Navigation">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
                 </button>
-                <div style="display:inline-flex; align-items:center; gap:8px; font-weight:600; font-size:14px; letter-spacing:-0.02em; color:#f3f4f6;">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent-gold)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 20 7 20 17 12 22 4 17 4 7 12 2"/><circle cx="12" cy="12" r="3"/></svg>
+                <button type="button" class="nav-icon-btn" id="btnToggleDesktopSidebar" onclick="toggleDesktopSidebar()" title="Show / Hide Left Sidebar" aria-label="Toggle Left Sidebar">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+                </button>
+                <div style="display:inline-flex; align-items:center; gap:7px; font-weight:700; font-size:14px; letter-spacing:-0.02em; color:#f3f4f6;">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--accent-gold)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 20 7 20 17 12 22 4 17 4 7 12 2"/><circle cx="12" cy="12" r="3"/></svg>
                     <span>AURA</span>
                 </div>
                 <div class="aura-mode-switch" id="auraModeSwitcher" style="display:none;" role="tablist" aria-label="Workspace Mode">
@@ -6097,41 +6439,57 @@
                 </div>
                 <button type="button" id="headerTierBadge" class="tier-header-pill" onclick="openModelSettings('membership')" title="Membership Tier &amp; Activation Key">STANDARD</button>
                 <button type="button" id="headerQuotaPill" class="quota-header-pill" onclick="openModelSettings('membership')" title="Rolling 24-Hour Chat Quota">30/30</button>
-                <button type="button" id="headerAdminBtn" class="btn-header-admin" onclick="openAdminCommandCenter('users')" title="Owner Admin Control Center (@ig.ahmed.irl)">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                    <span>Admin</span>
-                </button>
             </div>
             <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
-                <button type="button" class="btn-header-ultra" id="btnHeaderUpgradeFree" onclick="openModelSettings('membership')" title="Unlock Autonomous Zero-Bug Mode, Laptop Automation &amp; Live Browser">
-                    <span>✦ Upgrade Plus · Pro · Ultra</span>
+                <button type="button" class="nav-icon-btn" id="btnHeaderLayout" onclick="toggleLayoutCustomizerPopover(event)" title="Customize Screen Sizes, Chat Width &amp; Panels" aria-label="Customize Layout">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
                 </button>
-                <button type="button" class="btn-header-ultra" id="btnHeaderUltra100" style="display:none;" onclick="if(window.AuraUltra100) window.AuraUltra100.open();" title="AURA Ultra — 100 Antigravity Flagship Capabilities">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-                    <span class="studio-hide-xs">Ultra 100</span>
-                </button>
-                <button type="button" class="btn-header-studio" id="btnHeaderLiveWorkspace" style="display:none;" onclick="toggleAgentWorkspace('browser')" title="AURA Live Browser &amp; Screen Control (Pro / Ultra · Ask-Permission Guarded)" aria-label="AURA Live Browser and Computer Use">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="2" y1="8" x2="22" y2="8"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
-                    <span class="studio-hide-xs">Browser &amp; Screen</span>
-                </button>
-                <button type="button" class="btn-header-studio" id="btnHeaderStudio" style="display:none;" onclick="openModelSettings('workide')" title="Universal Laptop Automation Bridge (Plus / Pro / Ultra)">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-                    <span class="studio-hide-xs" id="laptopBridgeHeaderTxt">Laptop Agent</span>
+                <button type="button" class="nav-icon-btn" id="btnHeaderWallpaper" onclick="toggleWallpaperQuickPopover(event)" title="150+ Viral, Supercar, Hacker &amp; NASA Live Wallpapers" aria-label="Wallpapers and Ambient Themes">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
                 </button>
                 <button type="button" class="nav-icon-btn" id="btnHeaderExportChat" onclick="exportCurrentChatMarkdown()" title="Export Conversation as Markdown (.md)" aria-label="Export Chat Markdown">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                 </button>
-                <button type="button" class="nav-icon-btn" id="btnHeaderWallpaper" onclick="toggleWallpaperQuickPopover(event)" title="Wallpapers &amp; Ambient Themes" aria-label="Wallpapers and Ambient Themes">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-                </button>
                 <button type="button" class="nav-icon-btn" onclick="openVoiceCallHud()" title="Open Live Voice Call" aria-label="Open Live Voice Call">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10v3"/><path d="M6 6v11"/><path d="M10 3v18"/><path d="M14 8v7"/><path d="M18 5v13"/><path d="M22 10v3"/></svg>
                 </button>
-                <button type="button" class="nav-icon-btn" onclick="openModelSettings()" title="Settings &amp; Appearance" aria-label="Settings">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-                </button>
             </div>
         </header>
+
+        <!-- Screen & Workspace Size Customizer Popover -->
+        <div class="layout-customizer-popover" id="layoutCustomizerPopover" role="dialog" aria-label="Customize Screen Layout" onclick="event.stopPropagation()">
+            <div style="display:flex; align-items:center; justify-content:space-between;">
+                <div>
+                    <div style="font-size:13px; font-weight:700; color:#f8fafc;">Screen &amp; Panel Customizer</div>
+                    <div style="font-size:10.5px; color:#94a3b8;">Drag panel edges with cursor or fine-tune below</div>
+                </div>
+                <button type="button" onclick="closeLayoutCustomizerPopover()" style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12); color:#cbd5e1; border-radius:7px; padding:3px 8px; font-size:11px; cursor:pointer;">Done</button>
+            </div>
+            <div>
+                <div style="font-size:10.5px; font-weight:700; color:#94a3b8; text-transform:uppercase; letter-spacing:0.06em; margin-bottom:5px;">Chat Area Width</div>
+                <div class="lc-seg-row">
+                    <button type="button" class="lc-seg-btn" id="lcWidth_compact" onclick="setAuraChatWidthPreset('compact')">Compact</button>
+                    <button type="button" class="lc-seg-btn active" id="lcWidth_wide" onclick="setAuraChatWidthPreset('wide')">Wide</button>
+                    <button type="button" class="lc-seg-btn" id="lcWidth_full" onclick="setAuraChatWidthPreset('full')">Full 100%</button>
+                </div>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:7px;">
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <span style="font-size:11px; color:#9ca3af; width:82px;">Left Sidebar</span>
+                    <input type="range" id="lcSidebarWidthRange" min="185" max="420" step="5" value="270" oninput="setAuraSidebarWidthPx(this.value)" style="flex:1; margin:0; padding:0;">
+                    <span id="lcSidebarWidthVal" style="font-size:10.5px; font-family:var(--font-code); color:#93c5fd; width:38px; text-align:right;">270px</span>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <span style="font-size:11px; color:#9ca3af; width:82px;">Chat Text</span>
+                    <input type="range" id="lcFontScaleRange" min="0.88" max="1.22" step="0.02" value="1.0" oninput="setAuraChatFontScale(this.value)" style="flex:1; margin:0; padding:0;">
+                    <span id="lcFontScaleVal" style="font-size:10.5px; font-family:var(--font-code); color:#6ee7b7; width:38px; text-align:right;">100%</span>
+                </div>
+            </div>
+            <div style="display:flex; gap:6px; padding-top:4px; border-top:1px solid rgba(255,255,255,0.08);">
+                <button type="button" onclick="toggleDesktopSidebar()" style="flex:1; padding:6px 8px; border-radius:8px; border:1px solid rgba(255,255,255,0.14); background:rgba(255,255,255,0.06); color:#f8fafc; font-size:11px; font-weight:600; cursor:pointer;">Toggle Sidebar</button>
+                <button type="button" onclick="resetAuraWorkspaceLayout()" style="padding:6px 10px; border-radius:8px; border:1px solid rgba(255,255,255,0.12); background:transparent; color:#94a3b8; font-size:11px; cursor:pointer;">Reset</button>
+            </div>
+        </div>
 
         <!-- Global Owner Broadcast Banner (Controlled live by @ig.ahmed.irl) -->
         <div id="auraGlobalBroadcastBanner" class="aura-broadcast-banner" role="status">
@@ -6139,24 +6497,34 @@
             <button type="button" onclick="this.parentElement.style.display='none'" style="background:none;border:none;color:inherit;cursor:pointer;font-weight:800;font-size:13px;">✕</button>
         </div>
 
-        <!-- Exclusive Subscriber Luxury Telemetry Ribbon (Visibly transforms Plus / Pro / Ultra!) -->
-        <div id="auraTierRibbon" class="aura-tier-ribbon">
+        <!-- Exclusive Subscriber Telemetry Ribbon (Hidden in v32 zero-clutter top bar) -->
+        <div id="auraTierRibbon" class="aura-tier-ribbon" style="display:none;">
             <span id="auraTierRibbonLabel">AURA PREMIUM ACTIVE</span>
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;" id="auraTierRibbonActions"></div>
         </div>
 
-        <!-- Live Floating Wallpaper & Ambient Studio Popover -->
+        <!-- Live Floating Viral & Scrolling Wallpaper Cinema Studio Popover (152 Worlds) -->
         <div class="wallpaper-quick-popover" id="wallpaperQuickPopover" role="dialog" aria-label="Wallpaper Studio" onclick="event.stopPropagation()">
             <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
                 <div>
-                    <div style="font-size:13px; font-weight:700; color:#f4f4f5;">Photorealistic 4K Studio</div>
-                    <div id="quickWpModeSub" style="font-size:10.5px; color:#6ee7b7;">Day/Night Auto-Cycle (10m) · Scroll + Click Motion</div>
+                    <div style="font-size:13px; font-weight:700; color:#f4f4f5;">AURA Cinema Studio · 150+ Viral Worlds</div>
+                    <div id="quickWpModeSub" style="font-size:10.5px; color:#6ee7b7;">Live NASA Videos · 60fps Engines · Scroll Parallax</div>
                 </div>
                 <button type="button" onclick="closeWallpaperQuickPopover()" aria-label="Close Wallpaper Studio" style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12); color:#d4d4d8; border-radius:7px; padding:4px 9px; font-size:11px; cursor:pointer;">Done</button>
             </div>
+            <div class="wp-quick-cats" id="quickWpCatBar" role="tablist" aria-label="Quick wallpaper categories">
+                <button type="button" class="wp-quick-cat-chip active" data-qcat="live" onclick="setQuickWallpaperCategory('live')">🎬 Live NASA &amp; 60fps</button>
+                <button type="button" class="wp-quick-cat-chip" data-qcat="cockpit" onclick="setQuickWallpaperCategory('cockpit')">🚘 Car Cockpit</button>
+                <button type="button" class="wp-quick-cat-chip" data-qcat="modcars" onclick="setQuickWallpaperCategory('modcars')">🏎️ Mod Cars</button>
+                <button type="button" class="wp-quick-cat-chip" data-qcat="hacker" onclick="setQuickWallpaperCategory('hacker')">💻 Hacker</button>
+                <button type="button" class="wp-quick-cat-chip" data-qcat="space" onclick="setQuickWallpaperCategory('space')">🌍 Space</button>
+                <button type="button" class="wp-quick-cat-chip" data-qcat="cyberpunk" onclick="setQuickWallpaperCategory('cyberpunk')">🌃 Cyberpunk</button>
+                <button type="button" class="wp-quick-cat-chip" data-qcat="environment" onclick="setQuickWallpaperCategory('environment')">⚡ Nature</button>
+                <button type="button" class="wp-quick-cat-chip" data-qcat="all" onclick="setQuickWallpaperCategory('all')">All 150+</button>
+            </div>
             <div style="display:flex; gap:6px; align-items:center;">
                 <button type="button" id="btnQuickWpLockToggle" onclick="toggleWallpaperPermanentLock()" style="flex:1; padding:6px 9px; border-radius:8px; border:1px solid rgba(52,211,153,0.4); background:rgba(16,185,129,0.12); color:#6ee7b7; font-size:11px; font-weight:700; cursor:pointer;">Auto 10m ON · Tap to Lock</button>
-                <button type="button" onclick="cycleNextWallpaper()" style="padding:6px 10px; border-radius:8px; border:1px solid rgba(255,255,255,0.14); background:rgba(255,255,255,0.06); color:#f4f5f7; font-size:11px; cursor:pointer;">Next 4K</button>
+                <button type="button" onclick="cycleNextWallpaper()" style="padding:6px 10px; border-radius:8px; border:1px solid rgba(255,255,255,0.14); background:rgba(255,255,255,0.06); color:#f4f5f7; font-size:11px; cursor:pointer;">Next Vibe →</button>
             </div>
             <div id="quickWallpaperGrid" class="wallpaper-gallery-grid"></div>
             <div id="quickCustomWallpapersWrap" style="display:none;">
@@ -6165,7 +6533,7 @@
             </div>
             <div style="display:flex; gap:6px;">
                 <button type="button" onclick="document.getElementById('customWallpaperInput').click()" style="flex:1; padding:7px 10px; border-radius:8px; border:1px solid rgba(255,255,255,0.16); background:rgba(255,255,255,0.06); color:#f4f4f5; font-size:11.5px; font-weight:600; cursor:pointer;">+ Upload Pic</button>
-                <button type="button" onclick="closeWallpaperQuickPopover(); openModelSettings('appearance');" style="padding:7px 10px; border-radius:8px; border:1px solid rgba(122,162,255,0.35); background:rgba(122,162,255,0.12); color:#93c5fd; font-size:11.5px; font-weight:600; cursor:pointer;">All Categories</button>
+                <button type="button" onclick="closeWallpaperQuickPopover(); openModelSettings('appearance');" style="padding:7px 10px; border-radius:8px; border:1px solid rgba(122,162,255,0.35); background:rgba(122,162,255,0.12); color:#93c5fd; font-size:11.5px; font-weight:600; cursor:pointer;">Full 150+ Gallery</button>
                 <button type="button" onclick="clearCustomWallpaper()" style="padding:7px 10px; border-radius:8px; border:1px solid rgba(255,255,255,0.1); background:transparent; color:#a1a1aa; font-size:11.5px; cursor:pointer;">Reset</button>
             </div>
             <div style="display:flex; flex-direction:column; gap:6px; padding-top:4px; border-top:1px solid rgba(255,255,255,0.08);">
@@ -6352,17 +6720,30 @@
         </div>
     </main>
 
-    <!-- ---------------- Live Artifact Split Pane (Claude-Style Code & App Renderer) ---------------- -->
+    <!-- Cursor-Draggable Right Artifact Studio Resizer -->
+    <div class="aura-panel-resizer" id="artifactResizeHandle" role="separator" aria-orientation="vertical" title="Drag to resize Live Studio · Double-click to reset"></div>
+
+    <!-- ---------------- Ultra-Premium Live Artifact Split Studio ---------------- -->
     <aside class="artifact-split-pane" id="artifactSplitPane" aria-label="Live Artifact Workspace">
         <div class="artifact-header">
-            <div style="display:flex; align-items:center; gap:8px; min-width:0;">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--accent-gold)" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+            <div style="display:flex; align-items:center; gap:9px; min-width:0;">
+                <span class="artifact-mac-dots" aria-hidden="true">
+                    <span class="artifact-mac-dot" style="background:#f87171;"></span>
+                    <span class="artifact-mac-dot" style="background:#fbbf24;"></span>
+                    <span class="artifact-mac-dot" style="background:#34d399;"></span>
+                </span>
                 <div style="min-width:0;">
-                    <div id="artifactPaneTitle" style="font-size:13px; font-weight:700; color:#f4f4f5; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Live Artifact</div>
-                    <div id="artifactPaneLang" style="font-size:10.5px; color:#94a3b8; font-family:var(--font-code);">html • sandboxed</div>
+                    <div style="display:flex; align-items:center; gap:7px;">
+                        <div id="artifactPaneTitle" style="font-size:13px; font-weight:700; color:#f8fafc; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Live Artifact Studio</div>
+                        <span class="artifact-live-pill"><span class="artifact-live-dot"></span>LIVE</span>
+                    </div>
+                    <div id="artifactPaneLang" style="font-size:10px; color:#94a3b8; font-family:var(--font-code);">html • sandboxed · drag left edge to resize</div>
                 </div>
             </div>
-            <button type="button" onclick="closeArtifactPane()" style="background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.16); color:#f8fafc; padding:4px 10px; border-radius:7px; cursor:pointer; font-size:11.5px; font-weight:600;">Close</button>
+            <div style="display:flex; align-items:center; gap:5px;">
+                <button type="button" id="btnArtifactMaximize" onclick="toggleArtifactMaximize()" title="Expand / Restore Fullscreen" style="background:rgba(255,255,255,0.07); border:1px solid rgba(255,255,255,0.14); color:#e2e8f0; padding:4px 8px; border-radius:7px; cursor:pointer; font-size:11.5px; font-weight:600;">⛶</button>
+                <button type="button" onclick="closeArtifactPane()" style="background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.16); color:#f8fafc; padding:4px 10px; border-radius:7px; cursor:pointer; font-size:11.5px; font-weight:600;">Close</button>
+            </div>
         </div>
         <div class="artifact-toolbar" style="flex-wrap:wrap; gap:6px;">
             <button type="button" id="btnArtifactPreviewTab" onclick="switchArtifactView('preview')" style="padding:5px 10px; border-radius:7px; border:1px solid rgba(255,255,255,0.28); background:rgba(255,255,255,0.12); color:#fafafa; font-size:11.5px; font-weight:600; cursor:pointer;">Live Render</button>
@@ -7381,16 +7762,16 @@
                             </div>
                             <div class="wp-studio-toolbar">
                                 <div class="wp-cat-pills" role="tablist" aria-label="Wallpaper collection filter" style="flex-wrap:wrap;">
-                                    <button type="button" class="wp-cat-btn active" id="wpCatBtn_all" onclick="setWallpaperGalleryCategory('all')">All 4K</button>
-                                    <button type="button" class="wp-cat-btn" id="wpCatBtn_modcars" onclick="setWallpaperGalleryCategory('modcars')">Mod Cars (25)</button>
-                                    <button type="button" class="wp-cat-btn" id="wpCatBtn_environment" onclick="setWallpaperGalleryCategory('environment')">Nature (25)</button>
-                                    <button type="button" class="wp-cat-btn" id="wpCatBtn_aesthetic" onclick="setWallpaperGalleryCategory('aesthetic')">Aesthetic &amp; Luxury</button>
-                                    <button type="button" class="wp-cat-btn" id="wpCatBtn_kids" onclick="setWallpaperGalleryCategory('kids')">Kids &amp; Space</button>
-                                    <button type="button" class="wp-cat-btn" id="wpCatBtn_hacker" onclick="setWallpaperGalleryCategory('hacker')">Hacker Ops</button>
-                                    <button type="button" class="wp-cat-btn" id="wpCatBtn_developer" onclick="setWallpaperGalleryCategory('developer')">Developer</button>
-                                    <button type="button" class="wp-cat-btn" id="wpCatBtn_auto" onclick="setWallpaperGalleryCategory('auto')">BMW / Auto</button>
+                                    <button type="button" class="wp-cat-btn active" id="wpCatBtn_all" onclick="setWallpaperGalleryCategory('all')">All 150+</button>
+                                    <button type="button" class="wp-cat-btn" id="wpCatBtn_live" onclick="setWallpaperGalleryCategory('live')">🎬 Live NASA &amp; 60fps (12)</button>
+                                    <button type="button" class="wp-cat-btn" id="wpCatBtn_cockpit" onclick="setWallpaperGalleryCategory('cockpit')">🚘 Car Cockpit (18)</button>
+                                    <button type="button" class="wp-cat-btn" id="wpCatBtn_modcars" onclick="setWallpaperGalleryCategory('modcars')">🏎️ Mod Cars (28)</button>
+                                    <button type="button" class="wp-cat-btn" id="wpCatBtn_hacker" onclick="setWallpaperGalleryCategory('hacker')">💻 Hacker Ops (24)</button>
+                                    <button type="button" class="wp-cat-btn" id="wpCatBtn_space" onclick="setWallpaperGalleryCategory('space')">🌍 NASA Space (24)</button>
+                                    <button type="button" class="wp-cat-btn" id="wpCatBtn_cyberpunk" onclick="setWallpaperGalleryCategory('cyberpunk')">🌃 Cyberpunk (22)</button>
+                                    <button type="button" class="wp-cat-btn" id="wpCatBtn_environment" onclick="setWallpaperGalleryCategory('environment')">⚡ Dark Nature (23)</button>
                                 </div>
-                                <input type="search" id="wallpaperSearchInput" class="wp-search-inp" placeholder="Search BMW, Ferrari, Sakura, Space, Alps, Desk, Hacker..." oninput="setWallpaperSearchQuery(this.value)" autocomplete="off">
+                                <input type="search" id="wallpaperSearchInput" class="wp-search-inp" placeholder="Search NASA Earth, Cockpit, GT-R, BMW, Hacker, Black Hole, Tokyo, Dubai..." oninput="setWallpaperSearchQuery(this.value)" autocomplete="off">
                             </div>
                             <div id="settingsWallpaperGrid" class="wallpaper-gallery-grid"></div>
                             <div id="settingsCustomWallpapersWrap" style="display:none; margin-top:4px;">
@@ -13909,6 +14290,8 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
             sourcePre.textContent = currentArtifactCode;
 
             pane.classList.add('open');
+            const artHandle = document.getElementById('artifactResizeHandle');
+            if (artHandle) artHandle.classList.add('open');
             const isRenderable = ['html', 'htm', 'svg'].includes(currentArtifactLang);
             switchArtifactView(isRenderable ? 'preview' : 'source');
         }
@@ -14118,7 +14501,20 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
 
         function closeArtifactPane() {
             const pane = document.getElementById('artifactSplitPane');
-            if (pane) pane.classList.remove('open');
+            if (pane) {
+                pane.classList.remove('open');
+                pane.classList.remove('maximized');
+            }
+            const artHandle = document.getElementById('artifactResizeHandle');
+            if (artHandle) artHandle.classList.remove('open');
+        }
+
+        function toggleArtifactMaximize() {
+            const pane = document.getElementById('artifactSplitPane');
+            const btn = document.getElementById('btnArtifactMaximize');
+            if (!pane) return;
+            const isMax = pane.classList.toggle('maximized');
+            if (btn) btn.textContent = isMax ? '❐' : '⛶';
         }
 
         function copyCurrentArtifact() {
@@ -15598,7 +15994,7 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                 } catch (_) {}
             };
             if (typeof IntersectionObserver !== 'undefined') {
-                const scrollRoot = container.closest('.settings-pane-viewport') || null;
+                const scrollRoot = container.id === 'quickWallpaperGrid' ? container : (container.closest('.settings-pane-viewport') || null);
                 const obs = new IntersectionObserver((entries) => {
                     entries.forEach(en => {
                         if (en.isIntersecting) {
@@ -15606,24 +16002,52 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                             obs.unobserve(en.target);
                         }
                     });
-                }, { root: scrollRoot, rootMargin: '160px' });
+                }, { root: scrollRoot, rootMargin: '180px' });
                 buttons.forEach(b => obs.observe(b));
             } else {
                 buttons.forEach(b => renderOne(b));
             }
         }
 
-        let _wpSettingsPageLimit = 24;
-        function loadMoreSettingsWallpapers() {
-            _wpSettingsPageLimit += 48;
+        let _quickWpCategory = 'live';
+        function setQuickWallpaperCategory(cat) {
+            _quickWpCategory = String(cat || 'live');
+            document.querySelectorAll('#quickWpCatBar .wp-quick-cat-chip').forEach(btn => {
+                btn.classList.toggle('active', btn.getAttribute('data-qcat') === _quickWpCategory);
+            });
             renderWallpaperGalleries();
+        }
+
+        let _wpSettingsPageLimit = 36;
+        function loadMoreSettingsWallpapers() {
+            _wpSettingsPageLimit += 60;
+            renderWallpaperGalleries();
+        }
+
+        function _wpBadgeMeta(w) {
+            if (w.category === 'live') {
+                return ['live', w.video ? 'LIVE NASA' : '60FPS LIVE'];
+            }
+            const badgeMap = {
+                cockpit: ['cockpit', 'COCKPIT'],
+                modcars: ['modcars', 'MOD CAR'],
+                hacker: ['hacker', 'HACKER'],
+                space: ['space', 'NASA SPACE'],
+                cyberpunk: ['cyberpunk', 'CYBERPUNK'],
+                environment: ['environment', 'NATURE'],
+                aesthetic: ['environment', 'AESTHETIC'],
+                kids: ['space', 'SPACE'],
+                developer: ['auto', 'DEV'],
+                auto: ['auto', 'AUTO'],
+            };
+            return badgeMap[w.category] || ['', 'MATTE'];
         }
 
         function renderWallpaperGalleries() {
             const activeId = _getActiveWallpaperId();
             const catalog = _getAllCuratedWallpapers();
 
-            // Settings paginated 4K gallery (loads 24 sleek cards first -> zero network congestion!)
+            // Settings paginated 4K & Live Motion gallery (all 152 worlds)
             const settingsGrid = document.getElementById('settingsWallpaperGrid');
             if (settingsGrid) {
                 const filtered = catalog.filter(w => {
@@ -15637,35 +16061,31 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                 const visible = filtered.slice(0, _wpSettingsPageLimit);
                 const remaining = Math.max(0, filtered.length - visible.length);
                 settingsGrid.innerHTML = visible.length ? visible.map(w => {
-                    const badgeMap = {
-                        modcars: ['modcars', 'MOD CAR'],
-                        environment: ['environment', 'NATURE'],
-                        aesthetic: ['environment', 'AESTHETIC'],
-                        kids: ['auto', 'KIDS & SPACE'],
-                        hacker: ['hacker', 'HACKER'],
-                        developer: ['auto', 'DEVELOPER'],
-                        auto: ['auto', 'BMW/AUTO'],
-                    };
-                    const [badgeCls, badgeTxt] = badgeMap[w.category] || ['', 'MATTE'];
-                    const todTag = w.timeOfDay === 'day' ? '☀' : (w.timeOfDay === 'night' ? '🌙' : '');
+                    const [badgeCls, badgeTxt] = _wpBadgeMeta(w);
+                    const todTag = w.category === 'live' ? '●' : (w.timeOfDay === 'day' ? '☀' : (w.timeOfDay === 'night' ? '🌙' : ''));
                     const fallbackBg = w.preview || `radial-gradient(circle at 50% 35%, ${w.g || 'rgba(122,162,255,0.2)'}, ${w.bg || '#08090c'})`;
                     return `<button type="button" class="wallpaper-thumb ${activeId === w.id ? 'active' : ''}" data-wall-id="${escapeHtml(w.id)}" data-live-wp="${w.engine && w.engine !== 'none' ? '1' : '0'}" onclick="applyCuratedWallpaper('${escapeHtml(w.id)}')" title="${escapeHtml(w.name)} — ${escapeHtml(w.motion || 'Static')}" style="background:${fallbackBg};">` +
                         `<span class="wallpaper-thumb-badge ${badgeCls}">${todTag ? todTag + ' ' : ''}${badgeTxt}</span>` +
                         `<span class="wallpaper-thumb-label">${escapeHtml(w.shortName || w.name)}<span class="wallpaper-thumb-motion">${escapeHtml(w.motion || '')}</span></span>` +
                         `</button>`;
-                }).join('') + (remaining > 0 ? `<div style="grid-column:1/-1;display:flex;justify-content:center;padding-top:6px;"><button type="button" class="settings-btn-ghost" onclick="loadMoreSettingsWallpapers()">Load More 4K Wallpapers (+${remaining} remaining)</button></div>` : '') : '<div style="grid-column:1/-1; font-size:12px; color:#8b93a3; padding:14px; text-align:center;">No matching wallpapers found.</div>';
+                }).join('') + (remaining > 0 ? `<div style="grid-column:1/-1;display:flex;justify-content:center;padding-top:6px;"><button type="button" class="settings-btn-ghost" onclick="loadMoreSettingsWallpapers()">Load More Viral Wallpapers (+${remaining} remaining)</button></div>` : '') : '<div style="grid-column:1/-1; font-size:12px; color:#8b93a3; padding:14px; text-align:center;">No matching wallpapers found.</div>';
                 _hydrateWallpaperThumbs(settingsGrid);
             }
 
-            // Quick Popover curated balanced showcase across ALL 6 global audiences (Cars, Nature, Aesthetic, Kids/Space, Hacker, Developer)
+            // Quick Popover Viral Scrolling Reels Feed (Live NASA, Cockpit, Mod Cars, Hacker, Space, Cyberpunk, Nature, All 150+)
             const quickGrid = document.getElementById('quickWallpaperGrid');
             if (quickGrid) {
-                const quickPickIds = ['modcar_01', 'modcar_06', 'modcar_13', 'env_01', 'env_03', 'aesthetic_01', 'aesthetic_06', 'kids_01', 'hacker_04', 'dev_01'];
-                const quickList = quickPickIds.map(id => catalog.find(w => w.id === id)).filter(Boolean);
-                const listToUse = quickList.length ? quickList : catalog.slice(0, 10);
+                const qList = catalog.filter(w => {
+                    if (w.id === 'obsidian') return _quickWpCategory === 'all';
+                    if (_quickWpCategory === 'all') return true;
+                    return w.category === _quickWpCategory;
+                });
+                const listToUse = qList.length ? qList : catalog.slice(0, 24);
                 quickGrid.innerHTML = listToUse.map(w => {
+                    const [badgeCls, badgeTxt] = _wpBadgeMeta(w);
                     const fallbackBg = w.preview || `radial-gradient(circle at 50% 35%, ${w.g || 'rgba(122,162,255,0.2)'}, ${w.bg || '#08090c'})`;
-                    return `<button type="button" class="wallpaper-thumb ${activeId === w.id ? 'active' : ''}" data-wall-id="${escapeHtml(w.id)}" data-live-wp="${w.engine && w.engine !== 'none' ? '1' : '0'}" onclick="applyCuratedWallpaper('${escapeHtml(w.id)}')" title="${escapeHtml(w.name)}" style="background:${fallbackBg};">` +
+                    return `<button type="button" class="wallpaper-thumb ${activeId === w.id ? 'active' : ''}" data-wall-id="${escapeHtml(w.id)}" data-live-wp="${w.engine && w.engine !== 'none' ? '1' : '0'}" onclick="applyCuratedWallpaper('${escapeHtml(w.id)}')" title="${escapeHtml(w.name)} — ${escapeHtml(w.motion || '')}" style="background:${fallbackBg};">` +
+                        `<span class="wallpaper-thumb-badge ${badgeCls}">${badgeTxt}</span>` +
                         `<span class="wallpaper-thumb-label">${escapeHtml(w.shortName || w.name)}</span>` +
                         `</button>`;
                 }).join('');
@@ -19965,8 +20385,185 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
             return `<div class="aw-diff-box">${htmlLines}</div>`;
         }
 
-        // Smooth Draggable Antigravity Split-Pane Resizer
-        (function _initAwSplitResizer() {
+        // Smooth Cursor-Draggable Multi-Panel Resizers + Screen Layout Customizer (Sidebar, Chat, Artifact Studio & Agent Workspace)
+        function toggleDesktopSidebar() {
+            if (window.innerWidth <= 960) {
+                if (typeof toggleMobileSidebar === 'function') toggleMobileSidebar();
+                return;
+            }
+            const sb = document.getElementById('sidebar');
+            if (!sb) return;
+            const collapsed = sb.classList.toggle('desktop-collapsed');
+            try { localStorage.setItem('aura_sidebar_collapsed', collapsed ? '1' : '0'); } catch (_) {}
+        }
+
+        function toggleSidebarFolder(folderId) {
+            const el = document.getElementById(folderId);
+            if (!el) return;
+            const isCollapsed = el.classList.toggle('sb-folder-collapsed');
+            try { localStorage.setItem('aura_folder_' + folderId, isCollapsed ? '1' : '0'); } catch (_) {}
+        }
+
+        function toggleLayoutCustomizerPopover(ev) {
+            if (ev && ev.stopPropagation) ev.stopPropagation();
+            if (typeof closeWallpaperQuickPopover === 'function') closeWallpaperQuickPopover();
+            if (typeof closeComposerPopovers === 'function') closeComposerPopovers();
+            const pop = document.getElementById('layoutCustomizerPopover');
+            if (pop) pop.classList.toggle('open');
+        }
+
+        function closeLayoutCustomizerPopover() {
+            const pop = document.getElementById('layoutCustomizerPopover');
+            if (pop) pop.classList.remove('open');
+        }
+
+        function setAuraChatWidthPreset(preset) {
+            const map = { compact: '720px', wide: '960px', full: '96%' };
+            const val = map[preset] || '840px';
+            document.documentElement.style.setProperty('--aura-chat-max-w', val);
+            try { localStorage.setItem('aura_chat_width_preset', preset); } catch (_) {}
+            ['compact', 'wide', 'full'].forEach(k => {
+                const b = document.getElementById('lcWidth_' + k);
+                if (b) b.classList.toggle('active', k === preset);
+            });
+        }
+
+        function setAuraSidebarWidthPx(px) {
+            const w = Math.max(185, Math.min(440, Math.round(parseFloat(px || '270'))));
+            const sb = document.getElementById('sidebar');
+            if (sb) {
+                sb.classList.remove('desktop-collapsed');
+                sb.style.width = w + 'px';
+            }
+            const rng = document.getElementById('lcSidebarWidthRange');
+            const lbl = document.getElementById('lcSidebarWidthVal');
+            if (rng) rng.value = String(w);
+            if (lbl) lbl.textContent = w + 'px';
+            try {
+                localStorage.setItem('aura_sidebar_width_px', String(w));
+                localStorage.setItem('aura_sidebar_collapsed', '0');
+            } catch (_) {}
+        }
+
+        function setAuraChatFontScale(scale) {
+            const s = Math.max(0.88, Math.min(1.22, parseFloat(scale || '1.0')));
+            document.documentElement.style.setProperty('--aura-chat-font-scale', s.toFixed(2));
+            const rng = document.getElementById('lcFontScaleRange');
+            const lbl = document.getElementById('lcFontScaleVal');
+            if (rng) rng.value = s.toFixed(2);
+            if (lbl) lbl.textContent = Math.round(s * 100) + '%';
+            try { localStorage.setItem('aura_chat_font_scale', s.toFixed(2)); } catch (_) {}
+        }
+
+        function resetAuraWorkspaceLayout() {
+            setAuraSidebarWidthPx(270);
+            setAuraChatWidthPreset('wide');
+            setAuraChatFontScale(1.0);
+            const art = document.getElementById('artifactSplitPane');
+            if (art) { art.style.width = ''; art.classList.remove('maximized'); }
+            const aw = document.getElementById('agentWorkspacePane');
+            if (aw) { aw.style.width = ''; aw.style.maxWidth = ''; }
+            try {
+                localStorage.removeItem('aura_artifact_width_px');
+                localStorage.removeItem('aura_aw_width_px');
+                localStorage.removeItem('aura_sidebar_collapsed');
+            } catch (_) {}
+        }
+
+        (function _initAuraUniversalLayoutEngine() {
+            // Restore saved widths, chat size, text scale, and collapsible folder states
+            try {
+                const savedSbW = localStorage.getItem('aura_sidebar_width_px');
+                if (savedSbW) setAuraSidebarWidthPx(savedSbW);
+                if (localStorage.getItem('aura_sidebar_collapsed') === '1' && window.innerWidth > 960) {
+                    document.getElementById('sidebar')?.classList.add('desktop-collapsed');
+                }
+                setAuraChatWidthPreset(localStorage.getItem('aura_chat_width_preset') || 'wide');
+                const savedFont = localStorage.getItem('aura_chat_font_scale');
+                if (savedFont) setAuraChatFontScale(savedFont);
+                const savedArtW = localStorage.getItem('aura_artifact_width_px');
+                if (savedArtW) {
+                    const art = document.getElementById('artifactSplitPane');
+                    if (art) art.style.width = Math.max(320, Math.min(1100, parseInt(savedArtW, 10))) + 'px';
+                }
+                ['sbFolderChats', 'sbFolderTools'].forEach(fid => {
+                    if (localStorage.getItem('aura_folder_' + fid) === '1') {
+                        document.getElementById(fid)?.classList.add('sb-folder-collapsed');
+                    }
+                });
+            } catch (_) {}
+
+            document.addEventListener('click', (e) => {
+                const pop = document.getElementById('layoutCustomizerPopover');
+                if (pop && pop.classList.contains('open') && !pop.contains(e.target) && !e.target.closest('#btnHeaderLayout')) {
+                    pop.classList.remove('open');
+                }
+            });
+
+            // 1. Left Sidebar Cursor Resizer
+            const sbHandle = document.getElementById('sidebarResizeHandle');
+            const sbEl = document.getElementById('sidebar');
+            if (sbHandle && sbEl) {
+                let dragSb = false;
+                sbHandle.addEventListener('mousedown', (ev) => {
+                    if (window.innerWidth <= 960) return;
+                    dragSb = true;
+                    sbHandle.classList.add('dragging');
+                    document.body.classList.add('aura-resizing-panels');
+                    ev.preventDefault();
+                });
+                sbHandle.addEventListener('dblclick', () => setAuraSidebarWidthPx(270));
+                window.addEventListener('mousemove', (ev) => {
+                    if (!dragSb) return;
+                    if (ev.clientX < 110) {
+                        sbEl.classList.add('desktop-collapsed');
+                        try { localStorage.setItem('aura_sidebar_collapsed', '1'); } catch (_) {}
+                    } else {
+                        setAuraSidebarWidthPx(ev.clientX);
+                    }
+                });
+                window.addEventListener('mouseup', () => {
+                    if (!dragSb) return;
+                    dragSb = false;
+                    sbHandle.classList.remove('dragging');
+                    document.body.classList.remove('aura-resizing-panels');
+                });
+            }
+
+            // 2. Right Artifact Split Studio Cursor Resizer
+            const artHandle = document.getElementById('artifactResizeHandle');
+            const artPane = document.getElementById('artifactSplitPane');
+            if (artHandle && artPane) {
+                let dragArt = false;
+                artHandle.addEventListener('mousedown', (ev) => {
+                    if (window.innerWidth <= 960) return;
+                    dragArt = true;
+                    artHandle.classList.add('dragging');
+                    document.body.classList.add('aura-resizing-panels');
+                    ev.preventDefault();
+                });
+                artHandle.addEventListener('dblclick', () => {
+                    artPane.style.width = '';
+                    try { localStorage.removeItem('aura_artifact_width_px'); } catch (_) {}
+                });
+                window.addEventListener('mousemove', (ev) => {
+                    if (!dragArt) return;
+                    const totalW = window.innerWidth || 1280;
+                    const desiredW = Math.max(320, Math.min(Math.round(totalW * 0.76), totalW - ev.clientX));
+                    artPane.classList.remove('maximized');
+                    artPane.style.width = desiredW + 'px';
+                    artPane.style.maxWidth = 'none';
+                    try { localStorage.setItem('aura_artifact_width_px', String(desiredW)); } catch (_) {}
+                });
+                window.addEventListener('mouseup', () => {
+                    if (!dragArt) return;
+                    dragArt = false;
+                    artHandle.classList.remove('dragging');
+                    document.body.classList.remove('aura-resizing-panels');
+                });
+            }
+
+            // 3. Agentic Workspace Split Resizer (with iframe drag shield & persistence)
             const handle = document.getElementById('awSplitResizer');
             const pane = document.getElementById('agentWorkspacePane');
             if (!handle || !pane) return;
@@ -19975,22 +20572,28 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                 if (window.innerWidth <= 960) return;
                 dragging = true;
                 handle.classList.add('dragging');
-                document.body.style.userSelect = 'none';
+                document.body.classList.add('aura-resizing-panels');
                 ev.preventDefault();
+            });
+            handle.addEventListener('dblclick', () => {
+                pane.style.width = '';
+                pane.style.maxWidth = '';
+                try { localStorage.removeItem('aura_aw_width_px'); } catch (_) {}
             });
             window.addEventListener('mousemove', (ev) => {
                 if (!dragging) return;
                 const totalW = window.innerWidth || 1280;
-                const desiredW = Math.max(420, Math.min(Math.round(totalW * 0.72), totalW - ev.clientX));
+                const desiredW = Math.max(380, Math.min(Math.round(totalW * 0.76), totalW - ev.clientX));
                 pane.classList.remove('wide');
                 pane.style.width = desiredW + 'px';
                 pane.style.maxWidth = 'none';
+                try { localStorage.setItem('aura_aw_width_px', String(desiredW)); } catch (_) {}
             });
             window.addEventListener('mouseup', () => {
                 if (!dragging) return;
                 dragging = false;
                 handle.classList.remove('dragging');
-                document.body.style.userSelect = '';
+                document.body.classList.remove('aura-resizing-panels');
             });
         })();
     </script>

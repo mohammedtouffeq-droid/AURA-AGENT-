@@ -4396,7 +4396,7 @@ The unified pipeline processed your instruction across all core engines (**Time:
                 re.search(r"\b(hi|hello|hey|yoo|yo|sup|wassup|namaste|salam)\b", lower)
             )
             is_creator_query = bool(
-                re.search(r"\b(mohd ahmed|ahmed|lyberty|creator|founder|kisne banaya|developer ka naam|built you)\b", lower)
+                re.search(r"\b(mohd ahmed|ahmed|lyberty|creator|founder|kisne banaya|developer ka naam|built you|built u|made you|made u|created you|created u)\b", lower)
             )
             if is_creator_query:
                 reply = "AURA Core was architected and built by **Mohd Ahmed** (Founder of **Lyberty** / AURA Technologies Inc.). I am fully synced with your workspace session — what would you like to build or fix next?"

@@ -149,7 +149,7 @@ def _create_user_brain(user: Dict[str, Any]) -> AuraBrain:
             brain.user_id = int(user["id"])
         except (ValueError, TypeError):
             brain.user_id = None
-        brain.user_role = str(user.get("role", "user") or "user").lower()
+        brain.user_role = "admin" if aura_membership.is_key_admin_user(user) else str(user.get("role", "user") or "user").lower()
         user_brain = (user.get("settings") or {}).get("brain_settings") or {}
         if user_brain.get("api_key"):
             brain.api_key = str(user_brain["api_key"]).strip()
@@ -330,7 +330,7 @@ CSP_HEADER_VALUE = (
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; "
     "font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net data:; "
     "img-src 'self' data: blob: https:; "
-    "media-src 'self' blob: data:; "
+    "media-src 'self' blob: data: https://upload.wikimedia.org https://images-assets.nasa.gov https://svs.gsfc.nasa.gov; "
     "worker-src 'self' blob:; "
     "frame-src 'self' http://127.0.0.1:* http://localhost:* blob: data:; "
     "connect-src 'self' http://127.0.0.1:5055 https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://images.unsplash.com; "
