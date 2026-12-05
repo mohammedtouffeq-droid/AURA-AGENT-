@@ -38,8 +38,12 @@ def load_env() -> Dict[str, str]:
                 config[k.strip()] = v.strip()
     return config
 
+def _clean_api_key(val: Any) -> str:
+    return str(val or "").strip().strip('"').strip("'").strip()
+
+
 ENV = load_env()
-API_KEY = (ENV.get("GEMINI_API_KEY", "") or os.environ.get("GEMINI_API_KEY", "")).strip()
+API_KEY = _clean_api_key(ENV.get("GEMINI_API_KEY", "") or os.environ.get("GEMINI_API_KEY", ""))
 
 _SECRET_REDACT_RE = re.compile(r"(AIza[0-9A-Za-z_\-]{20,}|AQ\.[0-9A-Za-z_\-]{20,}|sk-[0-9A-Za-z_\-]{20,}|ghp_[0-9A-Za-z]{20,})")
 
@@ -58,10 +62,10 @@ def _build_api_key_pool() -> List[str]:
     )
     candidates: List[str] = []
     if API_KEY:
-        candidates.append(API_KEY.strip())
+        candidates.append(_clean_api_key(API_KEY))
     if raw_multi:
         for item in raw_multi.split(","):
-            k = item.strip()
+            k = _clean_api_key(item)
             if k and k not in candidates:
                 candidates.append(k)
     return candidates
@@ -3504,7 +3508,7 @@ _LEGACY_BROWSER_REFUSAL = (
 
 class AuraBrain:
     def __init__(self, provider: Optional[str] = None, model: Optional[str] = None):
-        self.api_key = API_KEY or os.environ.get("GEMINI_API_KEY", "").strip()
+        self.api_key = API_KEY or _clean_api_key(os.environ.get("GEMINI_API_KEY", ""))
         self.provider = provider or "gemini"
         self.model = model or MODEL_NAME
         self.temperature: float = 0.3
@@ -3514,6 +3518,9 @@ class AuraBrain:
         self.user_role: str = "admin"  # Overridden to tenant role ('user'/'admin') by aura_web._create_user_brain
         self.device_context: Dict[str, Any] = {}
         self.extra_system_instruction: str = ""
+        self.last_cloud_provider: str = ""
+        self.last_cloud_error_code: Optional[int] = None
+        self.last_cloud_error_detail: str = ""
         self.history: List[Dict[str, Any]] = []
         self.last_tools: List[Dict[str, Any]] = []
 
@@ -4411,6 +4418,23 @@ The unified pipeline processed your instruction across all core engines (**Time:
             elif re.fullmatch(r"\s*[0-9+\-*/().\s]{3,80}=?\s*", user_text.strip()):
                 expr = user_text.strip().rstrip("=").strip()
                 reply = self._safe_eval_arithmetic(expr)
+            elif re.fullmatch(
+                r"\s*(?:what\s+is|what's|calc|calculate|compute|solve|eval|how\s+much\s+is)\s+([0-9+\-*/xX×÷().\s]{3,80})\??\s*",
+                user_text.strip(),
+                flags=re.IGNORECASE,
+            ):
+                m_math = re.fullmatch(
+                    r"\s*(?:what\s+is|what's|calc|calculate|compute|solve|eval|how\s+much\s+is)\s+([0-9+\-*/xX×÷().\s]{3,80})\??\s*",
+                    user_text.strip(),
+                    flags=re.IGNORECASE,
+                )
+                raw_expr = (m_math.group(1) if m_math else "").replace("×", "*").replace("÷", "/")
+                raw_expr = re.sub(r"(?<=\d)\s*[xX]\s*(?=\d)", " * ", raw_expr).strip()
+                try:
+                    ans = self._safe_eval_arithmetic(raw_expr)
+                    reply = f"{raw_expr} = **{ans}**"
+                except Exception:
+                    reply = "Please format the math expression cleanly (for example `/calc 19 * 24`)."
             else:
                 clean_topic = " ".join(str(user_text or "").split()).strip()
                 if "[/ENGINE PROFILE]" in clean_topic:
@@ -4419,10 +4443,25 @@ The unified pipeline processed your instruction across all core engines (**Time:
                 if clean_topic.startswith(":::thought") or len(clean_topic) < 3:
                     clean_topic = ""
                 topic_hint = f' (Topic: *"{clean_topic[:70]}"*)' if clean_topic else ""
-                reply = (
-                    f"High student traffic temporarily throttled the shared cloud model{topic_hint}. "
-                    "Please retry in a few seconds, run workspace commands (`/help`, `/calc`, `/files`, `/nexus`), or add a free personal Gemini API key in Settings for dedicated speed."
-                )
+                if getattr(self, "last_cloud_error_code", None) == 403:
+                    if str(getattr(self, "user_role", "")).lower() in ("admin", "superuser"):
+                        detail_note = f" Details: `{self.last_cloud_error_detail[:120]}`." if getattr(self, "last_cloud_error_detail", "") else ""
+                        reply = (
+                            f"⚠️ **Google Gemini API returned `HTTP 403 Forbidden`** for the active server `GEMINI_API_KEY`{topic_hint}.{detail_note}\n\n"
+                            "This happens when the API key was created inside a **suspended** Google Cloud project (or is revoked/restricted).\n"
+                            "**Instant Fix (30s):** Open [Google AI Studio API Keys](https://aistudio.google.com/apikey) → click **Create API key** → choose **Create API key in NEW project** (not the suspended project) → paste it into Vercel `GEMINI_API_KEY` and redeploy — or paste a working personal key in **Settings → Brain**."
+                        )
+                    else:
+                        reply = (
+                            f"Cloud AI service is temporarily unavailable while the server key refreshes{topic_hint}. "
+                            "Please retry shortly, run workspace commands (`/help`, `/calc`, `/files`, `/nexus`), or add a free personal Gemini API key in Settings for instant dedicated speed."
+                        )
+                else:
+                    reply = (
+                        f"High student traffic temporarily throttled the shared cloud model{topic_hint}. "
+                        "Please retry in a few seconds, run workspace commands (`/help`, `/calc`, `/files`, `/nexus`), or add a free personal Gemini API key in Settings for dedicated speed."
+                    )
+            self.last_cloud_provider = "offline"
 
             return {
                 "candidates": [{
@@ -4605,12 +4644,16 @@ The unified pipeline processed your instruction across all core engines (**Time:
         deadline_override: Optional[float] = None,
         offline_user_prompt: Optional[str] = None,
     ) -> Dict[str, Any]:
+        self.last_cloud_provider = ""
+        self.last_cloud_error_code = None
+        self.last_cloud_error_detail = ""
         if self.provider == "ollama":
+            self.last_cloud_provider = f"ollama:{self.model}"
             return self._call_ollama(contents, tools)
-        primary_key = (self.api_key or "").strip()
-        user_byok = str(getattr(self, "user_api_key", "") or "").strip()
+        primary_key = _clean_api_key(self.api_key)
+        user_byok = _clean_api_key(getattr(self, "user_api_key", ""))
         has_configured_pool_key = any(
-            (candidate_key or "").strip() and not (candidate_key or "").strip().startswith("YOUR_")
+            _clean_api_key(candidate_key) and not _clean_api_key(candidate_key).startswith("YOUR_")
             for candidate_key in API_KEY_POOL
         )
         if (not primary_key or primary_key.startswith("YOUR_")) and not user_byok and not has_configured_pool_key:
@@ -4689,13 +4732,21 @@ The unified pipeline processed your instruction across all core engines (**Time:
                 return pl_copy
             return base_pl
 
-        deprecated_or_slow = {"gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.5-pro"}
-        primary_model = "gemini-3-flash-preview" if self.model in deprecated_or_slow else self.model
+        legacy_aliases = {"gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3.8-flash", "gemini-3.1-flash-lite"}
+        primary_model = "gemini-3-flash-preview" if (not self.model or self.model in legacy_aliases) else self.model
         models_to_try: List[str] = []
-        for m in (primary_model, "gemini-3-flash-preview", "gemini-3.1-flash-lite", "gemini-3.1-flash-lite-preview", "gemini-flash-lite-latest"):
+        for m in (
+            primary_model,
+            "gemini-3-flash-preview",
+            "gemini-2.5-flash",
+            "gemini-2.5-flash-lite",
+            "gemini-2.0-flash",
+            "gemini-flash-latest",
+            "gemini-flash-lite-latest",
+        ):
             if m and m not in models_to_try:
                 models_to_try.append(m)
-        models_to_try = models_to_try[:4]
+        models_to_try = models_to_try[:6]
 
         is_mocked_urlopen = not getattr(urllib.request.urlopen, "__module__", "").startswith("urllib.")
 
@@ -4815,71 +4866,169 @@ The unified pipeline processed your instruction across all core engines (**Time:
                     ordered_pairs.append((mod, k_val))
 
         timed_out_models: set[str] = set()
+        dead_403_keys: Dict[str, int] = {}
         for mod, k_val in ordered_pairs:
             if not is_mocked_urlopen and mod in timed_out_models:
+                continue
+            if not is_mocked_urlopen and dead_403_keys.get(k_val, 0) >= 2:
                 continue
             remaining = deadline - time.monotonic()
             if remaining < 2.2:
                 break
-            max_att = 4.8 if mod in (primary_model, "gemini-3.1-flash-lite") else 3.8
+            max_att = 5.2 if mod in (primary_model, "gemini-2.5-flash", "gemini-2.5-flash-lite") else 4.0
             attempt_timeout = max(2.2, min(max_att, remaining))
             mod_payload = _payload_for_model(primary_payload, mod, allow_thinking=True)
             try:
-                return _cache_and_return(_post_gemini(mod, k_val, mod_payload, attempt_timeout))
+                res_ok = _cache_and_return(_post_gemini(mod, k_val, mod_payload, attempt_timeout))
+                self.last_cloud_provider = f"gemini:{mod}"
+                self.last_cloud_error_code = None
+                self.last_cloud_error_detail = ""
+                return res_ok
             except urllib.error.HTTPError as e:
-                print(f"[*] AURA Gemini live HTTP {e.code} fallback for {mod}: {_redact_secrets_in_text(e)}")
+                err_body = ""
+                try:
+                    raw_eb = e.read().decode("utf-8", errors="ignore")[:320]
+                    if raw_eb.startswith("{"):
+                        parsed_eb = json.loads(raw_eb)
+                        err_body = str((parsed_eb.get("error") or {}).get("message") or raw_eb)[:200]
+                    else:
+                        err_body = raw_eb[:200]
+                except Exception:
+                    err_body = ""
+                safe_err = _redact_secrets_in_text(err_body or e)
+                print(f"[*] AURA Gemini live HTTP {e.code} fallback for {mod}: {safe_err}")
+                self.last_cloud_error_code = int(e.code)
+                self.last_cloud_error_detail = safe_err[:180]
                 if e.code == 400 and "thinkingConfig" in (mod_payload.get("generationConfig") or {}):
                     try:
-                        return _cache_and_return(_post_gemini(mod, k_val, primary_payload, max(2.2, min(max_att, deadline - time.monotonic()))))
+                        res_retry = _cache_and_return(_post_gemini(mod, k_val, primary_payload, max(2.2, min(max_att, deadline - time.monotonic()))))
+                        self.last_cloud_provider = f"gemini:{mod}"
+                        self.last_cloud_error_code = None
+                        self.last_cloud_error_detail = ""
+                        return res_retry
                     except Exception:
                         pass
                 if not is_mocked_urlopen:
                     if e.code == 429:
-                        _mark_key_model_cooldown(k_val, mod, 25.0)
+                        _mark_key_model_cooldown(k_val, mod, 8.0)
                     elif e.code == 403:
-                        _mark_key_model_cooldown(k_val, mod, 300.0)
+                        dead_403_keys[k_val] = dead_403_keys.get(k_val, 0) + 1
+                        _mark_key_model_cooldown(k_val, mod, 120.0)
                     elif e.code in (503, 504):
-                        _mark_key_model_cooldown(k_val, mod, 12.0)
+                        _mark_key_model_cooldown(k_val, mod, 10.0)
                     elif e.code == 404:
                         _mark_key_model_cooldown(k_val, mod, 300.0)
-                if e.code in (429, 403, 503, 404, 400):
+                if e.code in (429, 403, 503, 504, 404, 400):
                     continue
             except Exception as e:
                 print(f"[*] AURA Gemini live request fallback for {mod}: {_redact_secrets_in_text(e)}")
                 if not is_mocked_urlopen:
                     timed_out_models.add(mod)
-                    _mark_key_model_cooldown(k_val, mod, 15.0)
+                    _mark_key_model_cooldown(k_val, mod, 12.0)
                 continue
 
-        # Fast tool-free conversational salvage call so multi-turn memory chats NEVER degrade into offline lines
+        # Fast tool-free conversational salvage call across distinct stable Gemini buckets
         if include_tools and (deadline - time.monotonic()) >= 2.5:
             salvage_contents = self._compact_contents_for_api(contents, strip_tools_history=True)
             salvage_payload = _make_payload(salvage_contents, use_tools=False)
-            for mod in ("gemini-3.1-flash-lite", "gemini-3.1-flash-lite-preview", "gemini-3-flash-preview"):
+            for mod in ("gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-3-flash-preview", "gemini-2.0-flash"):
                 if (deadline - time.monotonic()) < 2.0 or mod in timed_out_models:
                     break
                 for k_val in key_pool[:2]:
-                    if not is_mocked_urlopen and _is_key_model_cooled_down(k_val, mod):
+                    if not is_mocked_urlopen and (dead_403_keys.get(k_val, 0) >= 2 or _is_key_model_cooled_down(k_val, mod)):
                         continue
                     try:
                         pl_s = _payload_for_model(salvage_payload, mod, allow_thinking=True)
-                        return _post_gemini(mod, k_val, pl_s, min(4.5, max(2.0, deadline - time.monotonic())))
+                        res_s = _post_gemini(mod, k_val, pl_s, min(4.5, max(2.0, deadline - time.monotonic())))
+                        self.last_cloud_provider = f"gemini:{mod}"
+                        self.last_cloud_error_code = None
+                        self.last_cloud_error_detail = ""
+                        return res_s
                     except Exception:
                         continue
 
-        # Secondary zero-key cloud LLM failover (Pollinations OpenAI-compatible text)
-        # Dedicated rescue budget so Gemini timeouts never starve the fallback provider.
+        # Secondary multi-provider cloud LLM failover (optional Groq / OpenRouter env keys, then Pollinations)
+        # Dedicated rescue budget so Gemini errors never starve the fallback provider.
         is_test_key = str(primary_key).lower().startswith(("your_", "key-", "test", "mock"))
         if not is_mocked_urlopen and not is_test_key and not include_tools and deadline_override is None:
+            compat_backup = self._try_openai_compat_fallback(
+                compacted,
+                sys_instruction["parts"][0]["text"],
+                timeout_s=8.0,
+            )
+            if compat_backup is not None:
+                self.last_cloud_provider = compat_backup.pop("_aura_provider", "openai_compat")
+                self.last_cloud_error_code = None
+                return compat_backup
             secondary = self._try_pollinations_text_fallback(
                 compacted,
                 sys_instruction["parts"][0]["text"],
                 timeout_s=9.0,
             )
             if secondary is not None:
+                self.last_cloud_provider = "pollinations"
+                self.last_cloud_error_code = None
                 return secondary
 
         return self._offline_autonomous_dispatch(contents, tools, user_prompt=offline_user_prompt)
+
+    @staticmethod
+    def _try_openai_compat_fallback(
+        compacted_contents: List[Dict[str, Any]],
+        sys_text: str,
+        timeout_s: float = 8.0,
+    ) -> Optional[Dict[str, Any]]:
+        """Optional secondary cloud failover via GROQ_API_KEY or OPENROUTER_API_KEY if configured in env."""
+        providers: List[tuple[str, str, str, str]] = []
+        groq_key = _clean_api_key(ENV.get("GROQ_API_KEY", "") or os.environ.get("GROQ_API_KEY", ""))
+        if groq_key and not groq_key.startswith("YOUR_"):
+            providers.append(("groq:llama-3.3-70b-versatile", "https://api.groq.com/openai/v1/chat/completions", "llama-3.3-70b-versatile", groq_key))
+        or_key = _clean_api_key(ENV.get("OPENROUTER_API_KEY", "") or os.environ.get("OPENROUTER_API_KEY", ""))
+        if or_key and not or_key.startswith("YOUR_"):
+            providers.append(("openrouter:gemini-2.5-flash", "https://openrouter.ai/api/v1/chat/completions", "google/gemini-2.5-flash", or_key))
+        if not providers:
+            return None
+
+        msgs: List[Dict[str, str]] = [{"role": "system", "content": sys_text[:2400]}]
+        recent_slice = compacted_contents[-6:]
+        last_idx = len(recent_slice) - 1
+        for idx, item in enumerate(recent_slice):
+            role = "assistant" if item.get("role") == "model" else "user"
+            text_parts = [str(p.get("text") or "").strip() for p in (item.get("parts") or []) if isinstance(p, dict) and p.get("text")]
+            joined = "\n".join(text_parts).strip()
+            joined = re.sub(r":::thought[\s\S]*?:::\s*", "", joined).strip()
+            if joined:
+                msgs.append({"role": role, "content": joined[: (2500 if idx == last_idx else 800)]})
+        if len(msgs) <= 1:
+            return None
+
+        for label, endpoint, model_id, token in providers:
+            try:
+                payload = json.dumps({"model": model_id, "messages": msgs, "temperature": 0.35}).encode("utf-8")
+                req = urllib.request.Request(
+                    endpoint,
+                    data=payload,
+                    headers={
+                        "Content-Type": "application/json",
+                        "Authorization": f"Bearer {token}",
+                        "User-Agent": "AURA-Core/3.1",
+                    },
+                    method="POST",
+                )
+                with urllib.request.urlopen(req, timeout=timeout_s) as resp:
+                    if getattr(resp, "status", 200) != 200:
+                        continue
+                    data = json.loads(resp.read().decode("utf-8", errors="replace").strip())
+                    content = (((data.get("choices") or [{}])[0].get("message") or {}).get("content") or "").strip()
+                    if content:
+                        return {
+                            "_aura_provider": label,
+                            "candidates": [{"content": {"role": "model", "parts": [{"text": content}]}}],
+                        }
+            except Exception as e:
+                print(f"[*] AURA secondary provider {label} fallback error: {_redact_secrets_in_text(e)}")
+                continue
+        return None
 
     @staticmethod
     def _try_pollinations_text_fallback(

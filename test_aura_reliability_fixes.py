@@ -871,6 +871,65 @@ def test_http_cookie_account_proofs_and_luxury_settings_tabs_intact(isolated_ser
         assert required_id in html, f"Missing preserved setting element: {required_id}"
 
 
+def test_v31_multibucket_gemini_failover_403_diagnosis_and_natural_math():
+    """Verify v31 multi-bucket Gemini failover (3.0 -> 2.5-flash), distinct tier routing, 403 admin diagnosis, and natural math."""
+    import io
+    import urllib.error
+    from unittest.mock import patch
+    from aura_engine_20 import Aura20StudyEngine
+    from aura_engine_23 import Aura23ArchitectEngine
+    from aura_engine_26 import Aura26ApexEngine
+
+    assert Aura20StudyEngine.preferred_llm == "gemini-2.5-flash-lite"
+    assert Aura23ArchitectEngine.preferred_llm == "gemini-2.5-flash"
+    assert Aura26ApexEngine.preferred_llm == "gemini-3-flash-preview"
+
+    called_urls = []
+
+    class _MockOkResp:
+        def read(self):
+            return json.dumps({
+                "candidates": [{"content": {"role": "model", "parts": [{"text": "Recovered cleanly on Gemini 2.5 Flash!"}]}}]
+            }).encode("utf-8")
+        def __enter__(self):
+            return self
+        def __exit__(self, *args):
+            return False
+
+    def _fail_first_then_succeed(req, timeout=10):
+        called_urls.append(req.full_url)
+        if "gemini-3-flash-preview" in req.full_url:
+            raise urllib.error.HTTPError(req.full_url, 429, "Too Many Requests", {}, io.BytesIO(b'{"error":{"message":"Quota exceeded"}}'))
+        return _MockOkResp()
+
+    brain = aura_brain.AuraBrain(provider="gemini", model="gemini-3-flash-preview")
+    brain.api_key = "unit_synthetic_credential_for_v31_test_01"
+    with patch("urllib.request.urlopen", side_effect=_fail_first_then_succeed):
+        res = brain._call_api([{"role": "user", "parts": [{"text": "Explain TCP handshake"}]}], [])
+    assert res["candidates"][0]["content"]["parts"][0]["text"] == "Recovered cleanly on Gemini 2.5 Flash!"
+    assert brain.last_cloud_provider == "gemini:gemini-2.5-flash"
+    assert any("gemini-2.5-flash" in u for u in called_urls)
+
+    # Admin gets explicit actionable 403 diagnosis instead of misleading "High student traffic"
+    brain_403 = aura_brain.AuraBrain(provider="gemini", model="gemini-2.5-flash")
+    brain_403.user_role = "admin"
+    brain_403.last_cloud_error_code = 403
+    brain_403.last_cloud_error_detail = "Project suspended"
+    out_403 = brain_403._offline_autonomous_dispatch(
+        [{"role": "user", "parts": [{"text": "bhai kaise ho"}]}], [], user_prompt="bhai kaise ho"
+    )
+    txt_403 = out_403["candidates"][0]["content"]["parts"][0]["text"]
+    assert "HTTP 403 Forbidden" in txt_403
+    assert "High student traffic" not in txt_403
+
+    # Natural-language arithmetic evaluates safely offline
+    out_math = brain_403._offline_autonomous_dispatch(
+        [{"role": "user", "parts": [{"text": "What is 19 * 24?"}]}], [], user_prompt="What is 19 * 24?"
+    )
+    assert "456" in out_math["candidates"][0]["content"]["parts"][0]["text"]
+
+
+
 
 
 

@@ -134,7 +134,7 @@ def _selected_brain_settings(user: Dict[str, Any]) -> Dict[str, str]:
         "active_model",
         SETTINGS.config.get("brain_settings", {}).get("active_model", "gemini-3-flash-preview"),
     )
-    if provider == "gemini" and model in ("gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-3.5-flash-lite"):
+    if provider == "gemini" and model in ("gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3.8-flash", "gemini-3.1-flash-lite"):
         model = "gemini-3-flash-preview"
     if not AuraSettingsManager.validate_model_selection(provider, model):
         provider, model = "gemini", "gemini-3-flash-preview"
@@ -1183,6 +1183,7 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                 "status": "ok",
                 "service": "aura-core",
                 "models": ["aura-2.0", "aura-2.3", "aura-2.6"],
+                "gemini_key_configured": bool(BRAIN.api_key and not BRAIN.api_key.startswith("YOUR_")),
             })
 
         elif path == "/api/membership/status":
@@ -2152,6 +2153,8 @@ class AuraWebHandler(BaseHTTPRequestHandler):
             aura_db.save_message(user_id, thread_id, "assistant", reply, tools_used)
             CONTROL_HUB.record_token_usage(user_id, f"chat:{prompt[:48]}", str(active_tier or "aura-2.3"), max(16, len(dispatch_prompt) // 4), max(12, len(reply) // 4))
 
+            raw_ce = getattr(brain, "last_cloud_provider", "")
+            raw_ec = getattr(brain, "last_cloud_error_code", None)
             self._send_json({
                 "reply": reply,
                 "speech_text": prepare_text_for_speech(reply, resolved_lang),
@@ -2159,6 +2162,8 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                 "tools": tools_used,
                 "device": device_ctx,
                 "aura_model": active_tier,
+                "cloud_engine": raw_ce if isinstance(raw_ce, str) and raw_ce else "gemini",
+                "cloud_error_code": raw_ec if isinstance(raw_ec, int) else None,
                 "membership": membership,
                 "quota": quota_status,
                 "status": "completed",
@@ -2273,11 +2278,15 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                         CONTROL_HUB.record_token_usage(user_id, f"stream:{prompt[:48]}", str(active_tier or "aura-2.3"), max(16, len(dispatch_prompt) // 4), max(12, len(final_reply_text) // 4))
                         fresh_vault = aura_db.export_user_vault(user_id)
                         fresh_threads = aura_db.get_user_threads(user_id)
+                        raw_ce = getattr(brain, "last_cloud_provider", "")
+                        raw_ec = getattr(brain, "last_cloud_error_code", None)
                         payload = json.dumps({
                             "type": "done",
                             "reply": final_reply_text,
                             "tools": tools_used,
                             "device": device_ctx,
+                            "cloud_engine": raw_ce if isinstance(raw_ce, str) and raw_ce else "gemini",
+                            "cloud_error_code": raw_ec if isinstance(raw_ec, int) else None,
                             "thread_id": thread_id,
                             "threads": fresh_threads,
                             "membership": membership,
