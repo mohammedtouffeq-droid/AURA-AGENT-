@@ -87,6 +87,7 @@ def _clamp_float(value: Any, default: float, minimum: float, maximum: float) -> 
 import aura_db
 import aura_membership
 import aura_pro_studio
+import aura_research
 from aura_agent_orchestrator import AGENT_ORCHESTRATOR
 from aura_brain import AuraBrain, _redact_secrets_in_text, verify_provider_api_key
 from aura_computer_use import COMPUTER_USE
@@ -2355,6 +2356,17 @@ class AuraWebHandler(BaseHTTPRequestHandler):
             dispatch_prompt, permission_mode, engine_plan, active_tier, resolved_lang = _prepare_aura_turn(
                 user, prompt, body, permission_mode, brain, membership=membership, device_ctx=device_ctx
             )
+            web_search_on = bool(body.get("web_search", False))
+            council_on = bool(body.get("council_mode", False))
+            citations: List[Dict[str, Any]] = []
+            if web_search_on and prompt and not prompt.startswith("/"):
+                citations = aura_research.live_web_search(prompt, max_results=5, timeout_s=3.0)
+                if citations:
+                    web_block = aura_research.build_web_grounding_instruction(prompt, citations)
+                    brain.extra_system_instruction = ((brain.extra_system_instruction or "") + "\n\n" + web_block).strip()
+            if council_on and prompt and not prompt.startswith("/"):
+                council_block = aura_research.build_council_instruction()
+                brain.extra_system_instruction = ((brain.extra_system_instruction or "") + "\n\n" + council_block).strip()
             reply = brain.think_and_act(
                 dispatch_prompt,
                 attachments=attachments,
@@ -2373,11 +2385,15 @@ class AuraWebHandler(BaseHTTPRequestHandler):
             raw_ce = getattr(brain, "last_cloud_provider", "")
             raw_ec = getattr(brain, "last_cloud_error_code", None)
             raw_ks = getattr(brain, "last_key_source", "shared")
+            followups = aura_research.generate_smart_followups(prompt, reply, web_used=bool(citations), council_used=council_on)
             self._send_json({
                 "reply": reply,
                 "speech_text": prepare_text_for_speech(reply, resolved_lang),
                 "resolved_language": resolved_lang,
                 "tools": tools_used,
+                "citations": citations,
+                "followups": followups,
+                "council_mode": council_on,
                 "device": device_ctx,
                 "aura_model": active_tier,
                 "cloud_engine": raw_ce if isinstance(raw_ce, str) and raw_ce else "gemini",
@@ -2463,10 +2479,25 @@ class AuraWebHandler(BaseHTTPRequestHandler):
             dispatch_prompt, permission_mode, engine_plan, active_tier, resolved_lang = _prepare_aura_turn(
                 user, prompt, body, permission_mode, brain, membership=membership, device_ctx=device_ctx
             )
+            web_search_on = bool(body.get("web_search", False))
+            council_on = bool(body.get("council_mode", False))
+            citations: List[Dict[str, Any]] = []
+            if web_search_on and prompt and not prompt.startswith("/"):
+                citations = aura_research.live_web_search(prompt, max_results=5, timeout_s=3.0)
+                if citations:
+                    web_block = aura_research.build_web_grounding_instruction(prompt, citations)
+                    brain.extra_system_instruction = ((brain.extra_system_instruction or "") + "\n\n" + web_block).strip()
+            if council_on and prompt and not prompt.startswith("/"):
+                council_block = aura_research.build_council_instruction()
+                brain.extra_system_instruction = ((brain.extra_system_instruction or "") + "\n\n" + council_block).strip()
             accumulated_text = ""
             tools_used = []
 
             try:
+                if citations:
+                    cit_payload = json.dumps({"type": "citations", "citations": citations})
+                    self.wfile.write(f"data: {cit_payload}\n\n".encode("utf-8"))
+                    self.wfile.flush()
                 if engine_plan is not None and engine_plan.thought_steps and not bool(body.get("voice_turn", False)):
                     trace_prefix = format_thought_block(
                         engine_plan.trace_title,
@@ -2510,10 +2541,14 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                         raw_ce = getattr(brain, "last_cloud_provider", "")
                         raw_ec = getattr(brain, "last_cloud_error_code", None)
                         raw_ks = getattr(brain, "last_key_source", "shared")
+                        followups = aura_research.generate_smart_followups(prompt, final_reply_text, web_used=bool(citations), council_used=council_on)
                         payload = json.dumps({
                             "type": "done",
                             "reply": final_reply_text,
                             "tools": tools_used,
+                            "citations": citations,
+                            "followups": followups,
+                            "council_mode": council_on,
                             "device": device_ctx,
                             "cloud_engine": raw_ce if isinstance(raw_ce, str) and raw_ce else "gemini",
                             "cloud_error_code": raw_ec if isinstance(raw_ec, int) else None,
@@ -2562,6 +2597,20 @@ class AuraWebHandler(BaseHTTPRequestHandler):
             key = str(body.get("key", "")).strip()
             ok = aura_db.delete_user_memory(user["id"], key)
             self._send_json({"success": ok, "deleted": key})
+
+        # 5A. LIVE WEB RESEARCH CITATIONS ENDPOINT (PERPLEXITY-GRADE)
+        elif path == "/api/research/search":
+            user = self._get_auth_user(body)
+            if not user:
+                self._send_json({"success": False, "error": "Authentication required"}, status=401)
+                return
+            q = str(body.get("query") or body.get("q") or "").strip()[:200]
+            if not q:
+                self._send_json({"success": False, "error": "Query is required"}, status=400)
+                return
+            lim = _clamp_int(body.get("max_results"), 5, 1, 8)
+            cits = aura_research.live_web_search(q, max_results=lim, timeout_s=3.2)
+            self._send_json({"success": True, "query": q, "citations": cits, "count": len(cits)})
 
         # 5B. PERSONAL ENCRYPTED BYOK KEY VAULT (ATTACHS DIRECTLY TO BRAIN + ALL ENGINES)
         elif path in ("/api/user/keys", "/api/user/keys/delete"):

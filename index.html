@@ -6271,6 +6271,317 @@
             height: 76px !important;
             scroll-snap-align: start;
         }
+
+        /* =====================================================================
+           AURA v37 — LIBERTY FLAGSHIP CRAFT (STOP, CMD+K, CITATIONS, ACTIONS)
+           ===================================================================== */
+        .liberty-eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-family: var(--font-code);
+            font-size: 10.5px;
+            font-weight: 600;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: #9ca3af;
+            padding: 4px 11px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: rgba(255, 255, 255, 0.03);
+            margin-bottom: 12px;
+        }
+        .liberty-eyebrow-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #e5c17b;
+        }
+        .composer-pill-btn.mode-on {
+            border-color: rgba(229, 193, 123, 0.5) !important;
+            background: rgba(229, 193, 123, 0.12) !important;
+            color: #f3d79b !important;
+        }
+        .composer-pill-btn.mode-web-on {
+            border-color: rgba(96, 165, 250, 0.5) !important;
+            background: rgba(96, 165, 250, 0.13) !important;
+            color: #93c5fd !important;
+        }
+        .btn-stop-circle {
+            width: 34px;
+            height: 34px;
+            border-radius: 999px;
+            border: 1px solid rgba(248, 113, 113, 0.55);
+            background: rgba(239, 68, 68, 0.16);
+            color: #fecaca;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.12s, background 0.15s, border-color 0.15s;
+            flex-shrink: 0;
+        }
+        .btn-stop-circle:hover {
+            background: rgba(239, 68, 68, 0.28);
+            border-color: #f87171;
+            transform: scale(1.04);
+        }
+        .btn-stop-circle.visible {
+            display: inline-flex;
+        }
+        .nav-cmdk-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            height: 30px;
+            padding: 0 9px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.11);
+            background: rgba(255, 255, 255, 0.04);
+            color: #a1a1aa;
+            font-size: 11px;
+            font-family: var(--font-code);
+            cursor: pointer;
+            transition: border-color 0.15s, color 0.15s, background 0.15s;
+        }
+        .nav-cmdk-btn:hover {
+            border-color: rgba(229, 193, 123, 0.45);
+            color: #f4f4f5;
+            background: rgba(255, 255, 255, 0.07);
+        }
+        @media (max-width: 640px) { .nav-cmdk-btn span.cmdk-hint { display: none; } }
+
+        /* Perplexity-Grade Live Source Citations Strip */
+        .aura-citations-bar {
+            display: none;
+            flex-wrap: wrap;
+            gap: 7px;
+            margin: 2px 0 11px;
+        }
+        .aura-citations-bar.has-items { display: flex; }
+        .aura-citation-card {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            max-width: 240px;
+            padding: 6px 10px;
+            border-radius: 9px;
+            background: rgba(255, 255, 255, 0.035);
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            color: #e2e8f0;
+            text-decoration: none;
+            font-size: 11.5px;
+            transition: border-color 0.15s, background 0.15s;
+        }
+        .aura-citation-card:hover {
+            border-color: rgba(96, 165, 250, 0.48);
+            background: rgba(96, 165, 250, 0.08);
+        }
+        .aura-citation-num {
+            width: 18px;
+            height: 18px;
+            border-radius: 5px;
+            background: rgba(96, 165, 250, 0.16);
+            color: #93c5fd;
+            font-family: var(--font-code);
+            font-size: 10px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .aura-citation-meta {
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            line-height: 1.25;
+        }
+        .aura-citation-title {
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .aura-citation-domain {
+            font-size: 10px;
+            color: #8b93a6;
+            font-family: var(--font-code);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* Quiet Human-Crafted Message Actions Toolbar & Follow-Up Chips */
+        .aura-msg-actions {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+            padding-top: 8px;
+            border-top: 1px solid rgba(255, 255, 255, 0.06);
+        }
+        .aura-msg-action-group {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            flex-wrap: wrap;
+        }
+        .aura-msg-act-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 8px;
+            border-radius: 7px;
+            border: 1px solid transparent;
+            background: transparent;
+            color: #94a3b8;
+            font-size: 11px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.15s, color 0.15s, border-color 0.15s;
+        }
+        .aura-msg-act-btn:hover {
+            background: rgba(255, 255, 255, 0.06);
+            border-color: rgba(255, 255, 255, 0.1);
+            color: #f4f4f5;
+        }
+        .aura-provenance-pill {
+            font-family: var(--font-code);
+            font-size: 10px;
+            color: #8b93a6;
+            padding: 2px 8px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            background: rgba(255, 255, 255, 0.025);
+        }
+        .aura-followups-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 9px;
+        }
+        .aura-followup-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 11px;
+            border-radius: 9px;
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            background: rgba(255, 255, 255, 0.025);
+            color: #cbd5e1;
+            font-size: 11.5px;
+            cursor: pointer;
+            text-align: left;
+            transition: border-color 0.15s, background 0.15s, color 0.15s;
+        }
+        .aura-followup-chip:hover {
+            border-color: rgba(229, 193, 123, 0.42);
+            background: rgba(229, 193, 123, 0.07);
+            color: #f8fafc;
+        }
+
+        /* Cursor / Vercel Ctrl+K Command Palette */
+        .cmdk-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(4, 6, 11, 0.72);
+            backdrop-filter: blur(8px);
+            z-index: 1200;
+            align-items: flex-start;
+            justify-content: center;
+            padding-top: min(14vh, 110px);
+        }
+        .cmdk-backdrop.open { display: flex; }
+        .cmdk-dialog {
+            width: min(560px, 94vw);
+            background: #0c0f16;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 16px;
+            box-shadow: 0 28px 90px rgba(0, 0, 0, 0.78);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        .cmdk-input-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 13px 16px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .cmdk-input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: #f8fafc;
+            font-size: 14px;
+            font-family: inherit;
+        }
+        .cmdk-list {
+            max-height: 360px;
+            overflow-y: auto;
+            padding: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+        .cmdk-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 9px 11px;
+            border-radius: 9px;
+            border: 1px solid transparent;
+            background: transparent;
+            color: #d4d8e2;
+            font-size: 12.5px;
+            cursor: pointer;
+            text-align: left;
+            width: 100%;
+        }
+        .cmdk-item:hover, .cmdk-item.selected {
+            background: rgba(255, 255, 255, 0.06);
+            border-color: rgba(229, 193, 123, 0.3);
+            color: #ffffff;
+        }
+        .cmdk-cat {
+            font-family: var(--font-code);
+            font-size: 10px;
+            color: #8b93a6;
+            padding: 2px 6px;
+            border-radius: 5px;
+            background: rgba(255, 255, 255, 0.04);
+        }
+        .cmdk-foot {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 14px;
+            border-top: 1px solid rgba(255, 255, 255, 0.07);
+            font-size: 10.5px;
+            color: #7c8598;
+            font-family: var(--font-code);
+        }
+        .btn-download-code {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            color: #cbd5e1;
+            font-size: 11px;
+            padding: 3px 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.15s, color 0.15s;
+        }
+        .btn-download-code:hover {
+            background: rgba(255, 255, 255, 0.13);
+            color: #ffffff;
+        }
     </style>
 </head>
 <body>
@@ -6450,6 +6761,10 @@
                 </button>
             </div>
             <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+                <button type="button" class="nav-cmdk-btn" id="btnHeaderCmdK" onclick="openAuraCommandPalette()" title="Open Command Palette (Ctrl+K)" aria-label="Command Palette">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <span class="cmdk-hint">Ctrl K</span>
+                </button>
                 <button type="button" class="nav-icon-btn" id="btnHeaderNotifications" onclick="openNotificationsDrawer('all')" title="Notifications &amp; Personal API Key Vault" aria-label="Notifications" style="position:relative;">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
                     <span id="notifBellDot" style="display:none; position:absolute; top:5px; right:5px; width:7px; height:7px; border-radius:50%; background:#e5c17b; box-shadow:0 0 8px rgba(229,193,123,0.9);"></span>
@@ -6651,10 +6966,14 @@
         <div class="chat-stream-container" id="chatContainer">
             <div class="chat-content-width" id="chatStream">
                 
-                <!-- Time-Aware Minimalist Welcome Hero -->
+                <!-- Time-Aware Minimalist Welcome Hero (Liberty Flagship Craft) -->
                 <div class="welcome-hero" id="welcomeHero">
-                    <h1 class="hero-title" id="heroGreetingTitle">Good morning</h1>
-                    <p class="hero-subtitle" id="heroGreetingSubtitle">Build live apps, audit threats, or solve engineering problems.</p>
+                    <div class="liberty-eyebrow">
+                        <span class="liberty-eyebrow-dot"></span>
+                        <span>AURA · BY LIBERTY</span>
+                    </div>
+                    <h1 class="hero-title" id="heroGreetingTitle">What are we building today?</h1>
+                    <p class="hero-subtitle" id="heroGreetingSubtitle">Engineering workspace, live web research, and security audits — crafted by Liberty.</p>
                     
                     <div class="hero-minimal-chips">
                         <button type="button" class="hero-chip" onclick="sendQuickPrompt('Build a dark minimalist scientific calculator web app in HTML CSS JS')">
@@ -6663,15 +6982,15 @@
                         </button>
                         <button type="button" class="hero-chip" onclick="sendQuickPrompt('Scan this UPI link for fraud risk: upi://pay?pa=kyc-update@okaxis&pn=SBI%20Alert&am=2499&tn=Verify%20KYC')">
                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                            <span>Scan UPI or scam link</span>
+                            <span>Audit UPI or scam link</span>
                         </button>
-                        <button type="button" class="hero-chip" onclick="sendQuickPrompt('Compare SQLite vs PostgreSQL vs MongoDB write throughput and latency with real numbers')">
-                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-                            <span>Benchmark &amp; live chart</span>
+                        <button type="button" class="hero-chip" onclick="toggleComposerWebSearch(true); sendQuickPrompt('Compare SQLite vs PostgreSQL vs LibSQL latency and scaling tradeoffs with citations')">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                            <span>Research with citations</span>
                         </button>
-                        <button type="button" class="hero-chip" onclick="sendQuickPrompt('Explain recursion vs dynamic programming with a crisp real-world example')">
-                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
-                            <span>Explain a concept clearly</span>
+                        <button type="button" class="hero-chip" onclick="toggleComposerCouncilMode(true); sendQuickPrompt('Design a resilient multi-tenant architecture for a college student and fees management platform')">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+                            <span>Council architecture review</span>
                         </button>
                     </div>
                 </div>
@@ -6774,6 +7093,14 @@
                             <span id="activeModelLabel" style="font-size:12px;">AURA 2.3</span>
                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
                         </button>
+                        <button type="button" class="composer-pill-btn" id="btnComposerWebSearch" onclick="toggleComposerWebSearch()" title="Ground answer with live web search and numbered citations">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                            <span style="font-size:11.5px;">Web</span>
+                        </button>
+                        <button type="button" class="composer-pill-btn" id="btnComposerCouncil" onclick="toggleComposerCouncilMode()" title="Liberty Council Mode — 4-lens Architecture, Security, Craft &amp; Execution synthesis">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+                            <span style="font-size:11.5px;">Council</span>
+                        </button>
                         <button type="button" class="composer-pill-btn" id="btnComposerRelentless" onclick="toggleComposerRelentlessPill()" title="Toggle Relentless Zero-Bug Auto-Verify Loop (Plus / Pro / Ultra)" style="display:none; font-size:11.5px; gap:4px;">
                             <span id="composerRelentlessDot" style="width:6px;height:6px;border-radius:999px;background:#34d399;display:inline-block;"></span>
                             <span id="composerRelentlessLabel">Auto-Verify</span>
@@ -6805,6 +7132,9 @@
                         <button class="btn-dock-icon" id="btnStartVoiceCall" type="button" title="Live Voice Conversation" onclick="openVoiceCallHud()" style="color: var(--text-muted);">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10v3"/><path d="M6 6v11"/><path d="M10 3v18"/><path d="M14 8v7"/><path d="M18 5v13"/><path d="M22 10v3"/></svg>
                         </button>
+                        <button class="btn-stop-circle" id="btnStopGen" type="button" onclick="stopActiveGeneration()" title="Stop generation (Esc)" aria-label="Stop generation">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2.5"/></svg>
+                        </button>
                         <button class="btn-send-circle" id="btnSend" title="Send message (Enter)">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
                         </button>
@@ -6812,10 +7142,26 @@
                 </div>
             </div>
             <div class="dock-disclaimer">
-                AURA can inspect files, generate code, and run workspace actions with active safety guardrails.
+                AURA by Liberty · Press <span style="font-family:var(--font-code);color:#cbd5e1;">Ctrl+K</span> for Command Palette · Click Stop anytime during generation.
             </div>
         </div>
     </main>
+
+    <!-- Cursor / Linear Keyboard Command Palette (Ctrl+K / Cmd+K) -->
+    <div id="auraCmdPaletteBackdrop" class="cmdk-backdrop" role="dialog" aria-label="AURA Command Palette" onclick="if(event.target===this) closeAuraCommandPalette()">
+        <div class="cmdk-dialog">
+            <div class="cmdk-input-row">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#e5c17b" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input id="auraCmdPaletteInput" class="cmdk-input" type="text" placeholder="Type a command, switch engine, or jump to a thread..." autocomplete="off">
+                <button type="button" onclick="closeAuraCommandPalette()" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:#94a3b8;border-radius:6px;padding:3px 7px;font-size:10.5px;font-family:var(--font-code);cursor:pointer;">ESC</button>
+            </div>
+            <div id="auraCmdPaletteList" class="cmdk-list"></div>
+            <div class="cmdk-foot">
+                <span>Arrows to navigate · Enter to run</span>
+                <span>AURA · LIBERTY</span>
+            </div>
+        </div>
+    </div>
 
     <!-- Cursor-Draggable Right Artifact Studio Resizer -->
     <div class="aura-panel-resizer" id="artifactResizeHandle" role="separator" aria-orientation="vertical" title="Drag to resize Live Studio · Double-click to reset"></div>
@@ -11835,11 +12181,34 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
             }
         });
 
-        // Delegated click handler for code copy, inline visuals, and live artifact buttons
+        // Delegated click handler for code copy, download, inline visuals, and live artifact buttons
         document.addEventListener('click', (e) => {
             const copyBtn = e.target && e.target.closest ? e.target.closest('.btn-copy-code') : null;
             if (copyBtn) {
                 copyCode(copyBtn);
+                return;
+            }
+            const dlBtn = e.target && e.target.closest ? e.target.closest('.btn-download-code') : null;
+            if (dlBtn) {
+                const container = dlBtn.closest('.code-container');
+                const codeEl = container ? container.querySelector('pre code') : null;
+                if (codeEl) {
+                    const lang = (container.getAttribute('data-lang') || 'txt').toLowerCase();
+                    const extMap = { javascript: 'js', js: 'js', typescript: 'ts', ts: 'ts', python: 'py', py: 'py', html: 'html', css: 'css', json: 'json', sql: 'sql', bash: 'sh', sh: 'sh', markdown: 'md', md: 'md', svg: 'svg' };
+                    const ext = extMap[lang] || 'txt';
+                    const blob = new Blob([codeEl.textContent || ''], { type: 'text/plain;charset=utf-8' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `aura-snippet.${ext}`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    setTimeout(() => URL.revokeObjectURL(url), 1000);
+                    const old = dlBtn.textContent;
+                    dlBtn.textContent = 'Saved';
+                    setTimeout(() => { dlBtn.textContent = old; }, 1400);
+                }
                 return;
             }
             const artifactBtn = e.target && e.target.closest ? e.target.closest('.btn-artifact-code') : null;
@@ -12391,7 +12760,11 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
 
             isSending = true;
             lastStreamActivity = Date.now();
-            btnSend.disabled = true;
+            window._auraUserStoppedGeneration = false;
+            window._auraActiveAbortController = typeof AbortController !== 'undefined' ? new AbortController() : null;
+            window._auraActiveStreamReader = null;
+            if (typeof _setComposerStreamingState === 'function') _setComposerStreamingState(true);
+            else btnSend.disabled = true;
 
             if (welcomeHero) {
                 welcomeHero.style.display = 'none';
@@ -12550,12 +12923,15 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                     mode: activeExecutionMode || 'auto_pilot',
                     reasoning_mode: typeof getActiveReasoningMode === 'function' ? getActiveReasoningMode() : 'fast',
                     aura_model: typeof getActiveAuraModelTier === 'function' ? getActiveAuraModelTier() : 'aura-2.3',
+                    web_search: Boolean(window._auraWebSearchEnabled),
+                    council_mode: Boolean(window._auraCouncilModeEnabled),
                     client_device: typeof getClientDeviceProfile === 'function' ? getClientDeviceProfile() : null
                 });
 
                 const res = await apiFetch('/api/chat/stream', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
+                    signal: window._auraActiveAbortController ? window._auraActiveAbortController.signal : undefined,
                     body: chatReqBody
                 });
 
@@ -12600,13 +12976,19 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
 
                 if (res.body && res.body.getReader) {
                     const reader = res.body.getReader();
+                    window._auraActiveStreamReader = reader;
                     const decoder = new TextDecoder('utf-8');
                     let buffer = '';
                     let accumulatedMarkdown = '';
                     let streamErrored = false;
                     let streamFinished = false;
+                    let receivedCitations = [];
+                    let receivedFollowups = [];
+                    let metaEngine = '';
+                    let metaKeySource = '';
 
                     while (!streamFinished) {
+                        if (window._auraUserStoppedGeneration) break;
                         const { done, value } = await reader.read();
                         if (done) break;
 
@@ -12622,7 +13004,10 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                                 try {
                                     const eventData = JSON.parse(jsonStr);
                                     lastStreamActivity = Date.now();
-                                    if (eventData.type === 'tool') {
+                                    if (eventData.type === 'citations' && Array.isArray(eventData.citations)) {
+                                        receivedCitations = eventData.citations;
+                                        if (typeof renderTurnCitations === 'function') renderTurnCitations(turnData, receivedCitations);
+                                    } else if (eventData.type === 'tool') {
                                         const badge = document.createElement('div');
                                         badge.className = 'tool-badge-pill';
                                         badge.textContent = `Executed ${eventData.name || 'tool'}`;
@@ -12645,6 +13030,13 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                                     } else if (eventData.type === 'done') {
                                         turnData.thinking.style.display = 'none';
                                         accumulatedMarkdown = eventData.reply || accumulatedMarkdown;
+                                        if (Array.isArray(eventData.citations) && eventData.citations.length) {
+                                            receivedCitations = eventData.citations;
+                                            if (typeof renderTurnCitations === 'function') renderTurnCitations(turnData, receivedCitations);
+                                        }
+                                        if (Array.isArray(eventData.followups)) receivedFollowups = eventData.followups;
+                                        metaEngine = eventData.cloud_engine || '';
+                                        metaKeySource = eventData.key_source || '';
                                         turnData.bubble.innerHTML = renderMarkdown(accumulatedMarkdown);
                                         const activeTid = eventData.thread_id || currentThreadId;
                                         if (eventData.thread_id) {
@@ -12688,16 +13080,30 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                         }
                     }
                     try { await reader.cancel(); } catch(_) {}
+                    window._auraActiveStreamReader = null;
 
                     turnData.thinking.style.display = 'none';
                     if (accumulatedMarkdown) {
-                        turnData.bubble.innerHTML = renderMarkdown(accumulatedMarkdown);
+                        turnData.bubble.innerHTML = renderMarkdown(accumulatedMarkdown) + (window._auraUserStoppedGeneration ? '<div style="margin-top:8px;font-size:11px;font-family:var(--font-code);color:#fbbf24;">Generation stopped by user.</div>' : '');
                         if (typeof hydrateInlineVisualCards === 'function') {
                             hydrateInlineVisualCards(turnData.bubble);
                         }
                         if (typeof maybeAutoOpenArtifact === 'function') {
                             maybeAutoOpenArtifact(accumulatedMarkdown);
                         }
+                        if (typeof attachMessageFooterActions === 'function') {
+                            attachMessageFooterActions(turnData, {
+                                promptText: text,
+                                replyMarkdown: accumulatedMarkdown,
+                                followups: receivedFollowups,
+                                cloudEngine: metaEngine,
+                                keySource: metaKeySource,
+                                webUsed: receivedCitations.length > 0,
+                                councilUsed: Boolean(window._auraCouncilModeEnabled),
+                            });
+                        }
+                    } else if (window._auraUserStoppedGeneration) {
+                        turnData.bubble.innerHTML = '<span style="font-size:12px;font-family:var(--font-code);color:#fbbf24;">Generation stopped.</span>';
                     } else if (!streamErrored) {
                         turnData.bubble.textContent = 'No response returned by the model.';
                     }
@@ -12721,6 +13127,13 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                     }
                 }
             } catch (err) {
+                if (window._auraUserStoppedGeneration || (err && err.name === 'AbortError')) {
+                    turnData.thinking.style.display = 'none';
+                    if (!turnData.bubble.innerHTML.trim()) {
+                        turnData.bubble.innerHTML = '<span style="font-size:12px;font-family:var(--font-code);color:#fbbf24;">Generation stopped.</span>';
+                    }
+                    return;
+                }
                 // Step 1: Automatic silent fallback retry to non-streaming /api/chat (recovers flaky hotspot SSE drops!)
                 try {
                     const retryCtrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
@@ -12771,6 +13184,9 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                 turnData.bubble.innerHTML = '<span style="color: #93c5fd;">AURA switched to local mode — please send your message again.</span>';
             } finally {
                 isSending = false;
+                window._auraActiveAbortController = null;
+                window._auraActiveStreamReader = null;
+                if (typeof _setComposerStreamingState === 'function') _setComposerStreamingState(false);
                 btnSend.disabled = !userPrompt.value.trim() && currentAttachments.length === 0;
                 userPrompt.focus();
                 scrollChatToBottom();
@@ -12824,6 +13240,10 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
             const toolsContainer = document.createElement('div');
             turn.appendChild(toolsContainer);
 
+            const citationsBar = document.createElement('div');
+            citationsBar.className = 'aura-citations-bar';
+            turn.appendChild(citationsBar);
+
             const thinking = document.createElement('div');
             thinking.className = 'thinking-indicator';
             thinking.innerHTML = `
@@ -12838,9 +13258,12 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
             bubble.className = 'msg-bubble-agent';
             turn.appendChild(bubble);
 
+            const footerHost = document.createElement('div');
+            turn.appendChild(footerHost);
+
             chatStream.appendChild(turn);
 
-            return { turn, toolsContainer, thinking, bubble };
+            return { turn, toolsContainer, citationsBar, thinking, bubble, footerHost };
         }
 
         function scrollChatToBottom() {
@@ -13367,12 +13790,14 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                         `</div>`
                     );
                 } else {
+                    const lineCount = trimmedCode ? trimmedCode.split('\n').length : 0;
                     codeBlocks.push(
                         `<div class="code-container" data-lang="${langLabel}">` +
                             `<div class="code-header">` +
-                                `<span class="code-lang-label">${langLabel}</span>` +
+                                `<span class="code-lang-label">${langLabel} <span style="opacity:0.55;font-weight:400;margin-left:5px;">${lineCount}L</span></span>` +
                                 `<div class="code-actions-group">` +
                                     `<button type="button" class="btn-artifact-code">Preview</button>` +
+                                    `<button type="button" class="btn-download-code">Download</button>` +
                                     `<button type="button" class="btn-copy-code">Copy</button>` +
                                 `</div>` +
                             `</div>` +
@@ -20900,6 +21325,260 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
 
         // Load notifications + daily personal key reminder automatically after workspace boots
         setTimeout(() => loadNotificationsAndByok(true), 1200);
+
+        // =========================================================================
+        // AURA v37 — LIBERTY FLAGSHIP CONTROLS (STOP, WEB, COUNCIL, CMD+K, ACTIONS)
+        // =========================================================================
+        window._auraWebSearchEnabled = false;
+        window._auraCouncilModeEnabled = false;
+        window._auraUserStoppedGeneration = false;
+        window._auraActiveAbortController = null;
+        window._auraActiveStreamReader = null;
+
+        function _setComposerStreamingState(streaming) {
+            const stopBtn = document.getElementById('btnStopGen');
+            if (stopBtn) stopBtn.classList.toggle('visible', Boolean(streaming));
+            if (btnSend) {
+                btnSend.style.display = streaming ? 'none' : '';
+                btnSend.disabled = Boolean(streaming);
+            }
+        }
+
+        function stopActiveGeneration() {
+            window._auraUserStoppedGeneration = true;
+            try { if (window._auraActiveAbortController) window._auraActiveAbortController.abort(); } catch (_) {}
+            try { if (window._auraActiveStreamReader) window._auraActiveStreamReader.cancel(); } catch (_) {}
+            _setComposerStreamingState(false);
+            if (typeof showBridgeToast === 'function') showBridgeToast('Generation stopped.', '#fbbf24');
+        }
+
+        function toggleComposerWebSearch(forceState) {
+            window._auraWebSearchEnabled = (typeof forceState === 'boolean') ? forceState : !window._auraWebSearchEnabled;
+            const btn = document.getElementById('btnComposerWebSearch');
+            if (btn) btn.classList.toggle('mode-web-on', window._auraWebSearchEnabled);
+            if (typeof showBridgeToast === 'function') {
+                showBridgeToast(window._auraWebSearchEnabled ? 'Live Web Search & Citations ON.' : 'Live Web Search OFF.', '#60a5fa');
+            }
+        }
+
+        function toggleComposerCouncilMode(forceState) {
+            window._auraCouncilModeEnabled = (typeof forceState === 'boolean') ? forceState : !window._auraCouncilModeEnabled;
+            const btn = document.getElementById('btnComposerCouncil');
+            if (btn) btn.classList.toggle('mode-on', window._auraCouncilModeEnabled);
+            if (typeof showBridgeToast === 'function') {
+                showBridgeToast(window._auraCouncilModeEnabled ? 'Liberty Council 4-Lens Synthesis ON.' : 'Liberty Council Mode OFF.', '#e5c17b');
+            }
+        }
+
+        function renderTurnCitations(turnData, citations) {
+            if (!turnData || !turnData.citationsBar || !Array.isArray(citations) || !citations.length) return;
+            turnData.citationsBar.innerHTML = citations.map(c => (
+                `<a class="aura-citation-card" href="${escapeHtml(c.url || '#')}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(c.snippet || c.title || '')}">` +
+                `<span class="aura-citation-num">${escapeHtml(String(c.id || ''))}</span>` +
+                `<span class="aura-citation-meta"><span class="aura-citation-title">${escapeHtml(c.title || c.domain || 'Source')}</span>` +
+                `<span class="aura-citation-domain">${escapeHtml(c.domain || '')}</span></span></a>`
+            )).join('');
+            turnData.citationsBar.classList.add('has-items');
+        }
+
+        function attachMessageFooterActions(turnData, meta) {
+            if (!turnData || !turnData.footerHost || !meta) return;
+            const replyText = String(meta.replyMarkdown || '');
+            const promptText = String(meta.promptText || '');
+            const followups = Array.isArray(meta.followups) ? meta.followups : [];
+            const ks = String(meta.keySource || '');
+            const provBits = [];
+            if (ks.startsWith('personal:')) provBits.push('Personal ' + ks.split(':')[1].toUpperCase());
+            else if (meta.cloudEngine) provBits.push(String(meta.cloudEngine).split(':')[0].toUpperCase());
+            if (meta.webUsed) provBits.push('Web Grounded');
+            if (meta.councilUsed) provBits.push('Liberty Council');
+            const provLabel = provBits.join(' · ') || 'AURA · Liberty';
+
+            turnData.footerHost.innerHTML = '';
+            const bar = document.createElement('div');
+            bar.className = 'aura-msg-actions';
+
+            const grp = document.createElement('div');
+            grp.className = 'aura-msg-action-group';
+
+            const mkBtn = (label, onClick) => {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'aura-msg-act-btn';
+                b.textContent = label;
+                b.addEventListener('click', () => onClick(b));
+                return b;
+            };
+
+            grp.appendChild(mkBtn('Copy', (b) => {
+                navigator.clipboard.writeText(replyText).then(() => {
+                    b.textContent = 'Copied';
+                    setTimeout(() => { b.textContent = 'Copy'; }, 1400);
+                }).catch(() => {});
+            }));
+            if (promptText) {
+                grp.appendChild(mkBtn('Regenerate', () => {
+                    if (!isSending) sendQuickPrompt(promptText);
+                }));
+                grp.appendChild(mkBtn('Branch Thread', () => {
+                    if (isSending) return;
+                    createNewChatSession();
+                    userPrompt.value = `Continuing from our previous answer:\n\n${replyText.slice(0, 900)}\n\nNext step: `;
+                    userPrompt.focus();
+                }));
+            }
+            grp.appendChild(mkBtn('Speak', () => {
+                if (typeof speakTextWithSelectedVoice === 'function') speakTextWithSelectedVoice(replyText.slice(0, 1400));
+                else if (window.speechSynthesis) {
+                    window.speechSynthesis.cancel();
+                    window.speechSynthesis.speak(new SpeechSynthesisUtterance(replyText.slice(0, 800)));
+                }
+            }));
+
+            const pill = document.createElement('span');
+            pill.className = 'aura-provenance-pill';
+            pill.textContent = provLabel;
+
+            bar.appendChild(grp);
+            bar.appendChild(pill);
+            turnData.footerHost.appendChild(bar);
+
+            if (followups.length) {
+                const fRow = document.createElement('div');
+                fRow.className = 'aura-followups-row';
+                followups.slice(0, 3).forEach(q => {
+                    const chip = document.createElement('button');
+                    chip.type = 'button';
+                    chip.className = 'aura-followup-chip';
+                    chip.innerHTML = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#e5c17b" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg><span>${escapeHtml(q)}</span>`;
+                    chip.addEventListener('click', () => { if (!isSending) sendQuickPrompt(q); });
+                    fRow.appendChild(chip);
+                });
+                turnData.footerHost.appendChild(fRow);
+            }
+        }
+
+        // Keyboard Command Palette (Ctrl+K / Cmd+K)
+        let _cmdkSelectedIdx = 0;
+        let _cmdkFilteredItems = [];
+
+        function _buildCommandPaletteItems() {
+            const items = [
+                { title: 'New Chat Thread', cat: 'Workspace', run: () => createNewChatSession() },
+                { title: window._auraWebSearchEnabled ? 'Disable Live Web Search Citations' : 'Enable Live Web Search Citations', cat: 'Research', run: () => toggleComposerWebSearch() },
+                { title: window._auraCouncilModeEnabled ? 'Disable Liberty Council Synthesis' : 'Enable Liberty Council 4-Lens Synthesis', cat: 'Reasoning', run: () => toggleComposerCouncilMode() },
+                { title: 'Connect Personal API Key (Gemini / Groq / OpenRouter)', cat: 'BYOK Vault', run: () => openNotificationsDrawer('byok') },
+                { title: 'Open Notifications & System Alerts', cat: 'Inbox', run: () => openNotificationsDrawer('all') },
+                { title: 'Switch Engine: AURA 2.0 (Offline Fast)', cat: 'Engine', run: () => selectAuraModelTier('aura-2.0') },
+                { title: 'Switch Engine: AURA 2.3 (Engineering)', cat: 'Engine', run: () => selectAuraModelTier('aura-2.3') },
+                { title: 'Switch Engine: AURA 2.6 (Autonomous)', cat: 'Engine', run: () => selectAuraModelTier('aura-2.6') },
+                { title: 'Open Living Wallpapers Studio', cat: 'Design', run: () => openModelSettings('appearance') },
+                { title: 'Trigger Supercar Drift Effect', cat: 'Cinema', run: () => { if (window.AuraWallpaperEngine) window.AuraWallpaperEngine.triggerCarDrift(); } },
+                { title: 'Start VOX Live Voice Call', cat: 'Voice', run: () => openVoiceCallHud(true) },
+                { title: 'Export Current Conversation as Markdown (.md)', cat: 'Export', run: () => exportCurrentChatMarkdown() },
+                { title: 'Open Settings & Security Controls', cat: 'System', run: () => openModelSettings() },
+            ];
+            if (typeof isCurrentUserKeyAdmin === 'function' && isCurrentUserKeyAdmin()) {
+                items.unshift({ title: 'Open Full-Page Owner Admin Command Center (/admin)', cat: 'Owner', run: () => { window.location.href = '/admin'; } });
+            }
+            if (Array.isArray(cachedThreads)) {
+                cachedThreads.slice(0, 8).forEach(t => {
+                    if (t && t.id && t.title) {
+                        items.push({ title: 'Jump to: ' + String(t.title).slice(0, 56), cat: 'Thread', run: () => selectThread(t.id) });
+                    }
+                });
+            }
+            return items;
+        }
+
+        function renderCommandPaletteList(query) {
+            const q = String(query || '').trim().toLowerCase();
+            const all = _buildCommandPaletteItems();
+            _cmdkFilteredItems = q ? all.filter(it => (it.title + ' ' + it.cat).toLowerCase().includes(q)) : all;
+            _cmdkSelectedIdx = Math.min(_cmdkSelectedIdx, Math.max(0, _cmdkFilteredItems.length - 1));
+            const listEl = document.getElementById('auraCmdPaletteList');
+            if (!listEl) return;
+            if (!_cmdkFilteredItems.length) {
+                listEl.innerHTML = '<div style="padding:14px;text-align:center;font-size:12px;color:#8b93a6;">No matching commands or threads.</div>';
+                return;
+            }
+            listEl.innerHTML = _cmdkFilteredItems.map((it, idx) => (
+                `<button type="button" class="cmdk-item ${idx === _cmdkSelectedIdx ? 'selected' : ''}" data-cmdk-idx="${idx}">` +
+                `<span>${escapeHtml(it.title)}</span><span class="cmdk-cat">${escapeHtml(it.cat)}</span></button>`
+            )).join('');
+            listEl.querySelectorAll('.cmdk-item').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const i = Number(btn.getAttribute('data-cmdk-idx'));
+                    const picked = _cmdkFilteredItems[i];
+                    closeAuraCommandPalette();
+                    if (picked && picked.run) picked.run();
+                });
+            });
+        }
+
+        function openAuraCommandPalette() {
+            const bd = document.getElementById('auraCmdPaletteBackdrop');
+            const inp = document.getElementById('auraCmdPaletteInput');
+            if (!bd || !inp) return;
+            _cmdkSelectedIdx = 0;
+            inp.value = '';
+            bd.classList.add('open');
+            renderCommandPaletteList('');
+            setTimeout(() => inp.focus(), 30);
+        }
+
+        function closeAuraCommandPalette() {
+            const bd = document.getElementById('auraCmdPaletteBackdrop');
+            if (bd) bd.classList.remove('open');
+        }
+
+        (function initLibertyShortcuts() {
+            const inp = document.getElementById('auraCmdPaletteInput');
+            if (inp) {
+                inp.addEventListener('input', () => {
+                    _cmdkSelectedIdx = 0;
+                    renderCommandPaletteList(inp.value);
+                });
+                inp.addEventListener('keydown', (e) => {
+                    if (e.key === 'ArrowDown') {
+                        e.preventDefault();
+                        if (_cmdkFilteredItems.length) {
+                            _cmdkSelectedIdx = (_cmdkSelectedIdx + 1) % _cmdkFilteredItems.length;
+                            renderCommandPaletteList(inp.value);
+                        }
+                    } else if (e.key === 'ArrowUp') {
+                        e.preventDefault();
+                        if (_cmdkFilteredItems.length) {
+                            _cmdkSelectedIdx = (_cmdkSelectedIdx - 1 + _cmdkFilteredItems.length) % _cmdkFilteredItems.length;
+                            renderCommandPaletteList(inp.value);
+                        }
+                    } else if (e.key === 'Enter') {
+                        e.preventDefault();
+                        const picked = _cmdkFilteredItems[_cmdkSelectedIdx];
+                        closeAuraCommandPalette();
+                        if (picked && picked.run) picked.run();
+                    } else if (e.key === 'Escape') {
+                        e.preventDefault();
+                        closeAuraCommandPalette();
+                    }
+                });
+            }
+            document.addEventListener('keydown', (e) => {
+                if ((e.ctrlKey || e.metaKey) && String(e.key || '').toLowerCase() === 'k') {
+                    e.preventDefault();
+                    const bd = document.getElementById('auraCmdPaletteBackdrop');
+                    if (bd && bd.classList.contains('open')) closeAuraCommandPalette();
+                    else openAuraCommandPalette();
+                } else if (e.key === 'Escape') {
+                    const bd = document.getElementById('auraCmdPaletteBackdrop');
+                    if (bd && bd.classList.contains('open')) {
+                        closeAuraCommandPalette();
+                    } else if (isSending) {
+                        stopActiveGeneration();
+                    }
+                }
+            });
+        })();
     </script>
 </body>
 </html>

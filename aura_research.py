@@ -1,0 +1,257 @@
+"""
+AURA Live Web Grounding, Citations Engine & Liberty Council Synthesis Module.
+Built by Liberty — zero paid external search API keys required, strict HTTPS-only,
+fast parallel timeouts, clean numbered citations [1]..[5] and smart follow-ups.
+"""
+from __future__ import annotations
+
+import json
+import re
+import urllib.parse
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from typing import Any, Dict, List
+
+_HTML_TAG_RE = re.compile(r"<[^>]+>")
+_WS_RE = re.compile(r"\s+")
+
+
+def _clean_text(val: Any, cap: int = 240) -> str:
+    txt = _HTML_TAG_RE.sub(" ", str(val or ""))
+    txt = _WS_RE.sub(" ", txt).strip()
+    return txt[:cap]
+
+
+def _extract_domain(url: str) -> str:
+    try:
+        host = (urllib.parse.urlparse(url).hostname or "").lower()
+        return host[4:] if host.startswith("www.") else host
+    except Exception:
+        return ""
+
+
+def _safe_https_json(url: str, timeout_s: float = 2.6) -> Any:
+    if not str(url).startswith("https://"):
+        raise ValueError("Only HTTPS URLs are permitted")
+    req = urllib.request.Request(
+        url,
+        headers={
+            "User-Agent": "AURA-Liberty-Research/1.0 (+https://www.aura-agent.xyz)",
+            "Accept": "application/json",
+        },
+        method="GET",
+    )
+    with urllib.request.urlopen(req, timeout=timeout_s) as resp:  # nosec B310
+        if getattr(resp, "status", 200) != 200:
+            return None
+        return json.loads(resp.read().decode("utf-8", errors="replace"))
+
+
+def _search_wikipedia(query: str, timeout_s: float = 2.4) -> List[Dict[str, str]]:
+    out: List[Dict[str, str]] = []
+    try:
+        q = urllib.parse.quote(query[:120], safe="")
+        url = (
+            f"https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch={q}"
+            f"&srlimit=3&utf8=1&format=json"
+        )
+        data = _safe_https_json(url, timeout_s=timeout_s)
+        hits = ((data or {}).get("query") or {}).get("search") or []
+        for item in hits[:3]:
+            title = _clean_text(item.get("title"), 100)
+            snippet = _clean_text(item.get("snippet"), 220)
+            if not title:
+                continue
+            slug = urllib.parse.quote(title.replace(" ", "_"), safe="")
+            page_url = f"https://en.wikipedia.org/wiki/{slug}"
+            out.append({
+                "title": title,
+                "url": page_url,
+                "domain": "en.wikipedia.org",
+                "snippet": snippet or f"Wikipedia reference article for {title}.",
+                "source": "wikipedia",
+            })
+    except Exception:
+        pass
+    return out
+
+
+def _search_duckduckgo(query: str, timeout_s: float = 2.4) -> List[Dict[str, str]]:
+    out: List[Dict[str, str]] = []
+    try:
+        q = urllib.parse.quote(query[:140], safe="")
+        url = f"https://api.duckduckgo.com/?q={q}&format=json&no_html=1&skip_disambig=1"
+        data = _safe_https_json(url, timeout_s=timeout_s)
+        if not isinstance(data, dict):
+            return out
+        abs_text = _clean_text(data.get("AbstractText"), 260)
+        abs_url = str(data.get("AbstractURL") or "").strip()
+        heading = _clean_text(data.get("Heading") or query, 100)
+        if abs_text and abs_url.startswith("https://"):
+            out.append({
+                "title": heading,
+                "url": abs_url,
+                "domain": _extract_domain(abs_url) or "duckduckgo.com",
+                "snippet": abs_text,
+                "source": "duckduckgo",
+            })
+        for topic in (data.get("RelatedTopics") or [])[:4]:
+            if isinstance(topic, dict) and topic.get("FirstURL") and topic.get("Text"):
+                f_url = str(topic["FirstURL"]).strip()
+                if f_url.startswith("https://"):
+                    txt = _clean_text(topic["Text"], 220)
+                    t_title = txt.split(" - ", 1)[0][:90] if " - " in txt else txt[:75]
+                    out.append({
+                        "title": t_title,
+                        "url": f_url,
+                        "domain": _extract_domain(f_url) or "duckduckgo.com",
+                        "snippet": txt,
+                        "source": "duckduckgo",
+                    })
+    except Exception:
+        pass
+    return out
+
+
+def _search_hackernews(query: str, timeout_s: float = 2.4) -> List[Dict[str, str]]:
+    out: List[Dict[str, str]] = []
+    try:
+        q = urllib.parse.quote(query[:120], safe="")
+        url = f"https://hn.algolia.com/api/v1/search?query={q}&tags=story&hitsPerPage=3"
+        data = _safe_https_json(url, timeout_s=timeout_s)
+        for hit in ((data or {}).get("hits") or [])[:3]:
+            title = _clean_text(hit.get("title"), 110)
+            link = str(hit.get("url") or "").strip()
+            oid = str(hit.get("objectID") or "").strip()
+            if not link.startswith("https://") and oid:
+                link = f"https://news.ycombinator.com/item?id={oid}"
+            if not title or not link.startswith("https://"):
+                continue
+            pts = int(hit.get("points") or 0)
+            cmts = int(hit.get("num_comments") or 0)
+            out.append({
+                "title": title,
+                "url": link,
+                "domain": _extract_domain(link) or "news.ycombinator.com",
+                "snippet": f"{title} ({pts} points, {cmts} comments on Hacker News).",
+                "source": "hackernews",
+            })
+    except Exception:
+        pass
+    return out
+
+
+def live_web_search(query: str, max_results: int = 5, timeout_s: float = 3.0) -> List[Dict[str, Any]]:
+    """Runs fast parallel HTTPS-only web searches across public knowledge & engineering indexes."""
+    clean_q = _clean_text(query, 180)
+    if not clean_q:
+        return []
+    lim = max(1, min(8, int(max_results or 5)))
+    raw_items: List[Dict[str, str]] = []
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        futs = [
+            pool.submit(_search_duckduckgo, clean_q, min(2.4, timeout_s)),
+            pool.submit(_search_wikipedia, clean_q, min(2.4, timeout_s)),
+            pool.submit(_search_hackernews, clean_q, min(2.4, timeout_s)),
+        ]
+        for f in futs:
+            try:
+                raw_items.extend(f.result(timeout=timeout_s))
+            except Exception:
+                pass
+
+    seen_urls = set()
+    citations: List[Dict[str, Any]] = []
+    for item in raw_items:
+        u = str(item.get("url") or "").strip()
+        if not u.startswith("https://") or u in seen_urls:
+            continue
+        seen_urls.add(u)
+        citations.append({
+            "id": len(citations) + 1,
+            "title": item.get("title") or _extract_domain(u),
+            "url": u,
+            "domain": item.get("domain") or _extract_domain(u),
+            "snippet": item.get("snippet") or "",
+            "source": item.get("source") or "web",
+        })
+        if len(citations) >= lim:
+            break
+    return citations
+
+
+def build_web_grounding_instruction(query: str, citations: List[Dict[str, Any]]) -> str:
+    if not citations:
+        return ""
+    lines = [
+        "[LIVE WEB RESEARCH CONTEXT — LIBERTY CITATION MODE]",
+        f"User Query: {query[:240]}",
+        "Verified live sources retrieved right now:",
+    ]
+    for c in citations:
+        lines.append(f"[{c['id']}] {c['title']} ({c['domain']}) — {c['snippet']} | URL: {c['url']}")
+    lines.append(
+        "INSTRUCTION: Synthesize a direct, high-signal, factual answer grounded in these sources. "
+        "Cite source numbers inline like [1], [2] whenever stating facts from them. "
+        "Never fabricate URLs or unverified statistics. Keep prose clean, concise, and free of decorative emojis."
+    )
+    return "\n".join(lines)
+
+
+def build_council_instruction() -> str:
+    return (
+        "[LIBERTY ENGINEERING & PRODUCT COUNCIL MODE]\n"
+        "Respond with the clarity, rigor, and craft of a world-class engineering leadership review from Liberty. "
+        "Structure your answer crisply across four high-signal lenses (skip filler, write like a seasoned principal engineer):\n"
+        "1. **Architecture & First Principles** — Core mechanism, tradeoffs, and bottlenecks.\n"
+        "2. **Security & Edge Cases** — Failure modes, abuse vectors, and defensive invariants.\n"
+        "3. **Product & Craft** — User-facing clarity, latency, and simplicity.\n"
+        "4. **Concrete Execution Plan** — Exact ordered next steps ready to ship today.\n"
+        "Zero decorative emojis. Sharp, direct, human prose."
+    )
+
+
+def generate_smart_followups(prompt: str, reply: str = "", web_used: bool = False, council_used: bool = False) -> List[str]:
+    """Produces 3 concise, context-relevant follow-up prompts for effortless conversational flow."""
+    low = (str(prompt or "") + " " + str(reply or "")[:500]).lower()
+    if any(k in low for k in ("html", "css", "javascript", "react", "web app", "landing", "ui", "calculator", "dashboard", "```html")):
+        return [
+            "Make the layout responsive for mobile screens and refine contrast",
+            "Add keyboard shortcuts and localStorage state persistence",
+            "Audit this code for XSS, edge cases, and performance bottlenecks",
+        ]
+    if any(k in low for k in ("upi", "scam", "phish", "security", "hack", "vuln", "auth", "encrypt", "jwt", "sql")):
+        return [
+            "List the top 3 concrete attack vectors and how to test each one",
+            "Write automated security unit tests covering these edge cases",
+            "Design a zero-trust incident checklist if this endpoint is targeted",
+        ]
+    if any(k in low for k in ("python", "fastapi", "sqlite", "postgres", "api", "backend", "function", "bug", "error", "code", "```python")):
+        return [
+            "Write clean unit tests covering boundary and failure cases",
+            "Optimize latency and memory footprint for low-RAM machines",
+            "Show how to deploy this cleanly with zero-downtime health checks",
+        ]
+    if any(k in low for k in ("compare", "benchmark", "vs", "architecture", "database", "scale", "startup", "product")):
+        return [
+            "Turn this comparison into a concrete decision matrix for a 1-person team",
+            "What breaks first at 10,000 daily active users and how do we prevent it?",
+            "Outline a 48-hour MVP build plan with measurable milestones",
+        ]
+    if web_used:
+        return [
+            "Compare the top tradeoffs across these sources in a concise table",
+            "What practical action should I take next based on this research?",
+            "Highlight any conflicting claims or open uncertainties",
+        ]
+    if council_used:
+        return [
+            "Convert the execution plan into exact file-by-file code changes",
+            "Red-team the weakest assumption in this architecture",
+            "Trim the scope down to what ships cleanest in 24 hours",
+        ]
+    return [
+        "Walk me through a concrete working implementation",
+        "What are the sharpest edge cases or tradeoffs to watch out for?",
+        "Summarize the key takeaways into a 3-step checklist",
+    ]

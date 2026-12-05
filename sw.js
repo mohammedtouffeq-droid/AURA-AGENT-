@@ -1,4 +1,4 @@
-const AURA_CACHE_NAME = 'aura-core-shell-v36';
+const AURA_CACHE_NAME = 'aura-core-shell-v37';
 const AURA_PHOTO_CACHE = 'aura-wallpaper-photos-v2';
 const AURA_PRECACHE_URLS = [
   '/',
