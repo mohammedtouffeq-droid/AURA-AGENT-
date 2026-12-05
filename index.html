@@ -6507,24 +6507,23 @@
         <div class="wallpaper-quick-popover" id="wallpaperQuickPopover" role="dialog" aria-label="Wallpaper Studio" onclick="event.stopPropagation()">
             <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
                 <div>
-                    <div style="font-size:13px; font-weight:700; color:#f4f4f5;">AURA Cinema Studio · 150+ Viral Worlds</div>
-                    <div id="quickWpModeSub" style="font-size:10.5px; color:#6ee7b7;">Live NASA Videos · 60fps Engines · Scroll Parallax</div>
+                    <div style="font-size:13px; font-weight:700; color:#f4f4f5;">AURA Living Cinema · 70 Custom Worlds</div>
+                    <div id="quickWpModeSub" style="font-size:10.5px; color:#6ee7b7;">Msg-Send Car Drift (L/R/360°) · 15s Blink · NASA · Waterfalls</div>
                 </div>
                 <button type="button" onclick="closeWallpaperQuickPopover()" aria-label="Close Wallpaper Studio" style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12); color:#d4d4d8; border-radius:7px; padding:4px 9px; font-size:11px; cursor:pointer;">Done</button>
             </div>
             <div class="wp-quick-cats" id="quickWpCatBar" role="tablist" aria-label="Quick wallpaper categories">
-                <button type="button" class="wp-quick-cat-chip active" data-qcat="live" onclick="setQuickWallpaperCategory('live')">🎬 Live NASA &amp; 60fps</button>
-                <button type="button" class="wp-quick-cat-chip" data-qcat="cockpit" onclick="setQuickWallpaperCategory('cockpit')">🚘 Car Cockpit</button>
-                <button type="button" class="wp-quick-cat-chip" data-qcat="modcars" onclick="setQuickWallpaperCategory('modcars')">🏎️ Mod Cars</button>
-                <button type="button" class="wp-quick-cat-chip" data-qcat="hacker" onclick="setQuickWallpaperCategory('hacker')">💻 Hacker</button>
-                <button type="button" class="wp-quick-cat-chip" data-qcat="space" onclick="setQuickWallpaperCategory('space')">🌍 Space</button>
-                <button type="button" class="wp-quick-cat-chip" data-qcat="cyberpunk" onclick="setQuickWallpaperCategory('cyberpunk')">🌃 Cyberpunk</button>
-                <button type="button" class="wp-quick-cat-chip" data-qcat="environment" onclick="setQuickWallpaperCategory('environment')">⚡ Nature</button>
-                <button type="button" class="wp-quick-cat-chip" data-qcat="all" onclick="setQuickWallpaperCategory('all')">All 150+</button>
+                <button type="button" class="wp-quick-cat-chip active" data-qcat="cars" onclick="setQuickWallpaperCategory('cars')">🏎️ Drift Cars (20)</button>
+                <button type="button" class="wp-quick-cat-chip" data-qcat="space" onclick="setQuickWallpaperCategory('space')">🌌 Space &amp; Flames (20)</button>
+                <button type="button" class="wp-quick-cat-chip" data-qcat="interiors" onclick="setQuickWallpaperCategory('interiors')">🚘 Interiors (10)</button>
+                <button type="button" class="wp-quick-cat-chip" data-qcat="hacker" onclick="setQuickWallpaperCategory('hacker')">💻 Hacker (10)</button>
+                <button type="button" class="wp-quick-cat-chip" data-qcat="environment" onclick="setQuickWallpaperCategory('environment')">💧 Waterfalls (10)</button>
+                <button type="button" class="wp-quick-cat-chip" data-qcat="all" onclick="setQuickWallpaperCategory('all')">All 70</button>
             </div>
             <div style="display:flex; gap:6px; align-items:center;">
                 <button type="button" id="btnQuickWpLockToggle" onclick="toggleWallpaperPermanentLock()" style="flex:1; padding:6px 9px; border-radius:8px; border:1px solid rgba(52,211,153,0.4); background:rgba(16,185,129,0.12); color:#6ee7b7; font-size:11px; font-weight:700; cursor:pointer;">Auto 10m ON · Tap to Lock</button>
-                <button type="button" onclick="cycleNextWallpaper()" style="padding:6px 10px; border-radius:8px; border:1px solid rgba(255,255,255,0.14); background:rgba(255,255,255,0.06); color:#f4f5f7; font-size:11px; cursor:pointer;">Next Vibe →</button>
+                <button type="button" onclick="if(window.AuraWallpaperEngine) window.AuraWallpaperEngine.triggerCarDrift();" title="Test Right / Left / 360° Car Drift" style="padding:6px 9px; border-radius:8px; border:1px solid rgba(244,63,94,0.45); background:rgba(244,63,94,0.14); color:#fda4af; font-size:11px; font-weight:700; cursor:pointer;">🔥 Drift</button>
+                <button type="button" onclick="cycleNextWallpaper()" style="padding:6px 10px; border-radius:8px; border:1px solid rgba(255,255,255,0.14); background:rgba(255,255,255,0.06); color:#f4f5f7; font-size:11px; cursor:pointer;">Next →</button>
             </div>
             <div id="quickWallpaperGrid" class="wallpaper-gallery-grid"></div>
             <div id="quickCustomWallpapersWrap" style="display:none;">
@@ -7762,16 +7761,14 @@
                             </div>
                             <div class="wp-studio-toolbar">
                                 <div class="wp-cat-pills" role="tablist" aria-label="Wallpaper collection filter" style="flex-wrap:wrap;">
-                                    <button type="button" class="wp-cat-btn active" id="wpCatBtn_all" onclick="setWallpaperGalleryCategory('all')">All 150+</button>
-                                    <button type="button" class="wp-cat-btn" id="wpCatBtn_live" onclick="setWallpaperGalleryCategory('live')">🎬 Live NASA &amp; 60fps (12)</button>
-                                    <button type="button" class="wp-cat-btn" id="wpCatBtn_cockpit" onclick="setWallpaperGalleryCategory('cockpit')">🚘 Car Cockpit (18)</button>
-                                    <button type="button" class="wp-cat-btn" id="wpCatBtn_modcars" onclick="setWallpaperGalleryCategory('modcars')">🏎️ Mod Cars (28)</button>
-                                    <button type="button" class="wp-cat-btn" id="wpCatBtn_hacker" onclick="setWallpaperGalleryCategory('hacker')">💻 Hacker Ops (24)</button>
-                                    <button type="button" class="wp-cat-btn" id="wpCatBtn_space" onclick="setWallpaperGalleryCategory('space')">🌍 NASA Space (24)</button>
-                                    <button type="button" class="wp-cat-btn" id="wpCatBtn_cyberpunk" onclick="setWallpaperGalleryCategory('cyberpunk')">🌃 Cyberpunk (22)</button>
-                                    <button type="button" class="wp-cat-btn" id="wpCatBtn_environment" onclick="setWallpaperGalleryCategory('environment')">⚡ Dark Nature (23)</button>
+                                    <button type="button" class="wp-cat-btn active" id="wpCatBtn_all" onclick="setWallpaperGalleryCategory('all')">All 70 Worlds</button>
+                                    <button type="button" class="wp-cat-btn" id="wpCatBtn_cars" onclick="setWallpaperGalleryCategory('cars')">🏎️ Drift &amp; Blink Cars (20)</button>
+                                    <button type="button" class="wp-cat-btn" id="wpCatBtn_space" onclick="setWallpaperGalleryCategory('space')">🌌 Space, NASA &amp; Flames (20)</button>
+                                    <button type="button" class="wp-cat-btn" id="wpCatBtn_interiors" onclick="setWallpaperGalleryCategory('interiors')">🚘 Ambient Interiors (10)</button>
+                                    <button type="button" class="wp-cat-btn" id="wpCatBtn_hacker" onclick="setWallpaperGalleryCategory('hacker')">💻 Binary Hackers (10)</button>
+                                    <button type="button" class="wp-cat-btn" id="wpCatBtn_environment" onclick="setWallpaperGalleryCategory('environment')">💧 Falling Waterfalls (10)</button>
                                 </div>
-                                <input type="search" id="wallpaperSearchInput" class="wp-search-inp" placeholder="Search NASA Earth, Cockpit, GT-R, BMW, Hacker, Black Hole, Tokyo, Dubai..." oninput="setWallpaperSearchQuery(this.value)" autocomplete="off">
+                                <input type="search" id="wallpaperSearchInput" class="wp-search-inp" placeholder="Search BMW M4 Drift, Parked, NASA Flames, Hubble Twinkle, Hacker, Waterfall, Ambient Interior..." oninput="setWallpaperSearchQuery(this.value)" autocomplete="off">
                             </div>
                             <div id="settingsWallpaperGrid" class="wallpaper-gallery-grid"></div>
                             <div id="settingsCustomWallpapersWrap" style="display:none; margin-top:4px;">
@@ -9402,7 +9399,7 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
         </div>
     </div>
 
-    <script src="/aura_wallpapers.js"></script>
+    <script src="/aura_wallpapers.js?v=33"></script>
     <script src="/aura_offline_mobile.js"></script>
     <script src="/aura_work_ide.js"></script>
     <script src="/aura_cinematic_intro.js"></script>
@@ -12154,6 +12151,13 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
             const text = userPrompt.value.trim();
             const hasAttachments = currentAttachments.length > 0;
             if ((!text && !hasAttachments) || isSending) return;
+
+            // Live Car Drift Engine: Right Drift -> Left Drift -> Full 360° Donut Spin on every message sent!
+            try {
+                if (window.AuraWallpaperEngine && typeof window.AuraWallpaperEngine.triggerCarDrift === 'function') {
+                    window.AuraWallpaperEngine.triggerCarDrift();
+                }
+            } catch (_) {}
 
             hideSlashPalette();
 
@@ -15828,7 +15832,7 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
         }
 
         function setWallpaperGalleryCategory(cat) {
-            const allowed = ['all', 'modcars', 'environment', 'aesthetic', 'kids', 'hacker', 'developer', 'auto'];
+            const allowed = ['all', 'cars', 'space', 'interiors', 'hacker', 'environment'];
             _wpGalleryCategory = allowed.includes(cat) ? cat : 'all';
             allowed.forEach(c => {
                 const b = document.getElementById('wpCatBtn_' + c);
@@ -15837,7 +15841,7 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
             if (window.AuraWallpaperEngine && typeof window.AuraWallpaperEngine.setPreferredAudience === 'function') {
                 window.AuraWallpaperEngine.setPreferredAudience(_wpGalleryCategory);
             }
-            _wpSettingsPageLimit = 24;
+            _wpSettingsPageLimit = 72;
             renderWallpaperGalleries();
         }
 
@@ -16009,38 +16013,33 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
             }
         }
 
-        let _quickWpCategory = 'live';
+        let _quickWpCategory = 'cars';
         function setQuickWallpaperCategory(cat) {
-            _quickWpCategory = String(cat || 'live');
+            _quickWpCategory = String(cat || 'cars');
             document.querySelectorAll('#quickWpCatBar .wp-quick-cat-chip').forEach(btn => {
                 btn.classList.toggle('active', btn.getAttribute('data-qcat') === _quickWpCategory);
             });
             renderWallpaperGalleries();
         }
 
-        let _wpSettingsPageLimit = 36;
+        let _wpSettingsPageLimit = 72;
         function loadMoreSettingsWallpapers() {
             _wpSettingsPageLimit += 60;
             renderWallpaperGalleries();
         }
 
         function _wpBadgeMeta(w) {
-            if (w.category === 'live') {
-                return ['live', w.video ? 'LIVE NASA' : '60FPS LIVE'];
-            }
-            const badgeMap = {
-                cockpit: ['cockpit', 'COCKPIT'],
-                modcars: ['modcars', 'MOD CAR'],
-                hacker: ['hacker', 'HACKER'],
-                space: ['space', 'NASA SPACE'],
-                cyberpunk: ['cyberpunk', 'CYBERPUNK'],
-                environment: ['environment', 'NATURE'],
-                aesthetic: ['environment', 'AESTHETIC'],
-                kids: ['space', 'SPACE'],
-                developer: ['auto', 'DEV'],
-                auto: ['auto', 'AUTO'],
-            };
-            return badgeMap[w.category] || ['', 'MATTE'];
+            if (w.fx === 'car_road_drift') return ['live', 'DRIFT · 15S BLINK'];
+            if (w.fx === 'car_parked_blink') return ['modcars', 'PARKED · 15S'];
+            if (w.fx === 'rotate_flames') return ['live', 'ROTATE + FLAMES'];
+            if (w.fx === 'twinkle_stars') return ['space', 'TWINKLE HUBBLE'];
+            if (w.fx === 'rotate_video' || w.fx === 'earth_3d_rotate' || w.fx === 'rotate_photo') return ['live', 'ROTATE SPACE'];
+            if (w.fx === 'ambient_interior') return ['cockpit', 'AMBIENT LED'];
+            if (w.fx === 'hacker_binary') return ['hacker', '0101 HACKER'];
+            if (w.fx === 'waterfall_live') return ['live', 'FALLING WATER'];
+            if (w.fx === 'rain_nature') return ['environment', 'LIVE RAIN'];
+            if (w.fx === 'aurora_live') return ['environment', 'AURORA'];
+            return ['', 'MATTE'];
         }
 
         function renderWallpaperGalleries() {

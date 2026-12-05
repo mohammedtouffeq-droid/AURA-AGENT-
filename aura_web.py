@@ -631,6 +631,8 @@ class AuraWebHandler(BaseHTTPRequestHandler):
             "/aura_work_ide.js",
             "/aura_cinematic_intro.js",
             "/aura_ultra_100.js",
+            "/wp_hacker_blue.jpg",
+            "/wp_hacker_green.jpg",
             "/api/pwa/icon.svg",
         ):
             if path == "/api/pwa/icon.svg":
@@ -655,9 +657,14 @@ class AuraWebHandler(BaseHTTPRequestHandler):
             asset_file = ROOT / path.lstrip("/")
             if asset_file.exists() and asset_file.is_file():
                 data = asset_file.read_bytes()
-                ctype = "application/manifest+json" if path.endswith(".json") else "application/javascript"
+                if path.endswith(".jpg") or path.endswith(".jpeg"):
+                    ctype_hdr = "image/jpeg"
+                elif path.endswith(".json"):
+                    ctype_hdr = "application/manifest+json; charset=utf-8"
+                else:
+                    ctype_hdr = "application/javascript; charset=utf-8"
                 self.send_response(200)
-                self.send_header("Content-Type", f"{ctype}; charset=utf-8")
+                self.send_header("Content-Type", ctype_hdr)
                 self.send_header("Content-Length", str(len(data)))
                 self.send_header("Cache-Control", "no-cache, must-revalidate")
                 self.send_header("Connection", "close")

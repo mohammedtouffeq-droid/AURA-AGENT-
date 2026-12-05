@@ -1,13 +1,15 @@
-const AURA_CACHE_NAME = 'aura-core-shell-v32';
-const AURA_PHOTO_CACHE = 'aura-wallpaper-photos-v1';
+const AURA_CACHE_NAME = 'aura-core-shell-v33';
+const AURA_PHOTO_CACHE = 'aura-wallpaper-photos-v2';
 const AURA_PRECACHE_URLS = [
   '/',
   '/index.html',
-  '/aura_wallpapers.js',
+  '/aura_wallpapers.js?v=33',
   '/aura_offline_mobile.js',
   '/aura_work_ide.js',
   '/aura_cinematic_intro.js',
   '/aura_ultra_100.js',
+  '/wp_hacker_blue.jpg',
+  '/wp_hacker_green.jpg',
   '/manifest.json',
   '/api/pwa/icon.svg',
 ];
