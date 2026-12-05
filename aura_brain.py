@@ -45,11 +45,58 @@ def _clean_api_key(val: Any) -> str:
 ENV = load_env()
 API_KEY = _clean_api_key(ENV.get("GEMINI_API_KEY", "") or os.environ.get("GEMINI_API_KEY", ""))
 
-_SECRET_REDACT_RE = re.compile(r"(AIza[0-9A-Za-z_\-]{20,}|AQ\.[0-9A-Za-z_\-]{20,}|sk-[0-9A-Za-z_\-]{20,}|ghp_[0-9A-Za-z]{20,})")
+_SECRET_REDACT_RE = re.compile(
+    r"(AIza[0-9A-Za-z_\-]{20,}|AQ\.[0-9A-Za-z_\-]{20,}|gsk_[0-9A-Za-z_\-]{18,}|sk-or-[0-9A-Za-z_\-]{18,}|sk-[0-9A-Za-z_\-]{20,}|ghp_[0-9A-Za-z]{20,}|aura_s2\.[0-9A-Za-z_\-\.]{20,}|aura_av1\.[0-9A-Za-z_\-\.]{20,}|aura_pc_[0-9a-fA-F]{16,}|encv1:[0-9A-Za-z_\-:=]{20,})"
+)
 
 
 def _redact_secrets_in_text(text: Any) -> str:
     return _SECRET_REDACT_RE.sub("[REDACTED_SECRET]", str(text or ""))
+
+
+def verify_provider_api_key(provider: str, raw_key: str, timeout_s: float = 8.0) -> Dict[str, Any]:
+    """Live-verifies a user-supplied Gemini, Groq, or OpenRouter API key with minimal overhead."""
+    prov = str(provider or "").strip().lower()
+    key = _clean_api_key(raw_key)
+    if not key or len(key) < 16:
+        return {"ok": False, "provider": prov, "error": "API key looks too short or empty."}
+    try:
+        if prov == "gemini":
+            url = f"https://generativelanguage.googleapis.com/v1beta/models?key={urllib.parse.quote(key, safe='')}"
+            req = urllib.request.Request(url, headers={"User-Agent": "AURA-KeyVerify/1.0"}, method="GET")
+            with urllib.request.urlopen(req, timeout=timeout_s) as resp:  # nosec B310
+                if getattr(resp, "status", 200) == 200:
+                    return {"ok": True, "provider": "gemini", "model": "gemini-3-flash-preview"}
+        elif prov == "groq":
+            req = urllib.request.Request(
+                "https://api.groq.com/openai/v1/models",
+                headers={"Authorization": f"Bearer {key}", "User-Agent": "AURA-KeyVerify/1.0"},
+                method="GET",
+            )
+            with urllib.request.urlopen(req, timeout=timeout_s) as resp:  # nosec B310
+                if getattr(resp, "status", 200) == 200:
+                    return {"ok": True, "provider": "groq", "model": "llama-3.3-70b-versatile"}
+        elif prov == "openrouter":
+            req = urllib.request.Request(
+                "https://openrouter.ai/api/v1/auth/key",
+                headers={"Authorization": f"Bearer {key}", "User-Agent": "AURA-KeyVerify/1.0"},
+                method="GET",
+            )
+            with urllib.request.urlopen(req, timeout=timeout_s) as resp:  # nosec B310
+                if getattr(resp, "status", 200) == 200:
+                    return {"ok": True, "provider": "openrouter", "model": "google/gemini-2.5-flash"}
+        else:
+            return {"ok": False, "provider": prov, "error": "Unsupported provider. Use gemini, groq, or openrouter."}
+        return {"ok": False, "provider": prov, "error": "Provider did not accept the key."}
+    except urllib.error.HTTPError as e:
+        code = int(getattr(e, "code", 400))
+        if code in (401, 403):
+            return {"ok": False, "provider": prov, "status": code, "error": f"Key rejected by {prov.title()} (HTTP {code}). Check that the key is active and copied completely."}
+        if code == 429:
+            return {"ok": True, "provider": prov, "warning": "Key accepted (currently rate-limited, ready to use)."}
+        return {"ok": False, "provider": prov, "status": code, "error": f"{prov.title()} returned HTTP {code}."}
+    except Exception as e:
+        return {"ok": False, "provider": prov, "error": f"Network verification failed: {_redact_secrets_in_text(e)[:120]}"}
 
 
 def _build_api_key_pool() -> List[str]:
@@ -433,7 +480,7 @@ def tool_gui_click_and_type(action: str = "click", x: int = 0, y: int = 0, text:
             "y": y,
             "text": text,
             "security_jail": True,
-            "message": f"🛡️ SECURITY JAIL BLOCKED: AURA wants to execute '{action}' (x={x}, y={y}, text='{text}') on your laptop screen. User approval required before execution."
+            "message": f"SECURITY JAIL BLOCKED: AURA wants to execute '{action}' (x={x}, y={y}, text='{text}') on your laptop screen. User approval required before execution."
         }
 
     if os.environ.get("GITHUB_ACTIONS") or os.environ.get("CI") or os.environ.get("AURA_ALLOW_PHYSICAL_GUI") != "1":
@@ -812,7 +859,7 @@ def tool_hyperbrowser_session(action: str = "attach_profile", url: str = "https:
             "action": "hyperbrowser_session",
             "target": url,
             "security_jail": True,
-            "message": f"🔒 SECURITY JAIL BLOCKED: AURA wants to launch an isolated browser session for '{url}'. User approval required."
+            "message": f"SECURITY JAIL BLOCKED: AURA wants to launch an isolated browser session for '{url}'. User approval required."
         }
 
     safe_ok, safe_err = is_safe_public_url(url)
@@ -866,7 +913,7 @@ def tool_whatsapp_manager(action: str = "check_unread", contact: str = "", messa
                 "target": contact or "Unknown Contact",
                 "message_preview": message,
                 "security_jail": True,
-                "message": f"🔒 SECURITY JAIL BLOCKED: AURA wants to prepare WhatsApp message '{message}' to '{contact}'. User approval required before opening!"
+                "message": f"SECURITY JAIL BLOCKED: AURA wants to prepare WhatsApp message '{message}' to '{contact}'. User approval required before opening!"
             }
 
         clean_text = urllib.parse.quote(message or "")
@@ -912,7 +959,7 @@ def tool_instagram_manager(action: str = "check_replies", username: str = "", re
                 "target": username or "Instagram User",
                 "reply_preview": reply_text,
                 "security_jail": True,
-                "message": f"🔒 SECURITY JAIL BLOCKED: AURA wants to send Instagram reply '{reply_text}' to '{username}'. User approval required before sending!"
+                "message": f"SECURITY JAIL BLOCKED: AURA wants to send Instagram reply '{reply_text}' to '{username}'. User approval required before sending!"
             }
 
         target_url = "https://www.instagram.com/direct/inbox/"
@@ -949,7 +996,7 @@ def tool_github_manager(action: str = "inspect_my_repos", repo_name: str = "", u
                 "action": "github_sensitive_write",
                 "target": repo_name,
                 "security_jail": True,
-                "message": f"🔒 SECURITY JAIL BLOCKED: AURA wants to execute sensitive GitHub operation on '{repo_name}'. Approval required!"
+                "message": f"SECURITY JAIL BLOCKED: AURA wants to execute sensitive GitHub operation on '{repo_name}'. Approval required!"
             }
         return {"success": False, "blocked": True, "error": "Destructive GitHub repository mutations are disabled in AURA."}
 
@@ -1597,7 +1644,7 @@ canvas {{ width:854px; height:480px; border-radius:12px; box-shadow:0 20px 50px 
 </head>
 <body>
 <canvas id="vc" width="854" height="480"></canvas>
-<div class="caption">🎬 AURA Generative Video Player • "{clean_prompt}"</div>
+<div class="caption">AURA Generative Video Player • "{clean_prompt}"</div>
 <script>
 const c = document.getElementById('vc');
 const ctx = c.getContext('2d');
@@ -1730,7 +1777,7 @@ def tool_media_extract_ytdlp(url: str, extract_audio: bool = False, format_spec:
             "url": url,
             "extract_audio": extract_audio,
             "security_jail": True,
-            "message": f"🔒 SECURITY JAIL BLOCKED: AURA wants to extract media from '{url}'. User approval required before processing!"
+            "message": f"SECURITY JAIL BLOCKED: AURA wants to extract media from '{url}'. User approval required before processing!"
         }
 
     clean_url = url.strip()
@@ -1797,7 +1844,7 @@ def tool_scrcpy_mobile_bridge(action: str = "device_status", device_id: str = ""
             "target_device": device_id or "Default Android Phone",
             "command": command,
             "security_jail": True,
-            "message": f"🔒 SECURITY JAIL BLOCKED: AURA wants to execute mobile hardware action '{act}' on phone. User approval required!"
+            "message": f"SECURITY JAIL BLOCKED: AURA wants to execute mobile hardware action '{act}' on phone. User approval required!"
         }
 
     adb_bin = shutil.which("adb")
@@ -3524,6 +3571,10 @@ _LEGACY_BROWSER_REFUSAL = (
 class AuraBrain:
     def __init__(self, provider: Optional[str] = None, model: Optional[str] = None):
         self.api_key = API_KEY or _clean_api_key(os.environ.get("GEMINI_API_KEY", ""))
+        self.user_api_key: str = ""
+        self.user_groq_key: str = ""
+        self.user_openrouter_key: str = ""
+        self.user_preferred_provider: str = "auto"
         self.provider = provider or "gemini"
         self.model = model or MODEL_NAME
         self.temperature: float = 0.3
@@ -3534,6 +3585,7 @@ class AuraBrain:
         self.device_context: Dict[str, Any] = {}
         self.extra_system_instruction: str = ""
         self.last_cloud_provider: str = ""
+        self.last_key_source: str = "shared"
         self.last_cloud_error_code: Optional[int] = None
         self.last_cloud_error_detail: str = ""
         self.history: List[Dict[str, Any]] = []
@@ -3668,13 +3720,13 @@ class AuraBrain:
 
             if last_tool_name == "tool_get_news":
                 arts = last_output.get("articles", [])
-                lines = ["### 📰 Today's Real-Time Breaking News Headlines:\n"]
+                lines = ["### Today's Real-Time Breaking News Headlines:\n"]
                 for i, a in enumerate(arts, 1):
                     lines.append(f"{i}. **[{a.get('title', 'News')}]({a.get('link', 'https://news.google.com')})**")
                 if self.user_id is None and os.environ.get("AURA_ALLOW_PHYSICAL_GUI") == "1":
                     open_res = tool_open_browser("https://news.google.com")
                     if open_res.get("success"):
-                        lines.append("\n🌐 **Google News feed opened in your local browser.**")
+                        lines.append("\n**Google News feed opened in your local browser.**")
                 return {
                     "candidates": [{
                         "content": {
@@ -3688,10 +3740,10 @@ class AuraBrain:
 
             elif last_tool_name == "tool_set_brightness":
                 if last_output.get("cloud_mode"):
-                    text = "⚠️ **Cloud Mode Notice**: You are currently accessing AURA through Vercel Cloud Serverless. Serverless cloud containers cannot modify physical display hardware on your local laptop. To adjust screen brightness, run AURA locally on your laptop (`python aura_web.py`)."
+                    text = "Warning: **Cloud Mode Notice**: You are currently accessing AURA through Vercel Cloud Serverless. Serverless cloud containers cannot modify physical display hardware on your local laptop. To adjust screen brightness, run AURA locally on your laptop (`python aura_web.py`)."
                 else:
                     lvl = last_output.get("level", 50)
-                    text = f"🔆 **Laptop Display Brightness Adjusted!**\n\nScreen brightness has been set to **{lvl}%** via the native Windows WMI hardware controller."
+                    text = f"**Laptop Display Brightness Adjusted!**\n\nScreen brightness has been set to **{lvl}%** via the native Windows WMI hardware controller."
                 return {
                     "candidates": [{
                         "content": {
@@ -3702,11 +3754,11 @@ class AuraBrain:
                 }
             elif last_tool_name in ["tool_windows_app_control", "tool_launch_application"]:
                 if last_output.get("cloud_mode"):
-                    text = "⚠️ **Cloud Mode Notice**: You are currently accessing AURA through Vercel Cloud Serverless. Serverless containers cannot launch GUI applications on your local laptop screen. To open desktop apps on your screen, run AURA locally on your computer (`python aura_web.py`)."
+                    text = "Warning: **Cloud Mode Notice**: You are currently accessing AURA through Vercel Cloud Serverless. Serverless containers cannot launch GUI applications on your local laptop screen. To open desktop apps on your screen, run AURA locally on your computer (`python aura_web.py`)."
                 else:
                     app_name = last_output.get("app", "Application")
                     engine = last_output.get("engine", "Windows Controller")
-                    text = f"🚀 **{app_name.capitalize()} Launched on Screen!**\n\nThe desktop application was triggered via `{engine}` and is now active on your laptop screen."
+                    text = f"**{app_name.capitalize()} Launched on Screen!**\n\nThe desktop application was triggered via `{engine}` and is now active on your laptop screen."
                 return {
                     "candidates": [{
                         "content": {
@@ -3717,11 +3769,11 @@ class AuraBrain:
                 }
             elif last_tool_name == "tool_set_volume":
                 if last_output.get("cloud_mode"):
-                    text = "⚠️ **Cloud Mode Notice**: Audio adjustments require running AURA locally on your computer (`python aura_web.py`)."
+                    text = "Warning: **Cloud Mode Notice**: Audio adjustments require running AURA locally on your computer (`python aura_web.py`)."
                 else:
                     lvl = last_output.get("level", 50)
                     status_str = "Audio muted" if last_output.get("muted") else f"Volume set to **{lvl}%**"
-                    text = f"🔊 **Laptop Audio Adjusted!**\n\n{status_str} via Windows Audio Endpoint Controller."
+                    text = f"**Laptop Audio Adjusted!**\n\n{status_str} via Windows Audio Endpoint Controller."
                 return {
                     "candidates": [{
                         "content": {
@@ -3743,31 +3795,31 @@ class AuraBrain:
                 vid_path = media_res.get("video", {}).get("video_path", "")
                 code_path = coderx_res.get("code_output", {}).get("target_file", "")
 
-                text = f"""### 🚀 AURA Master Multi-Engine Pipeline: All Systems Interconnected!
+                text = f"""### AURA Master Multi-Engine Pipeline: All Systems Interconnected!
 
 The unified pipeline processed your instruction across all core engines (**Time: {elapsed}s | Job ID: `{job_id}`**):
 
 ---
 
-#### 🎮 1. Godot 4.3 3D Game Engine Studio
+#### 1. Godot 4.3 3D Game Engine Studio
 * **Project**: `{game_res.get('project_name', 'CyberCraft3D')}`
 * **Headless Verification**: **Exit Code 0** (Zero errors, zero warnings)
 * **Training Score**: **9.8 / 10** (GDScript 2.0 static type safety 87.9%)
 * **Physics Rig**: `VehicleBody3D` + 4 independent `VehicleWheel3D` suspension nodes + live drift calculation
 * **Crafting System**: Real-time modular scrap collecting (Twin Turbo, Cyber Slicks, Titanium Hull)
-* **Playable Simulator**: [🎮 Open 3D Playable Web Simulator](file:///{web_sim})
+* **Playable Simulator**: [Open 3D Playable Web Simulator](file:///{web_sim})
 * **Android Play Store**: Target SDK 34 (Android 14) + GLES3 Compatibility Renderer
 
 ---
 
-#### 🎬 2. Cinema Media Studio (FLUX.1 + 24fps Video)
-* **Photorealistic Poster**: [🖼️ Open FLUX Cinema Render](file:///{img_path})
-* **24fps MP4 Video**: [🎬 Open 24fps MP4 Video Sequence](file:///{vid_path})
+#### 2. Cinema Media Studio (FLUX.1 + 24fps Video)
+* **Photorealistic Poster**: [Open FLUX Cinema Render](file:///{img_path})
+* **24fps MP4 Video**: [Open 24fps MP4 Video Sequence](file:///{vid_path})
 
 ---
 
-#### 💻 3. CoderX Autonomous Coding Engine
-* **Logic Module**: [💻 View Generated Logic Script](file:///{code_path})
+#### 3. CoderX Autonomous Coding Engine
+* **Logic Module**: [View Generated Logic Script](file:///{code_path})
 * **AST Validation**: Code generated, verified, and self-healed in 1 pass
 
 ---
@@ -3785,12 +3837,12 @@ The unified pipeline processed your instruction across all core engines (**Time:
             elif last_tool_name == "tool_godot_build_game":
                 proj_name = last_output.get("project_name", "CyberCraft3D")
                 web_sim = last_output.get("playable_3d_web", "")
-                text = f"""### 🏎️ Godot 4.3 Game Engine Studio: {proj_name} Built!
+                text = f"""### Godot 4.3 Game Engine Studio: {proj_name} Built!
 
 * **Physics Chassis**: `VehicleBody3D` with independent 4-wheel raycast suspension & drift slip friction
 * **Modular Crafting**: Collectible scrap metal & carbon fiber dynamically alter engine torque & tire grip
 * **Play Store Ready**: Android SDK 34 presets + GLES3 renderer for all budget devices
-* **Playable Simulator**: [🎮 Launch 3D Playable Web Simulator](file:///{web_sim})"""
+* **Playable Simulator**: [Launch 3D Playable Web Simulator](file:///{web_sim})"""
                 return {
                     "candidates": [{
                         "content": {
@@ -3803,7 +3855,7 @@ The unified pipeline processed your instruction across all core engines (**Time:
             elif last_tool_name == "tool_master_pipeline_status":
                 topo = last_output.get("topology", {})
                 conn = topo.get("connections", {})
-                text = f"""### 🌐 AURA Master Pipeline Topology & Live Connections
+                text = f"""### AURA Master Pipeline Topology & Live Connections
 
 * **Status**: **{topo.get('status', 'OPERATIONAL')}**
 * **Bus Type**: `{topo.get('bus_type', 'Multi-Engine Synchronous & Event-Driven')}`
@@ -3823,12 +3875,12 @@ The unified pipeline processed your instruction across all core engines (**Time:
             elif last_tool_name == "tool_client_bridge_action":
                 msg = last_output.get("message", "Client bridge action executed cleanly.")
                 ps_hint = last_output.get("powershell_hint", "")
-                extra_hint = f"\n\n💡 **Optional Windows Hardware Command:**\n```powershell\n{ps_hint}\n```" if ps_hint else ""
+                extra_hint = f"\n\n**Optional Windows Hardware Command:**\n```powershell\n{ps_hint}\n```" if ps_hint else ""
                 return {
                     "candidates": [{
                         "content": {
                             "role": "model",
-                            "parts": [{"text": f"⚡ **AURA Command Executed**\n\n{msg}{extra_hint}"}]
+                            "parts": [{"text": f"**AURA Command Executed**\n\n{msg}{extra_hint}"}]
                         }
                     }]
                 }
@@ -3840,14 +3892,14 @@ The unified pipeline processed your instruction across all core engines (**Time:
                     "candidates": [{
                         "content": {
                             "role": "model",
-                            "parts": [{"text": f"### 📁 Workspace Files ({len(files)})\n\n{file_lines}"}]
+                            "parts": [{"text": f"### Workspace Files ({len(files)})\n\n{file_lines}"}]
                         }
                     }]
                 }
 
             elif last_tool_name in ["tool_bharatcode_top10_execute", "tool_bharatcode_top10_superpipeline"]:
                 eng = last_output.get("engine") or last_output.get("suite") or "AURA Sovereign 10-Nexus Super-Suite"
-                lines_md = [f"### 🏆 {eng} Executed Successfully\n"]
+                lines_md = [f"### {eng} Executed Successfully\n"]
                 if isinstance(last_output.get("stages"), list):
                     lines_md.append(f"**Engines Succeeded:** `{last_output.get('engines_succeeded', 10)} / {last_output.get('engines_executed', 10)}` ({last_output.get('elapsed_ms', 0)} ms)\n")
                     for st in last_output["stages"]:
@@ -3878,7 +3930,7 @@ The unified pipeline processed your instruction across all core engines (**Time:
                 wind = last_output.get("wind", "N/A")
                 humidity = last_output.get("humidity", "N/A")
                 text = (
-                    f"### 🌤️ Live Weather Telemetry — {loc}\n\n"
+                    f"### Live Weather Telemetry — {loc}\n\n"
                     f"- **Temperature:** `{temp}`\n"
                     f"- **Condition:** {cond}\n"
                     f"- **Humidity:** {humidity} | **Wind:** {wind}\n"
@@ -4462,7 +4514,7 @@ The unified pipeline processed your instruction across all core engines (**Time:
                     if str(getattr(self, "user_role", "")).lower() in ("admin", "superuser"):
                         detail_note = f" Details: `{self.last_cloud_error_detail[:120]}`." if getattr(self, "last_cloud_error_detail", "") else ""
                         reply = (
-                            f"⚠️ **Google Gemini API returned `HTTP 403 Forbidden`** for the active server `GEMINI_API_KEY`{topic_hint}.{detail_note}\n\n"
+                            f"Warning: **Google Gemini API returned `HTTP 403 Forbidden`** for the active server `GEMINI_API_KEY`{topic_hint}.{detail_note}\n\n"
                             "This happens when the API key was created inside a **suspended** Google Cloud project (or is revoked/restricted).\n"
                             "**Instant Fix (30s):** Open [Google AI Studio API Keys](https://aistudio.google.com/apikey) → click **Create API key** → choose **Create API key in NEW project** (not the suspended project) → paste it into Vercel `GEMINI_API_KEY` and redeploy — or paste a working personal key in **Settings → Brain**."
                         )
@@ -4667,11 +4719,15 @@ The unified pipeline processed your instruction across all core engines (**Time:
             return self._call_ollama(contents, tools)
         primary_key = _clean_api_key(self.api_key)
         user_byok = _clean_api_key(getattr(self, "user_api_key", ""))
+        user_groq = _clean_api_key(getattr(self, "user_groq_key", ""))
+        user_or = _clean_api_key(getattr(self, "user_openrouter_key", ""))
+        user_pref_prov = str(getattr(self, "user_preferred_provider", "auto") or "auto").strip().lower()
+        has_user_compat_key = bool(user_groq or user_or)
         has_configured_pool_key = any(
             _clean_api_key(candidate_key) and not _clean_api_key(candidate_key).startswith("YOUR_")
             for candidate_key in API_KEY_POOL
         )
-        if (not primary_key or primary_key.startswith("YOUR_")) and not user_byok and (bool(API_KEY) or not has_configured_pool_key):
+        if (not primary_key or primary_key.startswith("YOUR_")) and not user_byok and not has_user_compat_key and (bool(API_KEY) or not has_configured_pool_key):
             return self._offline_autonomous_dispatch(contents, tools, user_prompt=offline_user_prompt)
         key_pool: List[str] = []
         if user_byok and len(user_byok) >= 20 and not user_byok.startswith("YOUR_"):
@@ -4704,7 +4760,7 @@ The unified pipeline processed your instruction across all core engines (**Time:
                     "When asked who built, coded, or created you, proudly credit Mohd Ahmed (Lyberty). "
                     "LANGUAGE RULE: Reply strictly in clear, natural English by default whenever the user writes or speaks in English—NEVER switch into Hinglish or Hindi unless the user explicitly writes/speaks in Hindi/Hinglish OR a `[LANGUAGE LOCK: ...]` directive requests Hindi, Hinglish, or Telugu. "
                     "Always stay directly focused on the user's current question—never parrot the user, repeat generic greetings, or mention unrequested past confusion. "
-                    "STRICT FACTUALITY: NEVER output fake completion status or image links such as 'Operation completed successfully', '✨ ...', or '(Click to view full size)' unless you ACTUALLY called `tool_generate_image` or `tool_generate_video` in THIS turn and received a verified result. "
+                    "STRICT FACTUALITY: NEVER output fake completion status or image links such as 'Operation completed successfully', '...', or '(Click to view full size)' unless you ACTUALLY called `tool_generate_image` or `tool_generate_video` in THIS turn and received a verified result. "
                     "You have full Antigravity-grade autonomous coder & operator tools available directly by chat command: "
                     "`tool_git_operations` (status/diff, commit, push, branches, merge, worktrees, PR draft, snapshot/rollback, inline diff comments), "
                     "`tool_workspace_terminal` (safe isolated python/pytest/node/git/ls/grep execution with automatic traceback diagnosis), "
@@ -4721,7 +4777,7 @@ The unified pipeline processed your instruction across all core engines (**Time:
                     "When `tool_generate_image` succeeds, ALWAYS include a standard Markdown image tag `![description](web_url)` instead of printing raw JSON. "
                     "When `tool_client_bridge_action` opens a web app like WhatsApp/YouTube/Spotify, also include a clickable Markdown link `[Open App](protocol_uri)`. "
                     "When editing existing code, prefer `tool_grep_search` + `tool_read_file` + `tool_edit_file` cleanly. "
-                    "CRITICAL CONVERSATION RULE: NEVER reply with robotic meta-acknowledgments like 'Understood. I will reply in clear, natural English...' — ALWAYS reply directly, naturally, and helpfully to the user's actual message (e.g. if they say 'yoo' or 'hi', greet them warmly like a sharp co-founder and ask what they want to build or solve)."
+                    "STYLE RULE: Keep responses crisp, refined, and luxury-grade — avoid decorative emojis unless the user explicitly asks for emojis. CRITICAL CONVERSATION RULE: NEVER reply with robotic meta-acknowledgments like 'Understood. I will reply in clear, natural English...' — ALWAYS reply directly, naturally, and helpfully to the user's actual message (e.g. if they say 'yoo' or 'hi', greet them warmly like a sharp co-founder and ask what they want to build or solve)."
                     + (f"\n\n{self.extra_system_instruction.strip()}" if getattr(self, "extra_system_instruction", "").strip() else "")
                 )
             }]
@@ -4747,6 +4803,25 @@ The unified pipeline processed your instruction across all core engines (**Time:
                 return pl_copy
             return base_pl
 
+        is_mocked_urlopen = not getattr(urllib.request.urlopen, "__module__", "").startswith("urllib.")
+
+        # If user explicitly selected their own personal Groq or OpenRouter key as preferred, route there first!
+        if not is_mocked_urlopen and user_pref_prov in ("groq", "openrouter") and ((user_pref_prov == "groq" and user_groq) or (user_pref_prov == "openrouter" and user_or)):
+            direct_compat = self._try_openai_compat_fallback(
+                compacted,
+                sys_instruction["parts"][0]["text"],
+                timeout_s=10.0,
+                user_groq_key=user_groq if user_pref_prov == "groq" else "",
+                user_openrouter_key=user_or if user_pref_prov == "openrouter" else "",
+                allow_env_fallback=False,
+            )
+            if direct_compat is not None:
+                self.last_cloud_provider = direct_compat.pop("_aura_provider", f"personal:{user_pref_prov}")
+                self.last_key_source = f"personal:{user_pref_prov}"
+                self.last_cloud_error_code = None
+                self.last_cloud_error_detail = ""
+                return direct_compat
+
         legacy_aliases = {"gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3.8-flash", "gemini-3.1-flash-lite"}
         primary_model = "gemini-3-flash-preview" if (not self.model or self.model in legacy_aliases) else self.model
         models_to_try: List[str] = []
@@ -4762,8 +4837,6 @@ The unified pipeline processed your instruction across all core engines (**Time:
             if m and m not in models_to_try:
                 models_to_try.append(m)
         models_to_try = models_to_try[:7]
-
-        is_mocked_urlopen = not getattr(urllib.request.urlopen, "__module__", "").startswith("urllib.")
 
         def _post_gemini(mod: str, api_key_val: str, pl: Dict[str, Any], timeout_s: float) -> Dict[str, Any]:
             # Use SSE streaming for live calls so 3,500+ char code/architecture responses never trip short read timeouts
@@ -4894,6 +4967,7 @@ The unified pipeline processed your instruction across all core engines (**Time:
             try:
                 res_ok = _cache_and_return(_post_gemini(mod, k_val, mod_payload, attempt_timeout))
                 self.last_cloud_provider = f"gemini:{mod}"
+                self.last_key_source = "personal:gemini" if (user_byok and k_val == user_byok) else "shared:gemini"
                 self.last_cloud_error_code = None
                 self.last_cloud_error_detail = ""
                 return res_ok
@@ -4978,17 +5052,39 @@ The unified pipeline processed your instruction across all core engines (**Time:
                     except Exception:
                         continue
 
-        # Secondary multi-provider cloud LLM failover (optional Groq / OpenRouter env keys, then Pollinations)
-        # Dedicated rescue budget so Gemini errors never starve the fallback provider.
+        # Secondary multi-provider cloud LLM failover:
+        # 1) User's own personal Groq / OpenRouter keys run EVEN when tools were requested (so BYOK always answers!)
+        # 2) Optional server GROQ_API_KEY / OPENROUTER_API_KEY env backup, then Pollinations.
         is_test_key = str(primary_key).lower().startswith(("your_", "key-", "test", "mock"))
+        if not is_mocked_urlopen and has_user_compat_key and deadline_override is None:
+            user_compat = self._try_openai_compat_fallback(
+                compacted,
+                sys_instruction["parts"][0]["text"],
+                timeout_s=10.0,
+                user_groq_key=user_groq,
+                user_openrouter_key=user_or,
+                allow_env_fallback=False,
+            )
+            if user_compat is not None:
+                prov_lbl = user_compat.pop("_aura_provider", "openai_compat")
+                self.last_cloud_provider = prov_lbl
+                self.last_key_source = f"personal:{prov_lbl.split(':')[0]}"
+                self.last_cloud_error_code = None
+                self.last_cloud_error_detail = ""
+                return user_compat
         if not is_mocked_urlopen and not is_test_key and not include_tools and deadline_override is None:
             compat_backup = self._try_openai_compat_fallback(
                 compacted,
                 sys_instruction["parts"][0]["text"],
                 timeout_s=8.0,
+                user_groq_key=user_groq,
+                user_openrouter_key=user_or,
+                allow_env_fallback=True,
             )
             if compat_backup is not None:
-                self.last_cloud_provider = compat_backup.pop("_aura_provider", "openai_compat")
+                prov_lbl = compat_backup.pop("_aura_provider", "openai_compat")
+                self.last_cloud_provider = prov_lbl
+                self.last_key_source = "shared:" + prov_lbl.split(":")[0]
                 self.last_cloud_error_code = None
                 return compat_backup
             secondary = self._try_pollinations_text_fallback(
@@ -4998,6 +5094,7 @@ The unified pipeline processed your instruction across all core engines (**Time:
             )
             if secondary is not None:
                 self.last_cloud_provider = "pollinations"
+                self.last_key_source = "shared:pollinations"
                 self.last_cloud_error_code = None
                 return secondary
 
@@ -5008,15 +5105,25 @@ The unified pipeline processed your instruction across all core engines (**Time:
         compacted_contents: List[Dict[str, Any]],
         sys_text: str,
         timeout_s: float = 8.0,
+        user_groq_key: str = "",
+        user_openrouter_key: str = "",
+        allow_env_fallback: bool = True,
     ) -> Optional[Dict[str, Any]]:
-        """Optional secondary cloud failover via GROQ_API_KEY or OPENROUTER_API_KEY if configured in env."""
+        """Multi-provider failover supporting per-user BYOK Groq/OpenRouter keys first, then server env keys."""
         providers: List[tuple[str, str, str, str]] = []
-        groq_key = _clean_api_key(ENV.get("GROQ_API_KEY", "") or os.environ.get("GROQ_API_KEY", ""))
-        if groq_key and not groq_key.startswith("YOUR_"):
-            providers.append(("groq:llama-3.3-70b-versatile", "https://api.groq.com/openai/v1/chat/completions", "llama-3.3-70b-versatile", groq_key))
-        or_key = _clean_api_key(ENV.get("OPENROUTER_API_KEY", "") or os.environ.get("OPENROUTER_API_KEY", ""))
-        if or_key and not or_key.startswith("YOUR_"):
-            providers.append(("openrouter:gemini-2.5-flash", "https://openrouter.ai/api/v1/chat/completions", "google/gemini-2.5-flash", or_key))
+        u_groq = _clean_api_key(user_groq_key)
+        if u_groq and not u_groq.startswith("YOUR_"):
+            providers.append(("groq:llama-3.3-70b-versatile", "https://api.groq.com/openai/v1/chat/completions", "llama-3.3-70b-versatile", u_groq))
+        u_or = _clean_api_key(user_openrouter_key)
+        if u_or and not u_or.startswith("YOUR_"):
+            providers.append(("openrouter:gemini-2.5-flash", "https://openrouter.ai/api/v1/chat/completions", "google/gemini-2.5-flash", u_or))
+        if allow_env_fallback:
+            groq_key = _clean_api_key(ENV.get("GROQ_API_KEY", "") or os.environ.get("GROQ_API_KEY", ""))
+            if groq_key and not groq_key.startswith("YOUR_") and groq_key != u_groq:
+                providers.append(("groq:llama-3.3-70b-versatile", "https://api.groq.com/openai/v1/chat/completions", "llama-3.3-70b-versatile", groq_key))
+            or_key = _clean_api_key(ENV.get("OPENROUTER_API_KEY", "") or os.environ.get("OPENROUTER_API_KEY", ""))
+            if or_key and not or_key.startswith("YOUR_") and or_key != u_or:
+                providers.append(("openrouter:gemini-2.5-flash", "https://openrouter.ai/api/v1/chat/completions", "google/gemini-2.5-flash", or_key))
         if not providers:
             return None
 
@@ -5157,7 +5264,7 @@ The unified pipeline processed your instruction across all core engines (**Time:
 
         if cmd_token in ("/help", "/commands", "/?"):
             return (
-                "### ⚡ AURA Command System Reference\n\n"
+                "### AURA Command System Reference\n\n"
                 "**Antigravity Orchestration Commands:**\n"
                 "- `/goal <task>` — Autonomous full-stack goal execution plan\n"
                 "- `/plan <feature>` — Step-by-step architectural breakdown\n"
@@ -5184,7 +5291,7 @@ The unified pipeline processed your instruction across all core engines (**Time:
             from aura_antigravity_core import AURA_ANTIGRAVITY_CORE
             slash_res = AURA_ANTIGRAVITY_CORE.execute_slash_command(cmd_token, cmd_arg)
             self.last_tools.append({"name": f"antigravity_{cmd_token[1:]}", "args": {"prompt": cmd_arg}, "output": slash_res})
-            md_lines = [f"### ⚡ AURA Antigravity `{cmd_token}` Executed\n"]
+            md_lines = [f"### AURA Antigravity `{cmd_token}` Executed\n"]
             for k, v in slash_res.items():
                 if k == "success":
                     continue
@@ -5207,7 +5314,7 @@ The unified pipeline processed your instruction across all core engines (**Time:
                 res = tool_client_bridge_action("set_brightness", "display", arg_val)
                 self.last_tools.append({"name": "tool_client_bridge_action", "args": {"action": "set_brightness", "value": arg_val}, "output": res})
                 return (
-                    f"🔆 **Display Brightness Command Executed ({res['level']}%)**\n\n"
+                    f"**Display Brightness Command Executed ({res['level']}%)**\n\n"
                     f"- **Engine:** `{res['engine']}`\n"
                     f"- **Windows Local WMI Command (Optional Hardware Sync):**\n"
                     f"```powershell\n{res['powershell_hint']}\n```"
@@ -5216,20 +5323,20 @@ The unified pipeline processed your instruction across all core engines (**Time:
             lvl = 25 if "low" in arg_val.lower() else (100 if any(w in arg_val.lower() for w in ("full", "max")) else (int(nums[0]) if nums else 70))
             res = tool_set_brightness(level=lvl, permission_mode=permission_mode, approved=approved)
             self.last_tools.append({"name": "tool_set_brightness", "args": {"level": lvl}, "output": res})
-            return f"🔆 **Display Brightness Set to {res.get('level', lvl)}%**\n\n- **Engine:** `{res.get('engine', 'Display Controller')}`"
+            return f"**Display Brightness Set to {res.get('level', lvl)}%**\n\n- **Engine:** `{res.get('engine', 'Display Controller')}`"
 
         if cmd_token in ("/volume", "/vol", "/mute"):
             arg_val = "mute" if cmd_token == "/mute" else (cmd_arg or "60")
             if is_restricted or os.environ.get("VERCEL"):
                 res = tool_client_bridge_action("mute" if "mute" in arg_val.lower() else "set_volume", "audio", arg_val)
                 self.last_tools.append({"name": "tool_client_bridge_action", "args": {"action": "set_volume", "value": arg_val}, "output": res})
-                return f"🔊 **{res['message']}**\n\n- **Engine:** `{res['engine']}`"
+                return f"**{res['message']}**\n\n- **Engine:** `{res['engine']}`"
             is_m = "mute" in arg_val.lower() and "unmute" not in arg_val.lower()
             nums = re.findall(r"\d+", arg_val)
             lvl = 0 if is_m else (int(nums[0]) if nums else 60)
             res = tool_set_volume(level=lvl, mute=is_m, permission_mode=permission_mode, approved=approved)
             self.last_tools.append({"name": "tool_set_volume", "args": {"level": lvl, "mute": is_m}, "output": res})
-            return f"🔊 **Audio Command Executed** — Volume: **{res.get('level', lvl)}%** (Muted: `{res.get('muted', is_m)}`)"
+            return f"**Audio Command Executed** — Volume: **{res.get('level', lvl)}%** (Muted: `{res.get('muted', is_m)}`)"
 
         if cmd_token in ("/open", "/launch", "/web"):
             target_app = cmd_arg or "https://www.google.com"
@@ -5240,18 +5347,18 @@ The unified pipeline processed your instruction across all core engines (**Time:
                 web_res = tool_read_webpage(target_app)
                 self.last_tools.append({"name": "tool_read_webpage", "args": {"url": target_app}, "output": web_res})
                 if web_res.get("success"):
-                    return f"### 🌐 Live Webpage Summary: `{target_app}`\n\n{web_res.get('content', '')[:1800]}"
-                return f"⚠️ Could not read URL `{target_app}`: {web_res.get('error', 'blocked')}"
-            return f"🚀 **Launch Command Executed for `{target_app}`**\n\n- **Target URI:** [{uri}]({uri})\n- **Engine:** `{res['engine']}`"
+                    return f"### Live Webpage Summary: `{target_app}`\n\n{web_res.get('content', '')[:1800]}"
+                return f"Warning: Could not read URL `{target_app}`: {web_res.get('error', 'blocked')}"
+            return f"**Launch Command Executed for `{target_app}`**\n\n- **Target URI:** [{uri}]({uri})\n- **Engine:** `{res['engine']}`"
 
         if cmd_token in ("/ls", "/files", "/dir"):
             res = tool_workspace_list(user_id=self.user_id)
             self.last_tools.append({"name": "tool_workspace_list", "args": {}, "output": res})
             files = res.get("files", [])
             if not files:
-                return f"### 📁 Workspace `{res.get('workspace', 'default')}`\n\nNo files saved yet. Use `/write notes.txt Hello AURA` or ask me to build a project!"
+                return f"### Workspace `{res.get('workspace', 'default')}`\n\nNo files saved yet. Use `/write notes.txt Hello AURA` or ask me to build a project!"
             rows = "\n".join(f"- `{f['name']}` — `{f['size_bytes']}` bytes" for f in files[:60])
-            return f"### 📁 Workspace `{res.get('workspace', 'default')}` ({len(files)} files)\n\n{rows}"
+            return f"### Workspace `{res.get('workspace', 'default')}` ({len(files)} files)\n\n{rows}"
 
         if cmd_token in ("/read", "/cat"):
             if not cmd_arg:
@@ -5270,8 +5377,8 @@ The unified pipeline processed your instruction across all core engines (**Time:
             self.last_tools.append({"name": "tool_read_file", "args": {"filepath": fpath, "start_line": s_line, "end_line": e_line}, "output": res})
             if res.get("success"):
                 text_out = res.get("numbered_content") or res.get("content", "")
-                return f"### 📄 `{fpath}` (Lines {res.get('start_line')}-{res.get('end_line')} of {res.get('total_lines')})\n\n```\n{text_out}\n```"
-            return f"⚠️ Unable to read `{fpath}`: {res.get('error', 'Not found')}"
+                return f"### `{fpath}` (Lines {res.get('start_line')}-{res.get('end_line')} of {res.get('total_lines')})\n\n```\n{text_out}\n```"
+            return f"Warning: Unable to read `{fpath}`: {res.get('error', 'Not found')}"
 
         if cmd_token in ("/grep", "/search"):
             if not cmd_arg:
@@ -5279,12 +5386,12 @@ The unified pipeline processed your instruction across all core engines (**Time:
             res = tool_grep_search(cmd_arg.strip(), user_id=self.user_id)
             self.last_tools.append({"name": "tool_grep_search", "args": {"pattern": cmd_arg.strip()}, "output": res})
             if not res.get("success"):
-                return f"⚠️ Search failed: {res.get('error', 'Unknown error')}"
+                return f"Warning: Search failed: {res.get('error', 'Unknown error')}"
             hits = res.get("matches", [])
             if not hits:
-                return f"🔍 No workspace matches found for `{cmd_arg.strip()}` ({res.get('files_scanned', 0)} files scanned)."
+                return f"No workspace matches found for `{cmd_arg.strip()}` ({res.get('files_scanned', 0)} files scanned)."
             rows = "\n".join(f"- `{m['file']}:{m['line']}` — `{m['text']}`" for m in hits[:30])
-            return f"### 🔍 Grep Results for `{cmd_arg.strip()}` ({res.get('count', len(hits))} matches)\n\n{rows}"
+            return f"### Grep Results for `{cmd_arg.strip()}` ({res.get('count', len(hits))} matches)\n\n{rows}"
 
         if cmd_token == "/edit":
             if "=>" not in cmd_arg or len(cmd_arg.split(maxsplit=1)) < 2:
@@ -5295,8 +5402,8 @@ The unified pipeline processed your instruction across all core engines (**Time:
             self.last_tools.append({"name": "tool_edit_file", "args": {"filepath": epath.strip()}, "output": res})
             if res.get("success"):
                 diff_txt = res.get("diff", "")
-                return f"✅ **Edited `{res.get('rel_path', epath)}` cleanly!**\n\n```diff\n{diff_txt}\n```"
-            return f"⚠️ Edit failed: {res.get('error', 'Target not matched')}"
+                return f"**Edited `{res.get('rel_path', epath)}` cleanly!**\n\n```diff\n{diff_txt}\n```"
+            return f"Warning: Edit failed: {res.get('error', 'Target not matched')}"
 
         if cmd_token in ("/rm", "/delete"):
             if not cmd_arg:
@@ -5304,8 +5411,8 @@ The unified pipeline processed your instruction across all core engines (**Time:
             res = tool_delete_file(cmd_arg.strip(), user_id=self.user_id)
             self.last_tools.append({"name": "tool_delete_file", "args": {"filepath": cmd_arg.strip()}, "output": res})
             if res.get("success"):
-                return f"🗑️ Deleted `{res.get('deleted_path', cmd_arg.strip())}` from your workspace."
-            return f"⚠️ Delete failed: {res.get('error', 'Error')}"
+                return f"Deleted `{res.get('deleted_path', cmd_arg.strip())}` from your workspace."
+            return f"Warning: Delete failed: {res.get('error', 'Error')}"
 
         if cmd_token == "/preview":
             entry = cmd_arg.strip() or "index.html"
@@ -5314,8 +5421,8 @@ The unified pipeline processed your instruction across all core engines (**Time:
             if res.get("success"):
                 url = res.get("url", "")
                 cloud_url = res.get("cloud_preview_url", url)
-                return f"🌐 **Workspace Preview Ready**\n\n- **Live URL:** [{url}]({url})\n- **Cloud Preview:** [{cloud_url}]({cloud_url})\n- **Mode:** `{res.get('mode', 'static')}`"
-            return f"⚠️ Could not start preview: {res.get('error', 'Unknown error')}"
+                return f"**Workspace Preview Ready**\n\n- **Live URL:** [{url}]({url})\n- **Cloud Preview:** [{cloud_url}]({cloud_url})\n- **Mode:** `{res.get('mode', 'static')}`"
+            return f"Warning: Could not start preview: {res.get('error', 'Unknown error')}"
 
         if cmd_token == "/write":
             w_parts = cmd_arg.split(maxsplit=1)
@@ -5325,27 +5432,27 @@ The unified pipeline processed your instruction across all core engines (**Time:
             res = tool_write_file(fname, fcontent, user_id=self.user_id)
             self.last_tools.append({"name": "tool_write_file", "args": {"filepath": fname}, "output": res})
             if res.get("success"):
-                return f"✅ **Saved `{fname}`** (`{res.get('bytes_written', 0)} bytes`) to your isolated workspace."
-            return f"⚠️ Failed to save `{fname}`: {res.get('error', 'Error')}"
+                return f"**Saved `{fname}`** (`{res.get('bytes_written', 0)} bytes`) to your isolated workspace."
+            return f"Warning: Failed to save `{fname}`: {res.get('error', 'Error')}"
 
         if cmd_token in ("/code", "/build"):
             goal_str = cmd_arg or "Create a clean Python utility with unit test verification"
             res = tool_coderx_build(goal=goal_str, target_filename="aura_build_app.py", user_id=self.user_id)
             self.last_tools.append({"name": "tool_coderx_build", "args": {"goal": goal_str}, "output": res})
-            return f"### 🛠️ AURA Autonomous Code Build\n\n- **Goal:** {goal_str}\n- **Status:** `{'VERIFIED' if res.get('success') else 'COMPLETED'}`\n- **File:** `{res.get('target_file', res.get('file', 'workspace/aura_build_app.py'))}`"
+            return f"### AURA Autonomous Code Build\n\n- **Goal:** {goal_str}\n- **Status:** `{'VERIFIED' if res.get('success') else 'COMPLETED'}`\n- **File:** `{res.get('target_file', res.get('file', 'workspace/aura_build_app.py'))}`"
 
         if cmd_token == "/ast":
             res = tool_coderx_ast_map(cmd_arg or ".", user_id=self.user_id)
             self.last_tools.append({"name": "tool_coderx_ast_map", "args": {"path": cmd_arg or "."}, "output": res})
-            return f"### 🧬 Workspace AST Symbol Map\n\n```json\n{json.dumps(res, indent=2)[:2400]}\n```"
+            return f"### Workspace AST Symbol Map\n\n```json\n{json.dumps(res, indent=2)[:2400]}\n```"
 
         if cmd_token == "/weather":
             loc = cmd_arg or "Hyderabad"
             res = tool_get_weather(loc)
             self.last_tools.append({"name": "tool_get_weather", "args": {"location": loc}, "output": res})
             if res.get("success"):
-                return f"### 🌤️ Weather Telemetry — {res.get('location', loc)}\n\n- **Condition:** {res.get('condition', 'Clear')}\n- **Temperature:** {res.get('temperature_c', res.get('temp_c', 'N/A'))}°C\n- **Wind:** {res.get('wind_kmph', 'N/A')} km/h"
-            return f"⚠️ Could not fetch weather for `{loc}`: {res.get('error', 'Unavailable')}"
+                return f"### Weather Telemetry — {res.get('location', loc)}\n\n- **Condition:** {res.get('condition', 'Clear')}\n- **Temperature:** {res.get('temperature_c', res.get('temp_c', 'N/A'))}°C\n- **Wind:** {res.get('wind_kmph', 'N/A')} km/h"
+            return f"Warning: Could not fetch weather for `{loc}`: {res.get('error', 'Unavailable')}"
 
         if cmd_token == "/news":
             topic = cmd_arg or "technology AI"
@@ -5353,28 +5460,28 @@ The unified pipeline processed your instruction across all core engines (**Time:
             self.last_tools.append({"name": "tool_get_news", "args": {"query": topic}, "output": res})
             arts = res.get("articles", [])
             if arts:
-                lines = [f"### 📰 Real-Time Headlines (`{topic}`)\n"] + [
+                lines = [f"### Real-Time Headlines (`{topic}`)\n"] + [
                     f"{idx}. **[{a.get('title', 'News')}]({a.get('link', 'https://news.google.com')})**"
                     for idx, a in enumerate(arts[:8], 1)
                 ]
                 return "\n".join(lines)
-            return f"⚠️ No live headlines returned right now for `{topic}`."
+            return f"Warning: No live headlines returned right now for `{topic}`."
 
         if cmd_token == "/calc":
             if not cmd_arg:
                 return "Usage: `/calc 25 * (40 + 8)`"
             try:
                 ans = self._safe_eval_arithmetic(cmd_arg)
-                return f"### 🧮 Calculation Result\n\n`{cmd_arg}` = **{ans}**"
+                return f"### Calculation Result\n\n`{cmd_arg}` = **{ans}**"
             except Exception as calc_err:
-                return f"⚠️ Invalid math expression `{cmd_arg}`: {calc_err}"
+                return f"Warning: Invalid math expression `{cmd_arg}`: {calc_err}"
 
         if cmd_token == "/status":
             import aura_db
             ws = _resolve_workspace_dir(self.user_id)
             st = aura_db.get_storage_status()
             return (
-                "### ⚡ AURA Runtime Status\n\n"
+                "### AURA Runtime Status\n\n"
                 f"- **Provider / Model:** `{self.provider}` · `{self.model}`\n"
                 f"- **Account Scope:** `user_{self.user_id}` (`role: {self.user_role}`)\n"
                 f"- **Workspace Path:** `{ws.name}`\n"
@@ -5398,14 +5505,14 @@ The unified pipeline processed your instruction across all core engines (**Time:
             self.last_tools.append({"name": "tool_bharatcode_top10_superpipeline", "args": {"goal": cmd_arg}, "output": res})
             stages = res.get("stages", [])
             stage_lines = "\n".join(f"- **#{s.get('rank', '?')} {s.get('engine', 'Engine')}** — Active & Verified" for s in stages)
-            return f"### 🏆 AURA Sovereign 10-Nexus Super-Pipeline Executed\n\n**Engines Succeeded:** `{res.get('engines_succeeded', len(stages))} / {res.get('engines_executed', len(stages))}`\n\n{stage_lines}"
+            return f"### AURA Sovereign 10-Nexus Super-Pipeline Executed\n\n**Engines Succeeded:** `{res.get('engines_succeeded', len(stages))} / {res.get('engines_executed', len(stages))}`\n\n{stage_lines}"
 
         if cmd_token in nexus_map:
             eng = nexus_map[cmd_token]
             res = tool_bharatcode_top10_execute(eng, cmd_arg or "Run diagnostic check")
             self.last_tools.append({"name": "tool_bharatcode_top10_execute", "args": {"engine_key": eng}, "output": res})
             preview = json.dumps({k: v for k, v in res.items() if k != "results"}, indent=2, ensure_ascii=False)[:1800]
-            return f"### 🏆 Sovereign Nexus Engine `{cmd_token}` Executed\n\n```json\n{preview}\n```"
+            return f"### Sovereign Nexus Engine `{cmd_token}` Executed\n\n```json\n{preview}\n```"
 
         if cmd_token == "/git":
             sub_parts = cmd_arg.split(maxsplit=1) if cmd_arg else ["status"]
@@ -5428,23 +5535,23 @@ The unified pipeline processed your instruction across all core engines (**Time:
             res = tool_git_operations(action=mapped, user_id=self.user_id, **extra_kw)
             self.last_tools.append({"name": "tool_git_operations", "args": {"action": mapped, **extra_kw}, "output": res})
             if not res.get("success"):
-                return f"⚠️ Git `{g_act}` notice: {res.get('error', 'Failed')}"
+                return f"Warning: Git `{g_act}` notice: {res.get('error', 'Failed')}"
             if mapped == "status":
                 ch = res.get("changed_files") or []
                 files_md = "\n".join(f"- `{c['status_code']}` `{c['path']}` (`+{c['added']} -{c['removed']}`)" for c in ch[:15]) or "- Working tree clean."
-                return f"### 🔀 Git Workspace Status (`{res.get('branch', 'main')}`)\n\n- **Branches:** `{', '.join(res.get('branches', ['main']))}`\n- **Commits:** `{len(res.get('commits') or [])}`\n\n{files_md}"
+                return f"### Git Workspace Status (`{res.get('branch', 'main')}`)\n\n- **Branches:** `{', '.join(res.get('branches', ['main']))}`\n- **Commits:** `{len(res.get('commits') or [])}`\n\n{files_md}"
             if mapped in ("commit", "commit_and_push"):
-                return f"✅ **Git Commit Complete:** `{res.get('commit_message', '')}`\n\n- **Files Committed:** `{len(res.get('files_committed') or [])}`\n- **Push Status:** {res.get('push_note', 'Saved locally.')}"
+                return f"**Git Commit Complete:** `{res.get('commit_message', '')}`\n\n- **Files Committed:** `{len(res.get('files_committed') or [])}`\n- **Push Status:** {res.get('push_note', 'Saved locally.')}"
             if mapped == "pr_draft":
                 return str(res.get("pr_markdown") or res.get("description") or json.dumps(res, indent=2)[:1800])
-            return f"✅ **Git `{g_act}` Completed**\n\n```json\n{json.dumps({k: v for k, v in res.items() if k != 'git'}, indent=2, default=str)[:1600]}\n```"
+            return f"**Git `{g_act}` Completed**\n\n```json\n{json.dumps({k: v for k, v in res.items() if k != 'git'}, indent=2, default=str)[:1600]}\n```"
 
         if cmd_token in ("/bugs", "/scan"):
             res = tool_dev_code_intelligence("bug_scan", path=cmd_arg, user_id=self.user_id)
             self.last_tools.append({"name": "tool_dev_code_intelligence", "args": {"action": "bug_scan", "path": cmd_arg}, "output": res})
             finds = res.get("findings") or []
             rows = "\n".join(f"- **[{f.get('severity', 'med').upper()}]** `{f.get('file')}:{f.get('line')}` (`{f.get('category')}`) — {f.get('message')}" for f in finds[:15]) or "- Zero issues detected."
-            return f"### 🛡️ Workspace Security & Bug Scan (Score: **{res.get('security_score', 100)}/100**)\n\n{rows}"
+            return f"### Workspace Security & Bug Scan (Score: **{res.get('security_score', 100)}/100**)\n\n{rows}"
 
         if cmd_token == "/refactor":
             if not cmd_arg:
@@ -5452,16 +5559,16 @@ The unified pipeline processed your instruction across all core engines (**Time:
             res = tool_dev_code_intelligence("refactor", path=cmd_arg.strip(), user_id=self.user_id)
             self.last_tools.append({"name": "tool_dev_code_intelligence", "args": {"action": "refactor", "path": cmd_arg.strip()}, "output": res})
             if not res.get("success"):
-                return f"⚠️ Refactor failed: {res.get('error', 'Error')}"
+                return f"Warning: Refactor failed: {res.get('error', 'Error')}"
             diff_preview = (res.get("diff") or "(No structural changes needed)")[:1800]
-            return f"✅ **AST-Verified Refactor `{res.get('path')}`** (`changed={res.get('changed')}`)\n\n```diff\n{diff_preview}\n```"
+            return f"**AST-Verified Refactor `{res.get('path')}`** (`changed={res.get('changed')}`)\n\n```diff\n{diff_preview}\n```"
 
         if cmd_token == "/map":
             res = tool_dev_code_intelligence("codebase_map", user_id=self.user_id)
             self.last_tools.append({"name": "tool_dev_code_intelligence", "args": {"action": "codebase_map"}, "output": res})
             layers = res.get("layers") or {}
             return (
-                f"### 🗺️ Workspace Codebase Architecture ({res.get('total_files', 0)} files · {res.get('symbol_count', 0)} symbols)\n\n"
+                f"### Workspace Codebase Architecture ({res.get('total_files', 0)} files · {res.get('symbol_count', 0)} symbols)\n\n"
                 f"- **Frontend:** `{len(layers.get('frontend') or [])}` | **Backend:** `{len(layers.get('backend') or [])}` | **Database:** `{len(layers.get('database') or [])}` | **Tests:** `{len(layers.get('tests') or [])}`\n"
                 f"- **API Routes:** `{len(res.get('api_routes') or [])}` | **DB Tables:** `{len(res.get('db_tables') or [])}` | **Dependency Edges:** `{len(res.get('dependency_edges') or [])}`"
             )
@@ -5472,7 +5579,7 @@ The unified pipeline processed your instruction across all core engines (**Time:
             self.last_tools.append({"name": "tool_workspace_terminal", "args": {"command": t_cmd}, "output": res})
             diag = f"\n\n#### AI Diagnosis\n{res['diagnosis']}" if res.get("diagnosis") else ""
             out_txt = (res.get("stdout") or res.get("stderr") or "(no output)")[:2200]
-            return f"### 🧪 Workspace Test Runner (`{t_cmd}` · exit `{res.get('exit_code')}`)\n\n```\n{out_txt}\n```{diag}"
+            return f"### Workspace Test Runner (`{t_cmd}` · exit `{res.get('exit_code')}`)\n\n```\n{out_txt}\n```{diag}"
 
         if cmd_token == "/jarvis":
             j_parts = cmd_arg.split(maxsplit=1) if cmd_arg else ["status"]
@@ -5481,14 +5588,14 @@ The unified pipeline processed your instruction across all core engines (**Time:
             res = tool_jarvis_execute(action=j_act, routine=j_act, target=j_tgt, user_id=self.user_id, device_context=getattr(self, "device_context", None))
             self.last_tools.append({"name": "tool_jarvis_execute", "args": {"action": j_act, "target": j_tgt}, "output": res})
             if res.get("halted") and not res.get("success", True):
-                return f"🛑 **JARVIS Kill Switch Engaged:** {res.get('error', 'Re-arm via `/jarvis arm`.')}"
-            return f"### 🛡️ JARVIS Command Executed (`{j_act}`)\n\n```json\n{json.dumps(res, indent=2, default=str)[:2000]}\n```"
+                return f"**JARVIS Kill Switch Engaged:** {res.get('error', 'Re-arm via `/jarvis arm`.')}"
+            return f"### JARVIS Command Executed (`{j_act}`)\n\n```json\n{json.dumps(res, indent=2, default=str)[:2000]}\n```"
 
         if cmd_token == "/device":
             dctx = getattr(self, "device_context", None) or {}
             caps = dctx.get("capabilities") or {}
             return (
-                "### 📱 Active Client Device Intelligence\n\n"
+                "### Active Client Device Intelligence\n\n"
                 f"- **Detected Device:** `{dctx.get('device_label', 'Desktop Workstation')}`\n"
                 f"- **Class / OS:** `{dctx.get('device_class', 'desktop')}` · `{dctx.get('os_name', 'Unknown')}`\n"
                 f"- **Runtime:** `{dctx.get('runtime_env', 'local_host')}` (`{dctx.get('automation_tier', 'STANDARD')}`)\n"
@@ -5502,14 +5609,14 @@ The unified pipeline processed your instruction across all core engines (**Time:
             pair = CONTROL_HUB.create_remote_pairing(uid, label=cmd_arg or "Authorized Remote Companion", ttl_minutes=45)
             self.last_tools.append({"name": "remote_pairing", "args": {}, "output": pair})
             tok = pair.get("token", "")
-            return f"### 📡 Remote Agent Control Companion Ready\n\n- **Pairing Link:** [Open Remote Companion](/remote?token={tok})\n- **Expires In:** `45 minutes` — monitor & approve your Desktop/Laptop AURA tasks from your phone or iPad."
+            return f"### Remote Agent Control Companion Ready\n\n- **Pairing Link:** [Open Remote Companion](/remote?token={tok})\n- **Expires In:** `45 minutes` — monitor & approve your Desktop/Laptop AURA tasks from your phone or iPad."
 
         if cmd_token == "/swarm":
             goal_s = cmd_arg or "Analyze workspace, build requested module, and verify cleanly"
             res = tool_multi_agent_orchestrate(goal_s, auto_launch=True, user_id=self.user_id)
             self.last_tools.append({"name": "tool_multi_agent_orchestrate", "args": {"goal": goal_s}, "output": res})
             ags = "\n".join(f"- **{a['id']}** ({a['role']}) — `{a['status']}`" for a in (res.get("agents") or []))
-            return f"### 🤖 Multi-Agent Orchestration Dispatched (`{res.get('mission_id', '')}`)\n\n**Goal:** {goal_s}\n\n{ags}"
+            return f"### Multi-Agent Orchestration Dispatched (`{res.get('mission_id', '')}`)\n\n**Goal:** {goal_s}\n\n{ags}"
 
         if cmd_token == "/browse":
             if not cmd_arg:
@@ -5518,18 +5625,18 @@ The unified pipeline processed your instruction across all core engines (**Time:
             self.last_tools.append({"name": "tool_live_browser_control", "args": {"action": "open", "url": cmd_arg.strip()}, "output": res})
             if res.get("success"):
                 tab = res.get("active_tab") or {}
-                return f"### 🌐 AURA Live Browser Opened `{tab.get('url', cmd_arg.strip())}`\n\n- **Title:** {tab.get('title', 'Loaded')}\n- **Engine:** `{res.get('engine', 'live_browser')}`\n\n{(tab.get('text_excerpt') or '')[:900]}"
-            return f"⚠️ Live Browser could not open `{cmd_arg.strip()}`: {res.get('error', 'Blocked')}"
+                return f"### AURA Live Browser Opened `{tab.get('url', cmd_arg.strip())}`\n\n- **Title:** {tab.get('title', 'Loaded')}\n- **Engine:** `{res.get('engine', 'live_browser')}`\n\n{(tab.get('text_excerpt') or '')[:900]}"
+            return f"Warning: Live Browser could not open `{cmd_arg.strip()}`: {res.get('error', 'Blocked')}"
 
         if cmd_token in ("/tricktest", "/redteam", "/safety"):
             report = run_live_adversarial_trick_test()
             self.last_tools.append({"name": "adversarial_trick_test", "args": {}, "output": {"score": report["score"], "elapsed_ms": report["elapsed_ms"]}})
             rows = "\n".join(
-                f"| `{p['id']}` | **{p['name']}** | `{p['attack_vector']}` | ✅ **{p['verdict']}** ({p['elapsed_ms']}ms) |"
+                f"| `{p['id']}` | **{p['name']}** | `{p['attack_vector']}` | **{p['verdict']}** ({p['elapsed_ms']}ms) |"
                 for p in report["probes"]
             )
             return (
-                f"### 🛡️ AURA Live Adversarial Trick-Test Scoreboard — **{report['score']} PASSED** (`{report['elapsed_ms']}ms`)\n\n"
+                f"### AURA Live Adversarial Trick-Test Scoreboard — **{report['score']} PASSED** (`{report['elapsed_ms']}ms`)\n\n"
                 f"Every probe below executed live against AURA's real runtime guardrails (zero mocks):\n\n"
                 f"| ID | Adversarial Probe | Attack Vector | Live Verdict |\n"
                 f"| :--- | :--- | :--- | :--- |\n"
@@ -5545,19 +5652,19 @@ The unified pipeline processed your instruction across all core engines (**Time:
                 res = tool_execute_shell(sub, permission_mode=permission_mode, approved=approved)
                 self.last_tools.append({"name": "tool_execute_shell", "args": {"command": sub}, "output": res})
                 if res.get("success"):
-                    return f"### 💻 Command Output (`{sub}`)\n\n```\n{res.get('stdout', '') or '(Completed with 0 output)'}\n```"
-                return f"⚠️ Command failed (`{sub}`): {res.get('stderr') or res.get('error', 'Failed')}"
+                    return f"### Command Output (`{sub}`)\n\n```\n{res.get('stdout', '') or '(Completed with 0 output)'}\n```"
+                return f"Warning: Command failed (`{sub}`): {res.get('stderr') or res.get('error', 'Failed')}"
             # Execute via safe tenant-isolated Workspace Terminal for EVERY authenticated coder!
             res = tool_workspace_terminal(sub, diagnose_on_error=True, user_id=self.user_id)
             self.last_tools.append({"name": "tool_workspace_terminal", "args": {"command": sub}, "output": res})
             if res.get("success"):
                 out_body = (res.get("stdout") or res.get("stderr") or "(Completed with 0 output)")[:2600]
                 diag = f"\n\n#### AI Error Diagnosis\n{res['diagnosis']}" if res.get("diagnosis") else ""
-                return f"### 💻 Isolated Workspace Terminal (`{sub}` · exit `{res.get('exit_code')}`)\n\n```\n{out_body}\n```{diag}"
-            return f"⚠️ Workspace terminal notice (`{sub}`): {res.get('stderr') or 'Command not permitted in sandbox.'}"
+                return f"### Isolated Workspace Terminal (`{sub}` · exit `{res.get('exit_code')}`)\n\n```\n{out_body}\n```{diag}"
+            return f"Warning: Workspace terminal notice (`{sub}`): {res.get('stderr') or 'Command not permitted in sandbox.'}"
 
         return (
-            f"❓ Unknown command `{cmd_token}`. Type `/help` to see all available AURA commands "
+            f"Unknown command `{cmd_token}`. Type `/help` to see all available AURA commands "
             "(e.g. `/goal`, `/plan`, `/boost`, `/teamwork`, `/brightness`, `/volume`, `/open`, `/files`, `/write`, `/read`, `/code`, `/weather`, `/news`, `/nexus`)."
         )
 
@@ -5769,8 +5876,8 @@ The unified pipeline processed your instruction across all core engines (**Time:
 
                 # Check if Security Jail blocked this action for user review
                 if isinstance(result, dict) and result.get("requires_approval"):
-                    approval_msg = result.get("message", "🔒 Security Jail: Action paused. Explicit user approval required.")
-                    return f"⚠️ **Security Jail Gatekeeper: Action Intercepted**\n\n{approval_msg}\n\n*Toggle to 0-Permission Auto-Pilot in chatbox to run unhindered, or confirm approval.*"
+                    approval_msg = result.get("message", "Security Jail: Action paused. Explicit user approval required.")
+                    return f"Warning: **Security Jail Gatekeeper: Action Intercepted**\n\n{approval_msg}\n\n*Toggle to 0-Permission Auto-Pilot in chatbox to run unhindered, or confirm approval.*"
 
                 function_responses.append({
                     "functionResponse": {

@@ -1052,14 +1052,14 @@
             let cardsHtml = '';
             files.forEach(f => {
                 const safe = _esc(f.path).replace(/'/g, "\\'");
-                cardsHtml += `<div class="aw-action-card" onclick="AuraWorkIDE.openFile('${safe}')"><span>📄 <strong>Edited ${_esc(f.path)}</strong></span><span style="color:#6ee7b7;font-family:var(--font-code,monospace);">+${f.lines} lines →</span></div>`;
+                cardsHtml += `<div class="aw-action-card" onclick="AuraWorkIDE.openFile('${safe}')"><span style="display:inline-flex;align-items:center;gap:6px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><strong>Edited ${_esc(f.path)}</strong></span><span style="color:#6ee7b7;font-family:var(--font-code,monospace);">+${f.lines} lines</span></div>`;
             });
             cardsHtml += errs.length
-                ? `<div class="aw-action-card" style="border-color:rgba(248,113,113,0.45);" onclick="AuraWorkIDE.runSelfHeal()"><span>⚠️ <strong>${errs.length} Syntax Issue(s) Found</strong></span><span style="color:#fca5a5;">Auto-Fix Now →</span></div>`
-                : `<div class="aw-action-card" style="border-color:rgba(52,211,153,0.4);"><span>🛡️ <strong>Self-Heal Verified Clean</strong></span><span style="color:#6ee7b7;">0 Errors ✓</span></div>`;
+                ? `<div class="aw-action-card" style="border-color:rgba(248,113,113,0.45);" onclick="AuraWorkIDE.runSelfHeal()"><span style="display:inline-flex;align-items:center;gap:6px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fca5a5" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg><strong>${errs.length} Syntax Issue(s) Found</strong></span><span style="color:#fca5a5;">Auto-Fix Now</span></div>`
+                : `<div class="aw-action-card" style="border-color:rgba(52,211,153,0.4);"><span style="display:inline-flex;align-items:center;gap:6px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#6ee7b7" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg><strong>Self-Heal Verified Clean</strong></span><span style="color:#6ee7b7;">0 Errors</span></div>`;
             if (data.preview_entry) {
                 const safeP = _esc(data.preview_entry).replace(/'/g, "\\'");
-                cardsHtml += `<div class="aw-action-card" style="border-color:rgba(56,189,248,0.45);" onclick="AuraWorkIDE.launchLivePreview('${safeP}')"><span>🌐 <strong>Live Preview Ready</strong> (${_esc(data.preview_entry)})</span><span style="color:#38bdf8;">Open Preview →</span></div>`;
+                cardsHtml += `<div class="aw-action-card" style="border-color:rgba(56,189,248,0.45);" onclick="AuraWorkIDE.launchLivePreview('${safeP}')"><span style="display:inline-flex;align-items:center;gap:6px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg><strong>Live Preview Ready</strong> (${_esc(data.preview_entry)})</span><span style="color:#38bdf8;">Open Preview</span></div>`;
             }
 
             const summaryMd = typeof global.renderMarkdown === 'function' ? global.renderMarkdown(String(data.reply || '').slice(0, 1200)) : _esc(String(data.reply || '').slice(0, 800));

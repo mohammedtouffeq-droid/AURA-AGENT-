@@ -686,6 +686,18 @@ def init_database():
         )
     """)
 
+    c.execute("""
+        CREATE TABLE IF NOT EXISTS security_events (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            event_type TEXT NOT NULL,
+            severity TEXT NOT NULL DEFAULT 'warn',
+            ip TEXT DEFAULT '',
+            username TEXT DEFAULT '',
+            detail TEXT DEFAULT '',
+            created_at REAL NOT NULL
+        )
+    """)
+
     # Schema migrations for existing local SQLite / LibSQL files
     c.execute("PRAGMA table_info(users)")
     user_cols = [(col["name"] if isinstance(col, dict) else col[1]) for col in c.fetchall()]
@@ -2391,11 +2403,23 @@ def export_user_vault(user_id: int) -> Optional[Dict[str, Any]]:
         u_row = c.fetchone()
         if not u_row:
             return None
+        raw_settings_str = u_row["settings_json"] or "{}"
+        try:
+            parsed_st = json.loads(raw_settings_str)
+            if isinstance(parsed_st, dict):
+                parsed_st.pop("byok_encrypted", None)
+                if isinstance(parsed_st.get("brain_settings"), dict):
+                    parsed_st["brain_settings"].pop("api_key", None)
+                safe_settings_str = json.dumps(parsed_st)
+            else:
+                safe_settings_str = "{}"
+        except Exception:
+            safe_settings_str = "{}"
         user_public = {
             "id": u_row["id"],
             "username": u_row["username"],
             "display_name": u_row["display_name"],
-            "settings_json": u_row["settings_json"] or "{}",
+            "settings_json": safe_settings_str,
             "created_at": u_row["created_at"],
         }
 
@@ -3181,3 +3205,373 @@ def admin_force_logout_user(username: str) -> Dict[str, Any]:
         return {"success": True, "username": uname}
     finally:
         conn.close()
+
+
+# ===================================================================================
+# FORTRESS SECURITY: PER-USER ENCRYPTED BYOK VAULT, INTRUSION TELEMETRY & NOTIFICATIONS
+# ===================================================================================
+
+_SECURITY_EVENTS_RING: List[Dict[str, Any]] = []
+
+BYOK_PROVIDER_CATALOG: Dict[str, Dict[str, str]] = {
+    "gemini": {
+        "id": "gemini",
+        "name": "Google Gemini (AI Studio)",
+        "prefix": "AIza",
+        "key_url": "https://aistudio.google.com/apikey",
+        "free_tier": "Free tier · Gemini 3 Flash & 2.5 Flash",
+        "placeholder": "AIzaSy...",
+    },
+    "groq": {
+        "id": "groq",
+        "name": "Groq Cloud (Llama 3.3 70B)",
+        "prefix": "gsk_",
+        "key_url": "https://console.groq.com/keys",
+        "free_tier": "Free tier · Ultra-fast inference",
+        "placeholder": "gsk_...",
+    },
+    "openrouter": {
+        "id": "openrouter",
+        "name": "OpenRouter (Multi-Model)",
+        "prefix": "sk-or-",
+        "key_url": "https://openrouter.ai/keys",
+        "free_tier": "Free & pay-as-you-go frontier models",
+        "placeholder": "sk-or-v1-...",
+    },
+}
+
+DEFAULT_DAILY_BYOK_NOTIFICATION: Dict[str, Any] = {
+    "enabled": True,
+    "interval_hours": 24,
+    "title": "Connect Your Free Personal API Key",
+    "message": (
+        "Attach your own free Google Gemini, Groq, or OpenRouter key to unlock dedicated speed "
+        "across AURA Brain and Engines 2.0, 2.3, and 2.6 with zero shared traffic limits. "
+        "Your key is encrypted per-account inside AURA's zero-trust vault."
+    ),
+    "updated_at": 0.0,
+    "updated_by": "system",
+}
+
+
+def _derive_user_vault_keys(user_id: Any, purpose: str = "byok_v1") -> Tuple[bytes, bytes]:
+    master = _get_or_create_secret("AURA_VAULT_SECRET", "vault_secret").encode("utf-8")
+    scope = f"aura-fortress:{purpose}:uid={str(user_id)}".encode("utf-8")
+    enc_key = hmac.new(master, scope + b":enc", hashlib.sha256).digest()
+    mac_key = hmac.new(master, scope + b":mac", hashlib.sha256).digest()
+    return enc_key, mac_key
+
+
+def _ctr_keystream(enc_key: bytes, nonce: bytes, length: int) -> bytes:
+    out = bytearray()
+    counter = 0
+    while len(out) < length:
+        block = hmac.new(enc_key, nonce + counter.to_bytes(4, "big"), hashlib.sha256).digest()
+        out.extend(block)
+        counter += 1
+    return bytes(out[:length])
+
+
+def encrypt_user_secret(user_id: Any, plaintext: str, purpose: str = "byok_v1") -> str:
+    """Encrypt-then-MAC authenticated encryption for per-user secrets (never plaintext at rest)."""
+    raw = str(plaintext or "").strip()
+    if not raw:
+        return ""
+    enc_key, mac_key = _derive_user_vault_keys(user_id, purpose=purpose)
+    nonce = secrets.token_bytes(16)
+    pt = raw.encode("utf-8")
+    ks = _ctr_keystream(enc_key, nonce, len(pt))
+    ct = bytes(a ^ b for a, b in zip(pt, ks))
+    mac = hmac.new(mac_key, b"encv1:" + nonce + ct, hashlib.sha256).digest()
+    n_b64 = base64.urlsafe_b64encode(nonce).decode("ascii").rstrip("=")
+    c_b64 = base64.urlsafe_b64encode(ct).decode("ascii").rstrip("=")
+    m_b64 = base64.urlsafe_b64encode(mac).decode("ascii").rstrip("=")
+    return f"encv1:{n_b64}:{c_b64}:{m_b64}"
+
+
+def decrypt_user_secret(user_id: Any, ciphertext: str, purpose: str = "byok_v1") -> str:
+    """Verifies HMAC integrity and decrypts per-user secret; returns '' if tampered or invalid."""
+    raw = str(ciphertext or "").strip()
+    if not raw or not raw.startswith("encv1:"):
+        return ""
+    parts = raw.split(":")
+    if len(parts) != 4:
+        return ""
+    _, n_b64, c_b64, m_b64 = parts
+    try:
+        nonce = base64.urlsafe_b64decode(n_b64 + "=" * ((4 - len(n_b64) % 4) % 4))
+        ct = base64.urlsafe_b64decode(c_b64 + "=" * ((4 - len(c_b64) % 4) % 4))
+        mac = base64.urlsafe_b64decode(m_b64 + "=" * ((4 - len(m_b64) % 4) % 4))
+        enc_key, mac_key = _derive_user_vault_keys(user_id, purpose=purpose)
+        expected_mac = hmac.new(mac_key, b"encv1:" + nonce + ct, hashlib.sha256).digest()
+        if not hmac.compare_digest(expected_mac, mac):
+            return ""
+        ks = _ctr_keystream(enc_key, nonce, len(ct))
+        pt = bytes(a ^ b for a, b in zip(ct, ks))
+        return pt.decode("utf-8")
+    except Exception:
+        return ""
+
+
+def mask_api_key(key: str) -> str:
+    clean = str(key or "").strip()
+    if not clean:
+        return ""
+    if len(clean) <= 10:
+        return clean[:2] + "****"
+    return f"{clean[:4]}...{clean[-4:]}"
+
+
+def detect_api_key_provider(raw_key: str) -> Optional[str]:
+    clean = str(raw_key or "").strip()
+    if clean.startswith("AIza") and len(clean) >= 25:
+        return "gemini"
+    if clean.startswith("gsk_") and len(clean) >= 24:
+        return "groq"
+    if clean.startswith("sk-or-") and len(clean) >= 24:
+        return "openrouter"
+    return None
+
+
+def encrypt_byok_envelope(user_id: Any, username: str, keys_map: Dict[str, str], preferred_provider: str = "auto") -> str:
+    """Produces a tamper-proof encrypted envelope so personal keys survive serverless cold starts."""
+    clean_keys = {
+        p: str(v).strip()
+        for p, v in (keys_map or {}).items()
+        if p in BYOK_PROVIDER_CATALOG and str(v or "").strip()
+    }
+    if not clean_keys:
+        return ""
+    payload = json.dumps({
+        "u": str(username or "").strip().lower(),
+        "keys": clean_keys,
+        "pref": str(preferred_provider or "auto").strip().lower(),
+        "iat": int(time.time()),
+    }, separators=(",", ":"), sort_keys=True)
+    return encrypt_user_secret(f"env:{str(username or '').strip().lower()}", payload, purpose="byok_env_v1")
+
+
+def decrypt_byok_envelope(username: str, envelope: str) -> Dict[str, Any]:
+    uname = str(username or "").strip().lower()
+    if not uname or not envelope:
+        return {}
+    raw = decrypt_user_secret(f"env:{uname}", str(envelope).strip(), purpose="byok_env_v1")
+    if not raw:
+        return {}
+    try:
+        parsed = json.loads(raw)
+        if not isinstance(parsed, dict) or str(parsed.get("u", "")).lower() != uname:
+            return {}
+        keys = parsed.get("keys")
+        if not isinstance(keys, dict):
+            return {}
+        return {
+            "keys": {k: str(v).strip() for k, v in keys.items() if k in BYOK_PROVIDER_CATALOG and str(v or "").strip()},
+            "preferred_provider": str(parsed.get("pref") or "auto").strip().lower(),
+        }
+    except Exception:
+        return {}
+
+
+def extract_user_byok_keys(user: Optional[Dict[str, Any]], envelope_header: str = "") -> Dict[str, Any]:
+    """Decrypts user's personal provider keys from DB settings, falling back to verified envelope."""
+    result: Dict[str, str] = {}
+    pref = "auto"
+    if not isinstance(user, dict):
+        return {"keys": result, "preferred_provider": pref}
+    uid = user.get("id")
+    uname = str(user.get("username") or "").strip().lower()
+    settings = user.get("settings") if isinstance(user.get("settings"), dict) else {}
+    byok_enc = settings.get("byok_encrypted") if isinstance(settings.get("byok_encrypted"), dict) else {}
+    byok_meta = settings.get("byok_meta") if isinstance(settings.get("byok_meta"), dict) else {}
+    pref = str(byok_meta.get("preferred_provider") or "auto").strip().lower()
+
+    for prov in BYOK_PROVIDER_CATALOG:
+        ct = str(byok_enc.get(prov) or "").strip()
+        if ct:
+            dec = decrypt_user_secret(uid, ct, purpose="byok_v1")
+            if not dec and uname:
+                dec = decrypt_user_secret(f"u:{uname}", ct, purpose="byok_v1")
+            if dec:
+                result[prov] = dec
+
+    # Migrate legacy plaintext brain_settings.api_key seamlessly if present
+    legacy_key = str((settings.get("brain_settings") or {}).get("api_key") or "").strip()
+    if legacy_key and "gemini" not in result:
+        det = detect_api_key_provider(legacy_key) or "gemini"
+        result[det] = legacy_key
+
+    # Fallback / re-hydrate from verified encrypted client envelope (survives Vercel /tmp cold starts)
+    if envelope_header and uname:
+        env_data = decrypt_byok_envelope(uname, envelope_header)
+        env_keys = env_data.get("keys") if isinstance(env_data.get("keys"), dict) else {}
+        for prov, k_val in env_keys.items():
+            if prov not in result and k_val:
+                result[prov] = k_val
+        if pref == "auto" and env_data.get("preferred_provider"):
+            pref = str(env_data["preferred_provider"])
+
+    return {"keys": result, "preferred_provider": pref}
+
+
+def record_security_event(
+    event_type: str,
+    severity: str = "warn",
+    ip: str = "",
+    username: str = "",
+    detail: str = "",
+) -> None:
+    """Records intrusion attempts, auth lockouts, and blocked exploits for the Admin Fortress Shield."""
+    evt = {
+        "event_type": str(event_type or "unknown")[:64],
+        "severity": str(severity or "warn").lower()[:16],
+        "ip": str(ip or "")[:64],
+        "username": str(username or "")[:64],
+        "detail": str(detail or "")[:280],
+        "created_at": time.time(),
+    }
+    _SECURITY_EVENTS_RING.append(evt)
+    if len(_SECURITY_EVENTS_RING) > 150:
+        del _SECURITY_EVENTS_RING[:-150]
+    try:
+        conn = get_connection()
+        c = conn.cursor()
+        c.execute(
+            "INSERT INTO security_events (event_type, severity, ip, username, detail, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+            (evt["event_type"], evt["severity"], evt["ip"], evt["username"], evt["detail"], evt["created_at"]),
+        )
+        conn.commit()
+        conn.close()
+    except Exception:
+        pass
+
+
+def list_security_events(limit: int = 80) -> List[Dict[str, Any]]:
+    lim = max(1, min(200, int(limit or 80)))
+    try:
+        conn = get_connection()
+        c = conn.cursor()
+        c.execute(
+            "SELECT id, event_type, severity, ip, username, detail, created_at FROM security_events ORDER BY created_at DESC LIMIT ?",
+            (lim,),
+        )
+        rows = [dict(r) for r in c.fetchall()]
+        conn.close()
+        if rows:
+            return rows
+    except Exception:
+        pass
+    return list(reversed(_SECURITY_EVENTS_RING[-lim:]))
+
+
+def get_daily_byok_notification_config() -> Dict[str, Any]:
+    saved = get_system_config("daily_byok_notification", {})
+    merged = dict(DEFAULT_DAILY_BYOK_NOTIFICATION)
+    if isinstance(saved, dict):
+        merged.update({k: v for k, v in saved.items() if v is not None})
+    merged["providers"] = list(BYOK_PROVIDER_CATALOG.values())
+    return merged
+
+
+def save_daily_byok_notification_config(cfg: Dict[str, Any], updated_by: str = "ig.ahmed.irl") -> Dict[str, Any]:
+    cur = get_daily_byok_notification_config()
+    cur.pop("providers", None)
+    if "enabled" in cfg:
+        cur["enabled"] = bool(cfg["enabled"])
+    if "interval_hours" in cfg:
+        try:
+            cur["interval_hours"] = max(1, min(168, int(cfg["interval_hours"])))
+        except (TypeError, ValueError):
+            pass
+    if "title" in cfg and str(cfg["title"]).strip():
+        cur["title"] = str(cfg["title"]).strip()[:140]
+    if "message" in cfg and str(cfg["message"]).strip():
+        cur["message"] = str(cfg["message"]).strip()[:500]
+    cur["updated_at"] = time.time()
+    cur["updated_by"] = str(updated_by or "ig.ahmed.irl")[:64]
+    set_system_config("daily_byok_notification", cur)
+    out = dict(cur)
+    out["providers"] = list(BYOK_PROVIDER_CATALOG.values())
+    return out
+
+
+def list_admin_notifications(limit: int = 20) -> List[Dict[str, Any]]:
+    raw = get_system_config("admin_notifications", {"items": []})
+    items = raw.get("items") if isinstance(raw, dict) and isinstance(raw.get("items"), list) else []
+    return items[: max(1, min(50, int(limit or 20)))]
+
+
+def push_admin_notification(
+    title: str,
+    message: str,
+    level: str = "info",
+    cta_label: str = "",
+    cta_url: str = "",
+    created_by: str = "ig.ahmed.irl",
+) -> Dict[str, Any]:
+    clean_title = str(title or "").strip()[:140]
+    clean_msg = str(message or "").strip()[:500]
+    if not clean_title or not clean_msg:
+        return {"success": False, "error": "Notification title and message are required."}
+    clean_level = str(level or "info").strip().lower()
+    if clean_level not in ("info", "gold", "warn", "critical", "security"):
+        clean_level = "info"
+    safe_url = str(cta_url or "").strip()[:300]
+    if safe_url and not (safe_url.startswith("https://") or safe_url.startswith("http://") or safe_url.startswith("/")):
+        safe_url = ""
+    item = {
+        "id": f"ntf_{secrets.token_hex(6)}",
+        "title": clean_title,
+        "message": clean_msg,
+        "level": clean_level,
+        "cta_label": str(cta_label or "").strip()[:48],
+        "cta_url": safe_url,
+        "created_by": str(created_by or "ig.ahmed.irl")[:64],
+        "created_at": time.time(),
+    }
+    items = list_admin_notifications(limit=30)
+    items.insert(0, item)
+    set_system_config("admin_notifications", {"items": items[:25]})
+    return {"success": True, "notification": item, "items": items[:25]}
+
+
+def delete_admin_notification(notif_id: str) -> Dict[str, Any]:
+    nid = str(notif_id or "").strip()
+    items = [it for it in list_admin_notifications(limit=30) if str(it.get("id")) != nid]
+    set_system_config("admin_notifications", {"items": items})
+    return {"success": True, "items": items}
+
+
+def get_byok_adoption_stats() -> Dict[str, Any]:
+    total = 0
+    connected = 0
+    provider_counts = {"gemini": 0, "groq": 0, "openrouter": 0}
+    try:
+        conn = get_connection()
+        c = conn.cursor()
+        c.execute("SELECT id, settings_json FROM users")
+        for row in c.fetchall():
+            total += 1
+            try:
+                st = json.loads(row["settings_json"] or "{}") if isinstance(row, dict) else json.loads(row[1] or "{}")
+            except Exception:
+                st = {}
+            byok = st.get("byok_encrypted") if isinstance(st, dict) else {}
+            if isinstance(byok, dict):
+                has_any = False
+                for p in provider_counts:
+                    if str(byok.get(p) or "").strip():
+                        provider_counts[p] += 1
+                        has_any = True
+                if has_any:
+                    connected += 1
+        conn.close()
+    except Exception:
+        pass
+    pct = round((connected / total) * 100.0, 1) if total > 0 else 0.0
+    return {
+        "total_users": total,
+        "users_with_personal_keys": connected,
+        "adoption_percent": pct,
+        "provider_counts": provider_counts,
+    }

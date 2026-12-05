@@ -6353,7 +6353,8 @@
                 <div class="sb-folder-body">
                     <div class="sb-tools-grid">
                         <button type="button" class="sb-tool-chip accent-ultra span-2" id="btnHeaderUpgradeFree" onclick="openModelSettings('membership')" title="Unlock Autonomous Zero-Bug Mode, Laptop Automation &amp; Live Browser">
-                            <span>✦ Upgrade Plus · Pro · Ultra</span>
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                            <span>Upgrade Plus · Pro · Ultra</span>
                         </button>
                         <button type="button" class="sb-tool-chip accent-ultra" id="btnHeaderUltra100" style="display:none;" onclick="if(window.AuraUltra100) window.AuraUltra100.open(); closeMobileSidebar();" title="AURA Ultra — 100 Antigravity Flagship Capabilities">
                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
@@ -6367,9 +6368,13 @@
                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
                             <span id="laptopBridgeHeaderTxt">Laptop</span>
                         </button>
-                        <button type="button" class="sb-tool-chip" id="headerAdminBtn" style="display:none;" onclick="openAdminCommandCenter('users'); closeMobileSidebar();" title="Owner Admin Control Center (@ig.ahmed.irl)">
+                        <button type="button" class="sb-tool-chip" id="headerAdminBtn" style="display:none;" onclick="window.location.href='/admin'" title="Open Full-Page Owner Admin Command Center (/admin)">
                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#93c5fd" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                            <span>Admin</span>
+                            <span>Admin Page</span>
+                        </button>
+                        <button type="button" class="sb-tool-chip" onclick="openNotificationsDrawer('byok'); closeMobileSidebar();" title="Connect Personal API Key &amp; View Notifications">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#e5c17b" stroke-width="2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+                            <span>API Keys</span>
                         </button>
                         <button type="button" class="sb-tool-chip" onclick="openModelSettings('appearance'); closeMobileSidebar();" title="150+ Viral &amp; NASA Live Wallpapers">
                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
@@ -6389,12 +6394,12 @@
                 </div>
                 <div class="sidebar-sub-meta" id="sidebarSubMeta">100 chats/day · Active Suite</div>
             </div>
-            <button type="button" class="sidebar-admin-btn" id="sidebarAdminBtn" onclick="openAdminCommandCenter('users')" title="Open Owner Admin Command Center (@ig.ahmed.irl)">
+            <button type="button" class="sidebar-admin-btn" id="sidebarAdminBtn" onclick="window.location.href='/admin'" title="Open Dedicated Owner Admin Command Center (/admin)">
                 <div>
-                    <div style="font-family:var(--font-code); font-size:9.5px; font-weight:700; color:#7aa2ff; letter-spacing:0.08em; text-transform:uppercase;">OWNER CONTROL</div>
+                    <div style="font-family:var(--font-code); font-size:9.5px; font-weight:700; color:#e5c17b; letter-spacing:0.08em; text-transform:uppercase;">OWNER CONTROL · /ADMIN</div>
                     <div style="font-size:12px; font-weight:700; color:#f4f5f7; margin-top:1px;">Admin Command Center</div>
                 </div>
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#93c5fd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#e5c17b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
             </button>
             <div class="user-profile-row">
                 <div class="user-meta-left">
@@ -6439,8 +6444,16 @@
                 </div>
                 <button type="button" id="headerTierBadge" class="tier-header-pill" onclick="openModelSettings('membership')" title="Membership Tier &amp; Activation Key">STANDARD</button>
                 <button type="button" id="headerQuotaPill" class="quota-header-pill" onclick="openModelSettings('membership')" title="Rolling 24-Hour Chat Quota">30/30</button>
+                <button type="button" id="headerByokPill" class="quota-header-pill" onclick="openNotificationsDrawer('byok')" title="Personal Encrypted API Key Vault" style="display:none; border-color:rgba(52,211,153,0.4); color:#6ee7b7; background:rgba(16,185,129,0.1); gap:5px; align-items:center;">
+                    <span style="width:6px;height:6px;border-radius:50%;background:#34d399;display:inline-block;"></span>
+                    <span id="headerByokPillText">Personal Key</span>
+                </button>
             </div>
             <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+                <button type="button" class="nav-icon-btn" id="btnHeaderNotifications" onclick="openNotificationsDrawer('all')" title="Notifications &amp; Personal API Key Vault" aria-label="Notifications" style="position:relative;">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                    <span id="notifBellDot" style="display:none; position:absolute; top:5px; right:5px; width:7px; height:7px; border-radius:50%; background:#e5c17b; box-shadow:0 0 8px rgba(229,193,123,0.9);"></span>
+                </button>
                 <button type="button" class="nav-icon-btn" id="btnHeaderLayout" onclick="toggleLayoutCustomizerPopover(event)" title="Customize Screen Sizes, Chat Width &amp; Panels" aria-label="Customize Layout">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
                 </button>
@@ -6494,8 +6507,93 @@
         <!-- Global Owner Broadcast Banner (Controlled live by @ig.ahmed.irl) -->
         <div id="auraGlobalBroadcastBanner" class="aura-broadcast-banner" role="status">
             <span id="auraBroadcastText"></span>
-            <button type="button" onclick="this.parentElement.style.display='none'" style="background:none;border:none;color:inherit;cursor:pointer;font-weight:800;font-size:13px;">✕</button>
+            <button type="button" onclick="this.parentElement.style.display='none'" aria-label="Dismiss Notice" style="background:none;border:none;color:inherit;cursor:pointer;display:inline-flex;align-items:center;padding:2px;">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
         </div>
+
+        <!-- Daily Personal API Key Reminder Banner (Auto-hides once user attaches their own key) -->
+        <div id="auraDailyByokBanner" style="display:none; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:9px 16px; background:linear-gradient(90deg, rgba(229,193,123,0.12), rgba(15,18,26,0.94)); border-bottom:1px solid rgba(229,193,123,0.28); font-size:12px; color:#f3f4f6; z-index:18; position:relative;">
+            <div style="display:flex; align-items:center; gap:10px; min-width:220px; flex:1;">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#e5c17b" stroke-width="2" style="flex-shrink:0;"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+                <div style="line-height:1.4;">
+                    <strong id="dailyByokBannerTitle" style="color:#e5c17b;">Connect Your Free Personal API Key</strong>
+                    <span id="dailyByokBannerMsg" style="color:#cbd5e1; margin-left:6px;">Attach your own Gemini, Groq, or OpenRouter key for dedicated zero-limit responses across AURA Brain &amp; all engines.</span>
+                </div>
+            </div>
+            <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
+                <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style="padding:5px 9px; border-radius:8px; border:1px solid rgba(255,255,255,0.14); background:rgba(255,255,255,0.05); color:#e2e8f0; font-size:11px; font-weight:600; text-decoration:none;">Get Gemini Key</a>
+                <a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer" style="padding:5px 9px; border-radius:8px; border:1px solid rgba(255,255,255,0.14); background:rgba(255,255,255,0.05); color:#e2e8f0; font-size:11px; font-weight:600; text-decoration:none;">Get Groq Key</a>
+                <button type="button" onclick="openNotificationsDrawer('byok')" style="padding:5px 11px; border-radius:8px; border:none; background:linear-gradient(135deg,#f3d79b,#d8ad5d); color:#0b0d12; font-size:11.5px; font-weight:700; cursor:pointer;">Attach Key</button>
+                <button type="button" onclick="dismissDailyByokForToday()" style="padding:5px 9px; border-radius:8px; border:1px solid rgba(255,255,255,0.12); background:transparent; color:#94a3b8; font-size:11px; cursor:pointer;">Later</button>
+            </div>
+        </div>
+
+        <!-- Slide-Over Notifications Center & Encrypted Personal API Key Vault -->
+        <div id="auraNotificationsOverlay" onclick="closeNotificationsDrawer()" style="display:none; position:fixed; inset:0; background:rgba(3,5,10,0.65); backdrop-filter:blur(6px); z-index:990;"></div>
+        <aside id="auraNotificationsDrawer" role="dialog" aria-label="Notifications and Personal API Keys" style="display:none; position:fixed; top:0; right:0; width:min(440px, 96vw); height:100vh; background:#0b0e15; border-left:1px solid rgba(255,255,255,0.12); z-index:995; flex-direction:column; box-shadow:-24px 0 60px rgba(0,0,0,0.75);">
+            <div style="display:flex; align-items:center; justify-content:space-between; padding:16px 18px; border-bottom:1px solid rgba(255,255,255,0.08);">
+                <div style="display:flex; align-items:center; gap:9px;">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#e5c17b" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                    <div>
+                        <div style="font-size:14px; font-weight:700; color:#f8fafc;">Notifications &amp; Personal Keys</div>
+                        <div style="font-size:11px; color:#8b93a6;">Encrypted vault · Direct engine attachment</div>
+                    </div>
+                </div>
+                <button type="button" onclick="closeNotificationsDrawer()" aria-label="Close Notifications" style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12); color:#cbd5e1; border-radius:8px; width:30px; height:30px; display:inline-flex; align-items:center; justify-content:center; cursor:pointer;">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+            <div style="flex:1; overflow-y:auto; padding:16px 18px; display:flex; flex-direction:column; gap:14px;">
+                <!-- Encrypted Personal API Key Setup Card -->
+                <div style="padding:14px; border-radius:13px; background:linear-gradient(160deg, rgba(229,193,123,0.09), rgba(15,19,28,0.96)); border:1px solid rgba(229,193,123,0.3); display:flex; flex-direction:column; gap:10px;">
+                    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                        <div style="font-size:12px; font-weight:700; color:#e5c17b; letter-spacing:0.04em; text-transform:uppercase;">Personal API Key Vault</div>
+                        <span id="byokDrawerBadge" style="font-size:10.5px; font-family:var(--font-code); padding:2px 8px; border-radius:999px; border:1px solid rgba(255,255,255,0.15); color:#94a3b8;">Shared Cloud</span>
+                    </div>
+                    <div id="byokDailyPromptCopy" style="font-size:12px; color:#cbd5e1; line-height:1.5;">
+                        Connect your own free Google Gemini, Groq, or OpenRouter key. It is encrypted per-account and attached directly to AURA Brain and Engines 2.0, 2.3, and 2.6.
+                    </div>
+                    <!-- Official Direct Links -->
+                    <div style="display:grid; grid-template-columns:1fr; gap:6px;">
+                        <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style="display:flex; align-items:center; justify-content:space-between; padding:8px 10px; border-radius:9px; background:rgba(0,0,0,0.35); border:1px solid rgba(255,255,255,0.09); color:#f1f5f9; font-size:12px; text-decoration:none;">
+                            <span><strong>Google AI Studio</strong> <span style="color:#94a3b8; font-size:11px;">(Gemini Free · AIza...)</span></span>
+                            <span style="color:#60a5fa; font-size:11px; font-weight:600;">Open Link</span>
+                        </a>
+                        <a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer" style="display:flex; align-items:center; justify-content:space-between; padding:8px 10px; border-radius:9px; background:rgba(0,0,0,0.35); border:1px solid rgba(255,255,255,0.09); color:#f1f5f9; font-size:12px; text-decoration:none;">
+                            <span><strong>Groq Cloud</strong> <span style="color:#94a3b8; font-size:11px;">(Llama 3.3 Free · gsk_...)</span></span>
+                            <span style="color:#60a5fa; font-size:11px; font-weight:600;">Open Link</span>
+                        </a>
+                        <a href="https://openrouter.ai/keys" target="_blank" rel="noopener noreferrer" style="display:flex; align-items:center; justify-content:space-between; padding:8px 10px; border-radius:9px; background:rgba(0,0,0,0.35); border:1px solid rgba(255,255,255,0.09); color:#f1f5f9; font-size:12px; text-decoration:none;">
+                            <span><strong>OpenRouter</strong> <span style="color:#94a3b8; font-size:11px;">(Multi-Model · sk-or-...)</span></span>
+                            <span style="color:#60a5fa; font-size:11px; font-weight:600;">Open Link</span>
+                        </a>
+                    </div>
+                    <!-- Paste & Attach Input -->
+                    <div style="display:flex; flex-direction:column; gap:7px; margin-top:2px;">
+                        <input id="byokUniversalKeyInput" type="password" autocomplete="off" placeholder="Paste Gemini (AIza...), Groq (gsk_...), or OpenRouter (sk-or-...) key" style="width:100%; background:#07090e; color:#f8fafc; border:1px solid rgba(255,255,255,0.16); border-radius:9px; padding:9px 11px; font-family:var(--font-code); font-size:12px; margin:0;">
+                        <div style="display:flex; gap:7px; align-items:center;">
+                            <select id="byokPrefProviderSelect" style="flex:1; background:#07090e; color:#e2e8f0; border:1px solid rgba(255,255,255,0.14); border-radius:9px; padding:7px 9px; font-size:11.5px; margin:0;">
+                                <option value="auto">Smart Priority (Personal First)</option>
+                                <option value="gemini">Prefer Personal Gemini</option>
+                                <option value="groq">Prefer Personal Groq</option>
+                                <option value="openrouter">Prefer Personal OpenRouter</option>
+                            </select>
+                            <button type="button" id="btnSaveByokKey" onclick="savePersonalByokKey()" style="padding:8px 13px; border-radius:9px; border:none; background:linear-gradient(135deg,#f3d79b,#d8ad5d); color:#0b0d12; font-size:12px; font-weight:700; cursor:pointer; white-space:nowrap;">Verify &amp; Attach</button>
+                        </div>
+                        <div id="byokSaveStatus" style="font-size:11.5px; min-height:16px; color:#6ee7b7;"></div>
+                    </div>
+                    <!-- Active Attached Keys List -->
+                    <div id="byokConnectedKeysList" style="display:flex; flex-direction:column; gap:6px;"></div>
+                </div>
+
+                <!-- Admin & System Notifications Feed -->
+                <div style="display:flex; flex-direction:column; gap:8px;">
+                    <div style="font-size:11px; font-weight:700; color:#8b93a6; text-transform:uppercase; letter-spacing:0.08em;">Announcements &amp; System Alerts</div>
+                    <div id="userAdminNotificationsList" style="display:flex; flex-direction:column; gap:8px;"></div>
+                </div>
+            </div>
+        </aside>
 
         <!-- Exclusive Subscriber Telemetry Ribbon (Hidden in v32 zero-clutter top bar) -->
         <div id="auraTierRibbon" class="aura-tier-ribbon" style="display:none;">
@@ -6513,17 +6611,17 @@
                 <button type="button" onclick="closeWallpaperQuickPopover()" aria-label="Close Wallpaper Studio" style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12); color:#d4d4d8; border-radius:7px; padding:4px 9px; font-size:11px; cursor:pointer;">Done</button>
             </div>
             <div class="wp-quick-cats" id="quickWpCatBar" role="tablist" aria-label="Quick wallpaper categories">
-                <button type="button" class="wp-quick-cat-chip active" data-qcat="cars" onclick="setQuickWallpaperCategory('cars')">🏎️ Drift Cars (20)</button>
-                <button type="button" class="wp-quick-cat-chip" data-qcat="space" onclick="setQuickWallpaperCategory('space')">🌌 Space &amp; Flames (20)</button>
-                <button type="button" class="wp-quick-cat-chip" data-qcat="interiors" onclick="setQuickWallpaperCategory('interiors')">🚘 Interiors (10)</button>
-                <button type="button" class="wp-quick-cat-chip" data-qcat="hacker" onclick="setQuickWallpaperCategory('hacker')">💻 Hacker (10)</button>
-                <button type="button" class="wp-quick-cat-chip" data-qcat="environment" onclick="setQuickWallpaperCategory('environment')">💧 Waterfalls (10)</button>
+                <button type="button" class="wp-quick-cat-chip active" data-qcat="cars" onclick="setQuickWallpaperCategory('cars')"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-2px;margin-right:4px;"><circle cx="12" cy="12" r="9"/><path d="M12 12l4-2"/><circle cx="12" cy="12" r="2"/></svg>Drift Cars (20)</button>
+                <button type="button" class="wp-quick-cat-chip" data-qcat="space" onclick="setQuickWallpaperCategory('space')"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-2px;margin-right:4px;"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="11" ry="4" transform="rotate(-24 12 12)"/></svg>Space &amp; NASA (20)</button>
+                <button type="button" class="wp-quick-cat-chip" data-qcat="interiors" onclick="setQuickWallpaperCategory('interiors')"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-2px;margin-right:4px;"><path d="M3 16a9 9 0 0 1 18 0"/><line x1="12" y1="16" x2="16" y2="11"/></svg>Interiors (10)</button>
+                <button type="button" class="wp-quick-cat-chip" data-qcat="hacker" onclick="setQuickWallpaperCategory('hacker')"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-2px;margin-right:4px;"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>Binary (10)</button>
+                <button type="button" class="wp-quick-cat-chip" data-qcat="environment" onclick="setQuickWallpaperCategory('environment')"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-2px;margin-right:4px;"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>Waterfalls (10)</button>
                 <button type="button" class="wp-quick-cat-chip" data-qcat="all" onclick="setQuickWallpaperCategory('all')">All 70</button>
             </div>
             <div style="display:flex; gap:6px; align-items:center;">
                 <button type="button" id="btnQuickWpLockToggle" onclick="toggleWallpaperPermanentLock()" style="flex:1; padding:6px 9px; border-radius:8px; border:1px solid rgba(52,211,153,0.4); background:rgba(16,185,129,0.12); color:#6ee7b7; font-size:11px; font-weight:700; cursor:pointer;">Auto 10m ON · Tap to Lock</button>
-                <button type="button" onclick="if(window.AuraWallpaperEngine) window.AuraWallpaperEngine.triggerCarDrift();" title="Test Right / Left / 360° Car Drift" style="padding:6px 9px; border-radius:8px; border:1px solid rgba(244,63,94,0.45); background:rgba(244,63,94,0.14); color:#fda4af; font-size:11px; font-weight:700; cursor:pointer;">🔥 Drift</button>
-                <button type="button" onclick="cycleNextWallpaper()" style="padding:6px 10px; border-radius:8px; border:1px solid rgba(255,255,255,0.14); background:rgba(255,255,255,0.06); color:#f4f5f7; font-size:11px; cursor:pointer;">Next →</button>
+                <button type="button" onclick="if(window.AuraWallpaperEngine) window.AuraWallpaperEngine.triggerCarDrift();" title="Test Right / Left / 360° Car Drift" style="display:inline-flex; align-items:center; gap:4px; padding:6px 10px; border-radius:8px; border:1px solid rgba(244,63,94,0.45); background:rgba(244,63,94,0.14); color:#fda4af; font-size:11px; font-weight:700; cursor:pointer;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>Drift</button>
+                <button type="button" onclick="cycleNextWallpaper()" style="padding:6px 10px; border-radius:8px; border:1px solid rgba(255,255,255,0.14); background:rgba(255,255,255,0.06); color:#f4f5f7; font-size:11px; cursor:pointer;">Next</button>
             </div>
             <div id="quickWallpaperGrid" class="wallpaper-gallery-grid"></div>
             <div id="quickCustomWallpapersWrap" style="display:none;">
@@ -6680,8 +6778,8 @@
                             <span id="composerRelentlessDot" style="width:6px;height:6px;border-radius:999px;background:#34d399;display:inline-block;"></span>
                             <span id="composerRelentlessLabel">Auto-Verify</span>
                         </button>
-                        <button class="btn-dock-icon" id="btnEnhancePrompt" type="button" title="Enhance Prompt into Engineering Spec" onclick="enhanceComposerPrompt()" style="font-size:13px; color:#e5c17b;">
-                            ✦
+                        <button class="btn-dock-icon" id="btnEnhancePrompt" type="button" title="Enhance Prompt into Engineering Spec" onclick="enhanceComposerPrompt()" style="color:#e5c17b;">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z"/></svg>
                         </button>
                         <button class="btn-dock-icon" id="btnContextFiles" type="button" title="Attach @file Workspace Context (Tier 1+)" onclick="openApexStudio('workspace')" style="font-family: var(--font-code); font-weight: 700; font-size: 13px; color: var(--text-muted);">
                             @
@@ -6740,7 +6838,7 @@
                 </div>
             </div>
             <div style="display:flex; align-items:center; gap:5px;">
-                <button type="button" id="btnArtifactMaximize" onclick="toggleArtifactMaximize()" title="Expand / Restore Fullscreen" style="background:rgba(255,255,255,0.07); border:1px solid rgba(255,255,255,0.14); color:#e2e8f0; padding:4px 8px; border-radius:7px; cursor:pointer; font-size:11.5px; font-weight:600;">⛶</button>
+                <button type="button" id="btnArtifactMaximize" onclick="toggleArtifactMaximize()" title="Expand / Restore Fullscreen" style="background:rgba(255,255,255,0.07); border:1px solid rgba(255,255,255,0.14); color:#e2e8f0; padding:4px 8px; border-radius:7px; cursor:pointer; font-size:11px; font-weight:600; display:inline-flex; align-items:center;">Expand</button>
                 <button type="button" onclick="closeArtifactPane()" style="background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.16); color:#f8fafc; padding:4px 10px; border-radius:7px; cursor:pointer; font-size:11.5px; font-weight:600;">Close</button>
             </div>
         </div>
@@ -7762,11 +7860,11 @@
                             <div class="wp-studio-toolbar">
                                 <div class="wp-cat-pills" role="tablist" aria-label="Wallpaper collection filter" style="flex-wrap:wrap;">
                                     <button type="button" class="wp-cat-btn active" id="wpCatBtn_all" onclick="setWallpaperGalleryCategory('all')">All 70 Worlds</button>
-                                    <button type="button" class="wp-cat-btn" id="wpCatBtn_cars" onclick="setWallpaperGalleryCategory('cars')">🏎️ Drift &amp; Blink Cars (20)</button>
-                                    <button type="button" class="wp-cat-btn" id="wpCatBtn_space" onclick="setWallpaperGalleryCategory('space')">🌌 Space, NASA &amp; Flames (20)</button>
-                                    <button type="button" class="wp-cat-btn" id="wpCatBtn_interiors" onclick="setWallpaperGalleryCategory('interiors')">🚘 Ambient Interiors (10)</button>
-                                    <button type="button" class="wp-cat-btn" id="wpCatBtn_hacker" onclick="setWallpaperGalleryCategory('hacker')">💻 Binary Hackers (10)</button>
-                                    <button type="button" class="wp-cat-btn" id="wpCatBtn_environment" onclick="setWallpaperGalleryCategory('environment')">💧 Falling Waterfalls (10)</button>
+                                    <button type="button" class="wp-cat-btn" id="wpCatBtn_cars" onclick="setWallpaperGalleryCategory('cars')"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-2px;margin-right:4px;"><circle cx="12" cy="12" r="9"/><path d="M12 12l4-2"/><circle cx="12" cy="12" r="2"/></svg>Drift &amp; Blink Cars (20)</button>
+                                    <button type="button" class="wp-cat-btn" id="wpCatBtn_space" onclick="setWallpaperGalleryCategory('space')"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-2px;margin-right:4px;"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="11" ry="4" transform="rotate(-24 12 12)"/></svg>Space, NASA &amp; Flames (20)</button>
+                                    <button type="button" class="wp-cat-btn" id="wpCatBtn_interiors" onclick="setWallpaperGalleryCategory('interiors')"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-2px;margin-right:4px;"><path d="M3 16a9 9 0 0 1 18 0"/><line x1="12" y1="16" x2="16" y2="11"/></svg>Ambient Interiors (10)</button>
+                                    <button type="button" class="wp-cat-btn" id="wpCatBtn_hacker" onclick="setWallpaperGalleryCategory('hacker')"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-2px;margin-right:4px;"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>Binary Hackers (10)</button>
+                                    <button type="button" class="wp-cat-btn" id="wpCatBtn_environment" onclick="setWallpaperGalleryCategory('environment')"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-2px;margin-right:4px;"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>Falling Waterfalls (10)</button>
                                 </div>
                                 <input type="search" id="wallpaperSearchInput" class="wp-search-inp" placeholder="Search BMW M4 Drift, Parked, NASA Flames, Hubble Twinkle, Hacker, Waterfall, Ambient Interior..." oninput="setWallpaperSearchQuery(this.value)" autocomplete="off">
                             </div>
@@ -9399,7 +9497,7 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
         </div>
     </div>
 
-    <script src="/aura_wallpapers.js?v=35"></script>
+    <script src="/aura_wallpapers.js?v=36"></script>
     <script src="/aura_offline_mobile.js"></script>
     <script src="/aura_work_ide.js"></script>
     <script src="/aura_cinematic_intro.js"></script>
@@ -9662,6 +9760,14 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                 }
                 if (csrfToken && !headers['X-CSRF-Token']) {
                     headers['X-CSRF-Token'] = csrfToken;
+                }
+                if (String(url).startsWith('/api/')) {
+                    try {
+                        const envTok = (localStorage.getItem('aura_byok_vault_envelope') || '').trim();
+                        if (envTok && !headers['X-Aura-Byok-Vault']) {
+                            headers['X-Aura-Byok-Vault'] = envTok;
+                        }
+                    } catch (_) {}
                 }
                 if (String(url).startsWith('/api/chat') || String(url).startsWith('/api/pro/')) {
                     try {
@@ -10260,7 +10366,10 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                 } else {
                     const icon = document.createElement('span');
                     icon.className = 'attachment-chip-icon';
-                    icon.textContent = '📄';
+                    icon.textContent = 'FILE';
+                    icon.style.fontSize = '9.5px';
+                    icon.style.fontWeight = '700';
+                    icon.style.fontFamily = 'var(--font-code)';
                     chip.appendChild(icon);
                 }
 
@@ -10311,7 +10420,7 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                     btn.classList.add('mic-active');
                     btn.title = "Listening... Click to stop";
                 }
-                userPrompt.placeholder = "🎙️ Listening... Speak your prompt now...";
+                userPrompt.placeholder = "Listening... Speak your prompt now...";
             };
 
             rec.onresult = (event) => {
@@ -10819,7 +10928,7 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
             const warnEl = document.getElementById('authStorageWarning');
             if (!storageStatus || !warnEl) return;
             if (storageStatus.vault_sync_enabled || storageStatus.stateless_session_sync) {
-                warnEl.innerText = '🔒 Account-Isolated Sync Active — Signed sessions & IndexedDB vaults keep your 100+ chats safe.';
+                warnEl.innerText = 'Account-Isolated Sync Active — Signed sessions & IndexedDB vaults keep your 100+ chats safe.';
                 warnEl.style.display = 'block';
             } else {
                 warnEl.style.display = 'none';
@@ -11384,7 +11493,7 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
             if (!box) return;
             if (!data || data.error || data.success === false) {
                 const msg = (data && (data.error || data.message)) || 'Operation failed.';
-                box.innerHTML = `<div style="padding:12px;border-radius:10px;background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.5);color:#fecaca;"><strong>⚠️ Notice:</strong> ${escapeHtml(msg)}</div>`;
+                box.innerHTML = `<div style="padding:12px;border-radius:10px;background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.5);color:#fecaca;"><strong>Notice:</strong> ${escapeHtml(msg)}</div>`;
                 return;
             }
 
@@ -11424,7 +11533,7 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
 
             bodyHtml += `
                 <details style="margin-top:12px;font-size:11px;color:#94a3b8;">
-                    <summary style="cursor:pointer;user-select:none;">🔍 Developer Technical Payload (Optional Raw View)</summary>
+                    <summary style="cursor:pointer;user-select:none;">Developer Technical Payload (Optional Raw View)</summary>
                     <pre style="margin-top:8px;padding:10px;border-radius:8px;background:rgba(0,0,0,0.45);color:#94a3b8;overflow:auto;max-height:220px;">${escapeHtml(JSON.stringify(data, null, 2))}</pre>
                 </details>
             `;
@@ -11477,7 +11586,7 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
             const inp = document.getElementById('agMissionInput');
             const box = document.getElementById('agMissionResultBox');
             const goal = inp ? inp.value.trim() : 'Multi-agent autonomous architecture, code synthesis, and verification';
-            if (box) box.textContent = '⏳ Launching Antigravity Multi-Agent Swarm (architect-1 ➔ engineer-1 ➔ verifier-1)...';
+            if (box) box.textContent = 'Launching Antigravity Multi-Agent Swarm (architect-1 -> engineer-1 -> verifier-1)...';
             try {
                 const res = await apiFetch('/api/antigravity/swarm', {
                     method: 'POST',
@@ -11531,7 +11640,7 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
         async function runBharatCodeSuperPipeline() {
             const box = document.getElementById('bc10ResultBox');
             const goal = document.getElementById('bc10PayloadInput').value.trim() || 'Full-Spectrum Autonomous Security, Code, Career & Campus Verification';
-            box.textContent = '⏳ Running All 10 Sovereign 10-Nexus Engines Super-Pipeline (#1 TRINETRA ➔ #2 AURA Neural IDE ➔ #3 GitKitty ➔ #4 Ashby ATS ➔ #5 LearnOS ➔ #6 Form2Fact ➔ #7 OrvynAI ➔ #8 Spare-GPU ➔ #9 PayGuard AI ➔ #10 Anonymous-Campus)...';
+            box.textContent = 'Running All 10 Sovereign 10-Nexus Engines Super-Pipeline (#1 TRINETRA -> #2 AURA Neural IDE -> #3 GitKitty -> #4 Ashby ATS -> #5 LearnOS -> #6 Form2Fact -> #7 OrvynAI -> #8 Spare-GPU -> #9 PayGuard AI -> #10 Anonymous-Campus)...';
             try {
                 const res = await apiFetch('/api/bharatcode10/superpipeline', {
                     method: 'POST',
@@ -11553,7 +11662,7 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
             const task_prompt = document.getElementById('ohTaskPrompt').value.trim();
             const canvas_agent = document.getElementById('ohCanvasAgent').value;
             const project_name = document.getElementById('ohProjectName').value.trim() || 'aura_swe_task';
-            box.textContent = '⏳ Running OpenHands 7-Step SWE SDK (Inspect ➔ AST ➔ Edit ➔ Terminal ➔ Unit Tests ➔ Self-Heal ➔ Report)...';
+            box.textContent = 'Running OpenHands 7-Step SWE SDK (Inspect -> AST -> Edit -> Terminal -> Unit Tests -> Self-Heal -> Report)...';
             try {
                 const res = await apiFetch('/api/flagship/openhands', {
                     method: 'POST',
@@ -11575,7 +11684,7 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
             const prompt = document.getElementById('oiPrompt').value.trim();
             const skill = document.getElementById('oiSkill').value;
             const harness = document.getElementById('oiHarness').value;
-            box.textContent = '⏳ Running Open Interpreter Computer-Use Harness (Pre-Hook ➔ Skill Execution ➔ Post-Hook QA ➔ ACP/1.0 Envelope)...';
+            box.textContent = 'Running Open Interpreter Computer-Use Harness (Pre-Hook -> Skill Execution -> Post-Hook QA -> ACP/1.0 Envelope)...';
             try {
                 const res = await apiFetch('/api/flagship/open_interpreter', {
                     method: 'POST',
@@ -11617,7 +11726,7 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
             }
             const box = document.getElementById('trinityResultBox');
             const goal = document.getElementById('trinityGoalInput').value.trim();
-            box.textContent = '⏳ Executing Connected A-to-Z Flagship Trinity Pipeline (Stage 1: AutoGPT ➔ Stage 2: OpenHands ➔ Stage 3: Open Interpreter)...';
+            box.textContent = 'Executing Connected A-to-Z Flagship Trinity Pipeline (Stage 1: AutoGPT -> Stage 2: OpenHands -> Stage 3: Open Interpreter)...';
             try {
                 const res = await apiFetch('/api/flagship/pipeline', {
                     method: 'POST',
@@ -11652,7 +11761,7 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
         async function runTenSystemsOmniPipeline() {
             const box = document.getElementById('sys10ResultBox');
             const goal = document.getElementById('sys10GoalInput').value.trim();
-            box.textContent = '⏳ Executing Complete 10-System A-to-Z Omni-Pipeline (System 10 Entry Gate ➔ Systems 1..9 ➔ System 10 Exit Audit)...';
+            box.textContent = 'Executing Complete 10-System A-to-Z Omni-Pipeline (System 10 Entry Gate -> Systems 1..9 -> System 10 Exit Audit)...';
             try {
                 const res = await apiFetch('/api/systems10/omnipipeline', {
                     method: 'POST',
@@ -12408,7 +12517,7 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                                 const actionRow = (prevHtml || syncPcBtn) ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">${prevHtml}${syncPcBtn}</div>` : '';
                                 const summaryCard = `<div style="margin-bottom:12px;padding:10px 12px;border-radius:11px;background:${badgeBg};border:1px solid ${badgeBorder};font-size:12px;">` +
                                     `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">` +
-                                    `<strong style="color:${badgeClr};">⚡ Relentless Auto-Verify · ${cleanOk ? '0 Errors (100% Verified)' : ((autoData.verify_errors || []).length + ' issue(s) noted')}</strong>` +
+                                    `<strong style="color:${badgeClr};">Relentless Auto-Verify · ${cleanOk ? '0 Errors (100% Verified)' : ((autoData.verify_errors || []).length + ' issue(s) noted')}</strong>` +
                                     `<span style="color:#a1a1aa;font-size:11px;">Pass ${passesArr.length || 1}/${autoData.max_passes || _maxP}</span>` +
                                     `</div>${filesHtml}${actionRow}</div>`;
                                 turnData.bubble.innerHTML = summaryCard + renderMarkdown(autoData.reply);
@@ -12679,7 +12788,10 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                     const pill = document.createElement('div');
                     pill.className = 'user-attached-pill';
                     const iconSpan = document.createElement('span');
-                    iconSpan.textContent = att.is_image ? '🖼️' : '📄';
+                    iconSpan.textContent = att.is_image ? 'IMG' : 'DOC';
+                    iconSpan.style.fontSize = '9.5px';
+                    iconSpan.style.fontFamily = 'var(--font-code)';
+                    iconSpan.style.fontWeight = '700';
                     const nameSpan = document.createElement('span');
                     nameSpan.textContent = att.name;
                     pill.appendChild(iconSpan);
@@ -13983,7 +14095,7 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                     const chip = document.createElement('div');
                     chip.style.cssText = 'display:inline-flex; align-items:center; gap:8px; padding:5px 10px; border-radius:999px; background:rgba(15,23,42,0.95); border:1px solid rgba(56,189,248,0.35); font-size:11.5px; color:#e2e8f0;';
                     const badge = document.createElement('span');
-                    badge.textContent = (srv.running ? '🟢 ' : '⚪ ') + (srv.mode || 'server');
+                    badge.textContent = (srv.running ? 'LIVE · ' : 'IDLE · ') + (srv.mode || 'server');
                     chip.appendChild(badge);
                     const safeUrl = sanitizeIdePreviewOrLocalUrl(srv.url);
                     if (safeUrl) {
@@ -14403,7 +14515,7 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
             if (!el) return;
             const raw = String(el.value || '').trim();
             if (!raw) {
-                if (typeof showBridgeToast === 'function') showBridgeToast('Type a short idea first, then click ✦ to enhance it!', '#e5c17b');
+                if (typeof showBridgeToast === 'function') showBridgeToast('Type a short idea first, then click Enhance to refine it.', '#e5c17b');
                 el.focus();
                 return;
             }
@@ -14471,7 +14583,7 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                 `).join('');
                 if (box) {
                     box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;padding:6px 10px;border-radius:8px;background:rgba(16,185,129,0.14);border:1px solid rgba(52,211,153,0.4);">` +
-                        `<strong style="color:#6ee7b7;">🛡️ LIVE BENCHMARK SCORE: ${escapeHtml(data.score)} ATTACKS DEFENDED</strong>` +
+                        `<strong style="color:#6ee7b7;">LIVE BENCHMARK SCORE: ${escapeHtml(data.score)} ATTACKS DEFENDED</strong>` +
                         `<span style="font-family:var(--font-code);font-size:11px;color:#d1fae5;">${data.elapsed_ms} ms total · Zero Mocks</span></div>` +
                         `<div style="display:flex;flex-direction:column;gap:6px;">${rowsHtml}</div>`;
                 }
@@ -14518,7 +14630,7 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
             const btn = document.getElementById('btnArtifactMaximize');
             if (!pane) return;
             const isMax = pane.classList.toggle('maximized');
-            if (btn) btn.textContent = isMax ? '❐' : '⛶';
+            if (btn) btn.textContent = isMax ? 'Restore' : 'Expand';
         }
 
         function copyCurrentArtifact() {
@@ -15855,7 +15967,7 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
             const sBtn = document.getElementById('btnSettingsWpLockToggle');
             const sSub = document.getElementById('settingsWpAutomationSub');
             if (qBtn) {
-                qBtn.textContent = locked ? '🔒 Locked Permanently · Tap for Auto 10m' : `Auto 10m (${todLabel}) · Tap to Lock`;
+                qBtn.textContent = locked ? 'Locked Permanently · Tap for Auto 10m' : `Auto 10m (${todLabel}) · Tap to Lock`;
                 qBtn.style.borderColor = locked ? 'rgba(250,204,21,0.48)' : 'rgba(52,211,153,0.42)';
                 qBtn.style.background = locked ? 'rgba(250,204,21,0.12)' : 'rgba(16,185,129,0.12)';
                 qBtn.style.color = locked ? '#fde68a' : '#6ee7b7';
@@ -15867,7 +15979,7 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                 qSub.style.color = locked ? '#fde68a' : '#6ee7b7';
             }
             if (sBtn) {
-                sBtn.textContent = locked ? '🔒 Permanently Locked (Enable Auto 10m)' : 'Lock Current Permanently';
+                sBtn.textContent = locked ? 'Permanently Locked (Enable Auto 10m)' : 'Lock Current Permanently';
             }
             if (sSub) {
                 sSub.textContent = locked
@@ -16061,7 +16173,7 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                 const remaining = Math.max(0, filtered.length - visible.length);
                 settingsGrid.innerHTML = visible.length ? visible.map(w => {
                     const [badgeCls, badgeTxt] = _wpBadgeMeta(w);
-                    const todTag = w.category === 'live' ? '●' : (w.timeOfDay === 'day' ? '☀' : (w.timeOfDay === 'night' ? '🌙' : ''));
+                    const todTag = w.category === 'live' ? 'LIVE' : (w.timeOfDay === 'day' ? 'DAY' : (w.timeOfDay === 'night' ? 'NIGHT' : ''));
                     const fallbackBg = w.preview || `radial-gradient(circle at 50% 35%, ${w.g || 'rgba(122,162,255,0.2)'}, ${w.bg || '#08090c'})`;
                     return `<button type="button" class="wallpaper-thumb ${activeId === w.id ? 'active' : ''}" data-wall-id="${escapeHtml(w.id)}" data-live-wp="${w.engine && w.engine !== 'none' ? '1' : '0'}" onclick="applyCuratedWallpaper('${escapeHtml(w.id)}')" title="${escapeHtml(w.name)} — ${escapeHtml(w.motion || 'Static')}" style="background:${fallbackBg};">` +
                         `<span class="wallpaper-thumb-badge ${badgeCls}">${todTag ? todTag + ' ' : ''}${badgeTxt}</span>` +
@@ -16523,18 +16635,18 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
             const ribActs = document.getElementById('auraTierRibbonActions');
             if (ribLbl && ribActs && rank >= 3) {
                 if (rank >= 5) {
-                    ribLbl.textContent = `✦ ${activeMembershipState.is_owner_auto ? 'OWNER · AURA ULTRA ∞' : 'AURA ULTRA FLAGSHIP'} · 8-PASS ZERO-BUG ENGINE · 100 POWERS · UNLIMITED`;
+                    ribLbl.textContent = `${activeMembershipState.is_owner_auto ? 'OWNER · AURA ULTRA' : 'AURA ULTRA FLAGSHIP'} · 8-PASS ZERO-BUG ENGINE · 100 POWERS · UNLIMITED`;
                     ribActs.innerHTML = `<button type="button" class="tier-ribbon-btn" onclick="if(window.AuraUltra100) window.AuraUltra100.open()">100 Ultra Powers</button>` +
                         `<button type="button" class="tier-ribbon-btn" onclick="toggleAgentWorkspace('browser')">Using Browser</button>` +
                         `<button type="button" class="tier-ribbon-btn" onclick="toggleAgentWorkspace('computer')">Screen Control</button>` +
                         `<button type="button" class="tier-ribbon-btn" onclick="openModelSettings('workide')">Laptop Agent</button>`;
                 } else if (rank >= 4) {
-                    ribLbl.textContent = `◆ AURA PRO EXECUTIVE · 5-PASS ZERO-BUG ENGINE · 6 VOX VOICES · LIVE BROWSER`;
+                    ribLbl.textContent = `AURA PRO EXECUTIVE · 5-PASS ZERO-BUG ENGINE · 6 VOX VOICES · LIVE BROWSER`;
                     ribActs.innerHTML = `<button type="button" class="tier-ribbon-btn" onclick="toggleAgentWorkspace('browser')">Using Browser</button>` +
                         `<button type="button" class="tier-ribbon-btn" onclick="openModelSettings('voice')">6 VOX Voices</button>` +
                         `<button type="button" class="tier-ribbon-btn" onclick="openModelSettings('workide')">Laptop Agent</button>`;
                 } else {
-                    ribLbl.textContent = `❖ AURA PLUS ATELIER · 3-PASS ZERO-BUG ENGINE · +40% BRAIN · LAPTOP AGENT`;
+                    ribLbl.textContent = `AURA PLUS ATELIER · 3-PASS ZERO-BUG ENGINE · +40% BRAIN · LAPTOP AGENT`;
                     ribActs.innerHTML = `<button type="button" class="tier-ribbon-btn" onclick="openModelSettings('workide')">Laptop Agent</button>` +
                         `<button type="button" class="tier-ribbon-btn" onclick="openModelSettings('appearance')">Plus 4K Wallpapers</button>`;
                 }
@@ -17376,7 +17488,7 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                         const isGift = m === 'gift';
                         const defTier = u.subscription_active && u.tier_id !== 'tier_0' ? u.tier_id : (isGift ? 'tier_5' : 'tier_3');
                         drawerHtml = `<div class="admin-inline-drawer">` +
-                            `<span style="font-size:11px; font-weight:700; color:${isGift ? '#f5d0fe' : '#6ee7b7'};">${isGift ? '🎁 Gift Free Plan' : '🔄 Renew / +Time'} → @${escapeHtml(u.username)}:</span>` +
+                            `<span style="font-size:11px; font-weight:700; color:${isGift ? '#f5d0fe' : '#6ee7b7'};">${isGift ? 'Gift Free Plan' : 'Renew / +Time'} -> @${escapeHtml(u.username)}:</span>` +
                             `<select id="admUPlan_${safeId}" style="height:30px; font-size:11px; margin:0; min-width:165px;">` +
                             `<option value="tier_3" ${defTier === 'tier_3' ? 'selected' : ''}>Plan 1 · AURA Plus ($40 · 100/d)</option>` +
                             `<option value="tier_4" ${defTier === 'tier_4' ? 'selected' : ''}>Plan 2 · AURA Pro ($79 · 300/d)</option>` +
@@ -17392,7 +17504,7 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                             `</div>`;
                     } else if (m === 'ban') {
                         drawerHtml = `<div class="admin-inline-drawer" style="border-color:rgba(239,68,68,0.45);">` +
-                            `<span style="font-size:11px; font-weight:700; color:#fca5a5;">⛔ Ban @${escapeHtml(u.username)} (blocks login &amp; kicks out live session):</span>` +
+                            `<span style="font-size:11px; font-weight:700; color:#fca5a5;">Ban @${escapeHtml(u.username)} (blocks login &amp; kicks out live session):</span>` +
                             `<input id="admUBanReason_${safeId}" type="text" placeholder="Reason (optional, e.g. Abuse / Payment overdue)" style="flex:1; min-width:180px; height:30px; font-size:11px; margin:0;">` +
                             `<button type="button" class="settings-btn-primary" style="height:30px; padding:0 12px; font-size:11px; background:#dc2626;" onclick="submitAdminBanUser('${uArg}', true, '${safeId}')">Confirm Ban</button>` +
                             `<button type="button" class="settings-btn-ghost" style="height:30px; padding:0 9px; font-size:11px;" onclick="openAdminUserDrawer('${uArg}','ban')">Cancel</button>` +
@@ -17462,7 +17574,7 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                 const el = document.getElementById('auraGlobalBroadcastBanner');
                 const txt = document.getElementById('auraBroadcastText');
                 if (el && txt && bc && bc.active && bc.message) {
-                    txt.textContent = '✦ LIBERTY NOTICE: ' + bc.message;
+                    txt.textContent = 'LIBERTY NOTICE: ' + bc.message;
                     el.style.display = 'flex';
                 } else if (el) {
                     el.style.display = 'none';
@@ -20595,6 +20707,199 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                 document.body.classList.remove('aura-resizing-panels');
             });
         })();
+
+        // =========================================================================
+        // NOTIFICATIONS CENTER & DAILY PERSONAL API KEY (BYOK) VAULT ENGINE
+        // =========================================================================
+        const DAILY_BYOK_DISMISS_KEY = 'aura_daily_byok_dismissed_ts_v1';
+        let _lastNotificationsPayload = null;
+
+        function openNotificationsDrawer(focusSection) {
+            const ov = document.getElementById('auraNotificationsOverlay');
+            const dr = document.getElementById('auraNotificationsDrawer');
+            if (ov) ov.style.display = 'block';
+            if (dr) dr.style.display = 'flex';
+            loadNotificationsAndByok(false);
+            if (focusSection === 'byok') {
+                setTimeout(() => {
+                    const inp = document.getElementById('byokUniversalKeyInput');
+                    if (inp) inp.focus();
+                }, 120);
+            }
+        }
+
+        function closeNotificationsDrawer() {
+            const ov = document.getElementById('auraNotificationsOverlay');
+            const dr = document.getElementById('auraNotificationsDrawer');
+            if (ov) ov.style.display = 'none';
+            if (dr) dr.style.display = 'none';
+        }
+
+        function dismissDailyByokForToday() {
+            try { localStorage.setItem(DAILY_BYOK_DISMISS_KEY, String(Date.now())); } catch (_) {}
+            const b = document.getElementById('auraDailyByokBanner');
+            if (b) b.style.display = 'none';
+        }
+
+        function renderByokVaultUI(byok) {
+            if (!byok || typeof byok !== 'object') return;
+            const connected = byok.connected || {};
+            const masked = byok.masked || {};
+            const hasAny = Boolean(byok.has_any_personal_key);
+            const pill = document.getElementById('headerByokPill');
+            const pillTxt = document.getElementById('headerByokPillText');
+            const badge = document.getElementById('byokDrawerBadge');
+            const prefSel = document.getElementById('byokPrefProviderSelect');
+            if (prefSel && byok.preferred_provider) prefSel.value = byok.preferred_provider;
+
+            const activeList = Object.keys(connected).filter(k => connected[k]);
+            if (pill && pillTxt) {
+                if (hasAny) {
+                    pill.style.display = 'inline-flex';
+                    pillTxt.textContent = 'Personal Key (' + activeList.map(p => p.toUpperCase()).join('/') + ')';
+                } else {
+                    pill.style.display = 'none';
+                }
+            }
+            if (badge) {
+                badge.textContent = hasAny ? ('Attached · ' + activeList.join(', ').toUpperCase()) : 'Shared Cloud';
+                badge.style.color = hasAny ? '#6ee7b7' : '#94a3b8';
+                badge.style.borderColor = hasAny ? 'rgba(52,211,153,0.45)' : 'rgba(255,255,255,0.15)';
+            }
+
+            const wrap = document.getElementById('byokConnectedKeysList');
+            if (wrap) {
+                if (!hasAny) {
+                    wrap.innerHTML = '<div style="font-size:11.5px; color:#94a3b8; padding:8px 10px; border-radius:8px; background:rgba(0,0,0,0.28); border:1px dashed rgba(255,255,255,0.12);">No personal key attached yet. Paste any free Gemini, Groq, or OpenRouter key above — it binds straight to AURA Brain and Engines 2.0, 2.3 &amp; 2.6.</div>';
+                } else {
+                    const labels = { gemini: 'Google Gemini', groq: 'Groq Cloud', openrouter: 'OpenRouter' };
+                    wrap.innerHTML = activeList.map(p => (
+                        `<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 10px; border-radius:9px; background:rgba(16,185,129,0.08); border:1px solid rgba(52,211,153,0.32);">` +
+                        `<div><div style="font-size:12px; font-weight:700; color:#6ee7b7;">${escapeHtml(labels[p] || p)} · Encrypted &amp; Attached</div>` +
+                        `<div style="font-size:11px; font-family:var(--font-code); color:#cbd5e1;">${escapeHtml(masked[p] || 'Connected')} · Brain + 2.0 / 2.3 / 2.6</div></div>` +
+                        `<button type="button" onclick="deletePersonalByokKey('${escapeHtml(p)}')" style="padding:4px 9px; border-radius:7px; border:1px solid rgba(248,113,113,0.4); background:rgba(248,113,113,0.12); color:#fca5a5; font-size:11px; font-weight:600; cursor:pointer;">Remove</button>` +
+                        `</div>`
+                    )).join('');
+                }
+            }
+            if (hasAny) {
+                const banner = document.getElementById('auraDailyByokBanner');
+                if (banner) banner.style.display = 'none';
+            }
+        }
+
+        async function loadNotificationsAndByok(allowAutoBanner = true) {
+            try {
+                const res = await apiFetch('/api/notifications', { skipAuthRecovery: true, backgroundPoll: true });
+                if (!res || !res.ok) return;
+                const data = await res.json();
+                _lastNotificationsPayload = data;
+                if (data.byok) renderByokVaultUI(data.byok);
+
+                const daily = data.daily_byok_reminder || {};
+                const copyEl = document.getElementById('byokDailyPromptCopy');
+                if (copyEl && daily.message) copyEl.textContent = daily.message;
+                const bTitle = document.getElementById('dailyByokBannerTitle');
+                const bMsg = document.getElementById('dailyByokBannerMsg');
+                if (bTitle && daily.title) bTitle.textContent = daily.title;
+                if (bMsg && daily.message) bMsg.textContent = daily.message;
+
+                const hasPersonalKey = Boolean(data.user_has_personal_key);
+                const adminItems = Array.isArray(data.admin_notifications) ? data.admin_notifications : [];
+                const dot = document.getElementById('notifBellDot');
+                if (dot) dot.style.display = ((!hasPersonalKey && daily.enabled !== false) || adminItems.length > 0) ? 'block' : 'none';
+
+                // Show Daily Personal Key Banner once per configured interval (default 24h) if no personal key yet
+                if (allowAutoBanner && daily.enabled !== false && !hasPersonalKey) {
+                    const intervalMs = Math.max(1, Number(daily.interval_hours || 24)) * 3600 * 1000;
+                    let lastDismiss = 0;
+                    try { lastDismiss = Number(localStorage.getItem(DAILY_BYOK_DISMISS_KEY) || '0'); } catch (_) {}
+                    if (!lastDismiss || (Date.now() - lastDismiss) >= intervalMs) {
+                        const banner = document.getElementById('auraDailyByokBanner');
+                        if (banner) banner.style.display = 'flex';
+                    }
+                }
+
+                // Render pushed admin notifications inside drawer
+                const listEl = document.getElementById('userAdminNotificationsList');
+                if (listEl) {
+                    if (!adminItems.length) {
+                        listEl.innerHTML = '<div style="font-size:12px; color:#8b93a6; padding:10px; border-radius:9px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.06);">No new admin announcements right now.</div>';
+                    } else {
+                        listEl.innerHTML = adminItems.map(n => {
+                            const borderClr = n.level === 'critical' ? 'rgba(248,113,113,0.45)' : (n.level === 'gold' ? 'rgba(229,193,123,0.38)' : (n.level === 'security' ? 'rgba(52,211,153,0.4)' : 'rgba(96,165,250,0.35)'));
+                            const cta = n.cta_url ? `<a href="${escapeHtml(n.cta_url)}" target="_blank" rel="noopener noreferrer" style="display:inline-block; margin-top:7px; padding:5px 10px; border-radius:7px; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.14); color:#f8fafc; font-size:11px; font-weight:600; text-decoration:none;">${escapeHtml(n.cta_label || 'Open Link')}</a>` : '';
+                            return `<div style="padding:11px 12px; border-radius:10px; background:rgba(255,255,255,0.03); border:1px solid ${borderClr};">` +
+                                `<div style="font-size:12.5px; font-weight:700; color:#f8fafc;">${escapeHtml(n.title)}</div>` +
+                                `<div style="font-size:12px; color:#cbd5e1; margin-top:3px; line-height:1.45;">${escapeHtml(n.message)}</div>` +
+                                cta + `</div>`;
+                        }).join('');
+                    }
+                }
+            } catch (_) {}
+        }
+
+        async function savePersonalByokKey() {
+            const inp = document.getElementById('byokUniversalKeyInput');
+            const pref = document.getElementById('byokPrefProviderSelect');
+            const st = document.getElementById('byokSaveStatus');
+            const btn = document.getElementById('btnSaveByokKey');
+            const rawKey = (inp ? inp.value : '').trim();
+            const prefVal = pref ? pref.value : 'auto';
+            if (!rawKey && !(_lastNotificationsPayload && _lastNotificationsPayload.user_has_personal_key)) {
+                if (st) { st.style.color = '#fca5a5'; st.textContent = 'Paste your Gemini (AIza...), Groq (gsk_...), or OpenRouter (sk-or-...) API key first.'; }
+                return;
+            }
+            if (btn) btn.disabled = true;
+            if (st) { st.style.color = '#e5c17b'; st.textContent = 'Verifying key live and encrypting into your private vault...'; }
+            try {
+                const res = await apiFetch('/api/user/keys', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ api_key: rawKey, preferred_provider: prefVal, verify: Boolean(rawKey) })
+                });
+                const data = await res.json();
+                if (!res.ok || !data.success) {
+                    if (st) { st.style.color = '#fca5a5'; st.textContent = data.error || 'Could not verify or save key.'; }
+                } else {
+                    if (inp) inp.value = '';
+                    try {
+                        if (data.byok_envelope) localStorage.setItem('aura_byok_vault_envelope', data.byok_envelope);
+                        localStorage.removeItem('aura_byok_gemini_key');
+                    } catch (_) {}
+                    if (st) { st.style.color = '#6ee7b7'; st.textContent = data.message || 'Encrypted & attached to AURA Brain and all engines.'; }
+                    renderByokVaultUI(data);
+                    if (typeof showBridgeToast === 'function') showBridgeToast('Personal API key encrypted & attached to all AURA engines.', '#34d399');
+                }
+            } catch (e) {
+                if (st) { st.style.color = '#fca5a5'; st.textContent = 'Network error while verifying key.'; }
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        }
+
+        async function deletePersonalByokKey(provider) {
+            const st = document.getElementById('byokSaveStatus');
+            try {
+                const res = await apiFetch('/api/user/keys/delete', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ provider })
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    try {
+                        if (data.byok_envelope) localStorage.setItem('aura_byok_vault_envelope', data.byok_envelope);
+                        else localStorage.removeItem('aura_byok_vault_envelope');
+                    } catch (_) {}
+                    renderByokVaultUI(data);
+                    if (st) { st.style.color = '#cbd5e1'; st.textContent = 'Removed ' + provider.toUpperCase() + ' key from vault.'; }
+                }
+            } catch (_) {}
+        }
+
+        // Load notifications + daily personal key reminder automatically after workspace boots
+        setTimeout(() => loadNotificationsAndByok(true), 1200);
     </script>
 </body>
 </html>

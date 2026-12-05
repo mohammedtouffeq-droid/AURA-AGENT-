@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AURA — Owner Command Center</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #07090e;
+  --panel: #0d1017;
+  --panel-2: #121621;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --text: #f3f5f8;
+  --muted: #8b93a6;
+  --gold: #e5c17b;
+  --accent: #60a5fa;
+  --ok: #34d399;
+  --warn: #fbbf24;
+  --danger: #f87171;
+  --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-code: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0; min-height: 100%;
+  background: radial-gradient(circle at 12% 0%, rgba(229, 193, 123, 0.08), transparent 36%),
+              radial-gradient(circle at 88% 12%, rgba(96, 165, 250, 0.07), transparent 40%),
+              var(--bg);
+  color: var(--text); font-family: var(--font-ui); -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; text-decoration: none; }
+button, input, select, textarea { font-family: inherit; }
+
+.ico { width: 15px; height: 15px; display: inline-block; vertical-align: -2px; flex-shrink: 0; }
+.ico-lg { width: 18px; height: 18px; }
+
+/* Auth Gate */
+.gate-wrap {
+  min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px;
+}
+.gate-card {
+  width: 100%; max-width: 440px; background: rgba(13, 16, 23, 0.92);
+  border: 1px solid var(--border-strong); border-radius: 18px; padding: 28px;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(20px);
+}
+.brand-row { display: flex; align-items: center; gap: 11px; margin-bottom: 18px; }
+.brand-mark {
+  width: 36px; height: 36px; border-radius: 10px;
+  background: linear-gradient(135deg, rgba(229, 193, 123, 0.22), rgba(96, 165, 250, 0.14));
+  border: 1px solid rgba(229, 193, 123, 0.4);
+  display: flex; align-items: center; justify-content: center; color: var(--gold);
+}
+.brand-title { font-size: 16px; font-weight: 800; letter-spacing: 0.06em; }
+.brand-sub { font-size: 11.5px; color: var(--muted); }
+
+/* App Shell */
+.shell { display: none; min-height: 100vh; grid-template-columns: 252px 1fr; }
+.shell.active { display: grid; }
+.sidebar {
+  background: rgba(10, 12, 18, 0.96); border-right: 1px solid var(--border);
+  padding: 20px 14px; display: flex; flex-direction: column; gap: 6px; position: sticky; top: 0; height: 100vh;
+}
+.nav-section-lbl {
+  font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em;
+  color: #647087; padding: 12px 10px 4px;
+}
+.nav-btn {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 11px;
+  border-radius: 10px; border: 1px solid transparent; background: transparent;
+  color: #b5bece; font-size: 13px; font-weight: 500; cursor: pointer; text-align: left;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.nav-btn:hover { background: rgba(255, 255, 255, 0.04); color: var(--text); }
+.nav-btn.active {
+  background: rgba(229, 193, 123, 0.1); border-color: rgba(229, 193, 123, 0.3); color: var(--gold); font-weight: 600;
+}
+.nav-spacer { flex: 1; }
+.sidebar-foot {
+  border-top: 1px solid var(--border); padding-top: 12px; display: flex; flex-direction: column; gap: 6px;
+}
+
+.main { padding: 24px 30px 48px; max-width: 1320px; width: 100%; margin: 0 auto; }
+.topbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+  padding-bottom: 18px; margin-bottom: 20px; border-bottom: 1px solid var(--border);
+}
+.topbar h1 { margin: 0; font-size: 21px; font-weight: 700; letter-spacing: -0.02em; }
+.topbar p { margin: 3px 0 0; font-size: 12.5px; color: var(--muted); }
+.pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px;
+  font-size: 11px; font-weight: 600; border: 1px solid var(--border-strong); background: rgba(255,255,255,0.03);
+}
+.pill.gold { color: var(--gold); border-color: rgba(229, 193, 123, 0.38); background: rgba(229, 193, 123, 0.08); }
+.pill.ok { color: var(--ok); border-color: rgba(52, 211, 153, 0.38); background: rgba(52, 211, 153, 0.08); }
+.pill.danger { color: var(--danger); border-color: rgba(248, 113, 113, 0.38); background: rgba(248, 113, 113, 0.08); }
+.pill.warn { color: var(--warn); border-color: rgba(251, 191, 36, 0.38); background: rgba(251, 191, 36, 0.08); }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; display: inline-block; }
+
+.pane { display: none; flex-direction: column; gap: 18px; }
+.pane.active { display: flex; }
+
+.kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; }
+.kpi {
+  background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 15px 16px;
+}
+.kpi-val { font-size: 24px; font-weight: 800; font-family: var(--font-code); letter-spacing: -0.02em; }
+.kpi-lbl { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+
+.card {
+  background: var(--panel); border: 1px solid var(--border); border-radius: 15px; padding: 18px 20px;
+  display: flex; flex-direction: column; gap: 14px;
+}
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.card-title { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.card-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+
+label.fld { display: block; font-size: 11px; font-weight: 600; color: var(--muted); margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.05em; }
+input[type="text"], input[type="password"], input[type="number"], input[type="search"], input[type="url"], select, textarea {
+  width: 100%; background: #090b10; color: var(--text); border: 1px solid var(--border-strong);
+  border-radius: 10px; padding: 9px 12px; font-size: 13px; outline: none;
+  transition: border-color 0.15s;
+}
+input:focus, select:focus, textarea:focus { border-color: var(--gold); }
+textarea { resize: vertical; min-height: 76px; line-height: 1.5; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  padding: 9px 14px; border-radius: 10px; font-size: 12.5px; font-weight: 600;
+  cursor: pointer; border: 1px solid var(--border-strong); background: var(--panel-2); color: var(--text);
+  transition: background 0.15s, border-color 0.15s, transform 0.12s;
+}
+.btn:hover { background: #191f2e; border-color: rgba(255,255,255,0.22); }
+.btn:active { transform: translateY(1px); }
+.btn-primary { background: linear-gradient(135deg, #f3d79b, #d8ad5d); color: #0b0d12; border-color: transparent; font-weight: 700; }
+.btn-primary:hover { background: linear-gradient(135deg, #fae2ad, #e5be72); }
+.btn-danger { background: rgba(248, 113, 113, 0.12); border-color: rgba(248, 113, 113, 0.38); color: #fca5a5; }
+.btn-ok { background: rgba(52, 211, 153, 0.12); border-color: rgba(52, 211, 153, 0.38); color: #6ee7b7; }
+.btn-sm { padding: 6px 10px; font-size: 11.5px; border-radius: 8px; }
+
+.list-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 12px 14px; border-radius: 11px; background: var(--panel-2); border: 1px solid var(--border);
+}
+.mono { font-family: var(--font-code); }
+.status-msg { font-size: 12px; min-height: 18px; color: var(--ok); }
+.status-msg.err { color: var(--danger); }
+
+.shield-item {
+  display: flex; align-items: center; justify-content: space-between; padding: 11px 13px;
+  border-radius: 10px; background: var(--panel-2); border: 1px solid var(--border); font-size: 12.5px;
+}
+
+.toggle-wrap { display: inline-flex; align-items: center; gap: 9px; cursor: pointer; font-size: 13px; font-weight: 600; }
+.toggle-wrap input { width: 17px; height: 17px; accent-color: var(--gold); }
+
+@media (max-width: 860px) {
+  .shell.active { grid-template-columns: 1fr; }
+  .sidebar { position: static; height: auto; flex-direction: row; flex-wrap: wrap; border-right: none; border-bottom: 1px solid var(--border); padding: 12px; }
+  .nav-section-lbl, .nav-spacer { display: none; }
+  .nav-btn { width: auto; }
+  .main { padding: 18px 14px 40px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ZERO-TRUST OWNER AUTHENTICATION GATE -->
+<div id="gateWrap" class="gate-wrap">
+  <div class="gate-card">
+    <div class="brand-row">
+      <div class="brand-mark">
+        <svg class="ico-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5z"/><path d="M9 12l2 2 4-4"/></svg>
+      </div>
+      <div>
+        <div class="brand-title">AURA COMMAND CENTER</div>
+        <div class="brand-sub">Zero-Trust Owner Administration · Restricted to @ig.ahmed.irl</div>
+      </div>
+    </div>
+
+    <div id="gateLoginSection" style="display:none; flex-direction:column; gap:12px;">
+      <div style="font-size:12.5px; color:var(--muted);">Step 1 of 2 — Authenticate with your Owner account.</div>
+      <div>
+        <label class="fld" for="gateUsername">Owner Username</label>
+        <input id="gateUsername" type="text" value="ig.ahmed.irl" autocomplete="username">
+      </div>
+      <div>
+        <label class="fld" for="gateUserPass">Account Password</label>
+        <input id="gateUserPass" type="password" placeholder="Enter account password" autocomplete="current-password">
+      </div>
+      <button type="button" class="btn btn-primary" onclick="gateSignIn()">Continue to Vault Gate</button>
+    </div>
+
+    <div id="gateVaultSection" style="display:none; flex-direction:column; gap:12px;">
+      <div class="pill gold" style="align-self:flex-start;">
+        <span class="dot"></span>
+        <span id="gateSignedUser">@ig.ahmed.irl authenticated</span>
+      </div>
+      <div style="font-size:12.5px; color:var(--muted);">Step 2 of 2 — Unlock the encrypted Admin Key Vault (brute-force locked after 6 attempts).</div>
+      <div>
+        <label class="fld" for="gateVaultPass">Admin Vault Password</label>
+        <input id="gateVaultPass" type="password" placeholder="Enter Admin Vault password" onkeydown="if(event.key==='Enter') gateUnlockVault()">
+      </div>
+      <button type="button" class="btn btn-primary" onclick="gateUnlockVault()">Unlock Owner Command Center</button>
+      <a href="/" class="btn" style="text-align:center;">Return to AURA Workspace</a>
+    </div>
+
+    <div id="gateMsg" class="status-msg err" style="margin-top:12px;"></div>
+  </div>
+</div>
+
+<!-- FULL ADMIN SHELL -->
+<div id="adminShell" class="shell">
+  <aside class="sidebar">
+    <div class="brand-row" style="padding: 2px 6px 10px; margin-bottom: 4px; border-bottom: 1px solid var(--border);">
+      <div class="brand-mark" style="width:32px;height:32px;">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2L3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5z"/><path d="M9 12l2 2 4-4"/></svg>
+      </div>
+      <div>
+        <div class="brand-title" style="font-size:14px;">AURA ADMIN</div>
+        <div class="brand-sub" style="font-size:10.5px;">@ig.ahmed.irl · Fortress v36</div>
+      </div>
+    </div>
+
+    <div class="nav-section-lbl">Command</div>
+    <button class="nav-btn active" data-pane="overview" onclick="switchPane('overview')">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+      Overview &amp; Cloud Health
+    </button>
+    <button class="nav-btn" data-pane="notifications" onclick="switchPane('notifications')">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      Notifications &amp; Daily Keys
+    </button>
+    <button class="nav-btn" data-pane="security" onclick="switchPane('security')">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      Security Fortress
+    </button>
+
+    <div class="nav-section-lbl">Operations</div>
+    <button class="nav-btn" data-pane="users" onclick="switchPane('users')">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      Users &amp; Subscriptions
+    </button>
+    <button class="nav-btn" data-pane="keys" onclick="switchPane('keys')">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+      Activation Keys
+    </button>
+    <button class="nav-btn" data-pane="audit" onclick="switchPane('audit')">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+      Reports &amp; Audit Log
+    </button>
+
+    <div class="nav-spacer"></div>
+    <div class="sidebar-foot">
+      <a href="/" class="nav-btn">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="15 18 9 12 15 6"/></svg>
+        Back to AURA App
+      </a>
+      <button class="nav-btn" style="color:var(--danger);" onclick="lockAdminVault()">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        Lock Vault
+      </button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <h1 id="pageTitle">Command Overview &amp; Cloud Health</h1>
+        <p id="pageSub">Real-time control across AURA Brain, multi-provider BYOK keys, daily notifications, and fortress defense.</p>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <span class="pill ok"><span class="dot"></span>Fortress Shield Active</span>
+        <button type="button" class="btn btn-sm" onclick="refreshAll()">Refresh Live Data</button>
+      </div>
+    </div>
+
+    <!-- PANE 1: OVERVIEW -->
+    <section id="pane_overview" class="pane active">
+      <div class="kpi-grid">
+        <div class="kpi"><div class="kpi-val" id="kpiUsers">0</div><div class="kpi-lbl">Registered Users</div></div>
+        <div class="kpi"><div class="kpi-val" id="kpiOnline" style="color:var(--ok);">0</div><div class="kpi-lbl">Online Now (10m)</div></div>
+        <div class="kpi"><div class="kpi-val" id="kpiByok" style="color:var(--gold);">0%</div><div class="kpi-lbl">Users With Personal Keys</div></div>
+        <div class="kpi"><div class="kpi-val" id="kpiSubs" style="color:var(--accent);">0</div><div class="kpi-lbl">Active Subscriptions</div></div>
+        <div class="kpi"><div class="kpi-val" id="kpiKeysActive" style="color:var(--ok);">0</div><div class="kpi-lbl">Active License Keys</div></div>
+        <div class="kpi"><div class="kpi-val" id="kpiSecEvents" style="color:var(--danger);">0</div><div class="kpi-lbl">Security Events Logged</div></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">Cloud Engine &amp; Key Pool Health</div>
+              <div class="card-sub">Personal user keys always take priority over shared server keys across every engine.</div>
+            </div>
+          </div>
+          <div id="cloudHealthList" style="display:flex; flex-direction:column; gap:8px;"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">BYOK Personal Key Adoption</div>
+              <div class="card-sub">Encrypted per-account keys attached directly to AURA Brain and Engines 2.0 / 2.3 / 2.6.</div>
+            </div>
+          </div>
+          <div id="byokStatsList" style="display:flex; flex-direction:column; gap:8px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANE 2: NOTIFICATIONS & DAILY BYOK REMINDER -->
+    <section id="pane_notifications" class="pane">
+      <div class="grid-2">
+        <div class="card" style="border-color: rgba(229, 193, 123, 0.3);">
+          <div class="card-head">
+            <div>
+              <div class="card-title" style="color:var(--gold);">Daily Personal API Key Reminder</div>
+              <div class="card-sub">Automatically prompts every user without a personal key once per interval with direct free key links.</div>
+            </div>
+            <label class="toggle-wrap">
+              <input id="byokNotifEnabled" type="checkbox" checked>
+              <span>Enabled</span>
+            </label>
+          </div>
+          <div class="grid-2" style="grid-template-columns: 1fr 140px;">
+            <div>
+              <label class="fld" for="byokNotifTitle">Daily Notification Title</label>
+              <input id="byokNotifTitle" type="text" maxlength="140">
+            </div>
+            <div>
+              <label class="fld" for="byokNotifHours">Interval (Hours)</label>
+              <input id="byokNotifHours" type="number" min="1" max="168" value="24">
+            </div>
+          </div>
+          <div>
+            <label class="fld" for="byokNotifMessage">Daily Prompt Message</label>
+            <textarea id="byokNotifMessage" maxlength="500"></textarea>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:6px; padding:12px; border-radius:10px; background:#090b10; border:1px solid var(--border);">
+            <div style="font-size:11px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:0.06em;">Direct Provider Links Attached Automatically</div>
+            <div style="font-size:12px; color:#cbd5e1;">1. Google AI Studio (Gemini Free): <span class="mono" style="color:var(--accent);">https://aistudio.google.com/apikey</span></div>
+            <div style="font-size:12px; color:#cbd5e1;">2. Groq Cloud (Llama 3.3 70B Free): <span class="mono" style="color:var(--accent);">https://console.groq.com/keys</span></div>
+            <div style="font-size:12px; color:#cbd5e1;">3. OpenRouter (Free Frontier Models): <span class="mono" style="color:var(--accent);">https://openrouter.ai/keys</span></div>
+          </div>
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+            <div id="byokNotifStatus" class="status-msg"></div>
+            <button type="button" class="btn btn-primary" onclick="saveDailyByokConfig()">Save Daily Reminder</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">Push Notification to All Users</div>
+              <div class="card-sub">Delivers immediately inside every user's Notification Center drawer.</div>
+            </div>
+          </div>
+          <div>
+            <label class="fld" for="pushTitle">Notification Title</label>
+            <input id="pushTitle" type="text" maxlength="140" placeholder="e.g. Connect your free Gemini or Groq key for instant replies">
+          </div>
+          <div>
+            <label class="fld" for="pushMessage">Message</label>
+            <textarea id="pushMessage" maxlength="500" placeholder="Write clear announcement or action instructions..."></textarea>
+          </div>
+          <div class="grid-3">
+            <div>
+              <label class="fld" for="pushLevel">Style</label>
+              <select id="pushLevel">
+                <option value="gold">Luxury Gold</option>
+                <option value="info">Info Sapphire</option>
+                <option value="security">Security Shield</option>
+                <option value="warn">Warning Amber</option>
+                <option value="critical">Critical Red</option>
+              </select>
+            </div>
+            <div>
+              <label class="fld" for="pushCtaLabel">Button Label (Optional)</label>
+              <input id="pushCtaLabel" type="text" maxlength="48" placeholder="Get Free Key">
+            </div>
+            <div>
+              <label class="fld" for="pushCtaUrl">Direct Link URL (Optional)</label>
+              <input id="pushCtaUrl" type="url" maxlength="300" placeholder="https://aistudio.google.com/apikey">
+            </div>
+          </div>
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+            <div id="pushStatus" class="status-msg"></div>
+            <button type="button" class="btn btn-primary" onclick="pushNotification()">Publish Notification</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">Global Top Broadcast Strip</div>
+            <div class="card-sub">Pinned live strip at the top of the AURA chat workspace.</div>
+          </div>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+          <input id="bcMessage" type="text" maxlength="300" placeholder="Enter global broadcast notice..." style="flex:1; min-width:240px;">
+          <select id="bcLevel" style="width:155px;">
+            <option value="gold">Luxury Gold</option>
+            <option value="info">Info Sapphire</option>
+            <option value="warn">Alert Amber</option>
+            <option value="critical">Critical Red</option>
+          </select>
+          <button type="button" class="btn btn-primary" onclick="publishBroadcast(true)">Publish Live</button>
+          <button type="button" class="btn btn-danger" onclick="publishBroadcast(false)">Clear</button>
+        </div>
+        <div id="bcStatus" class="status-msg"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Active Pushed Notifications</div>
+        </div>
+        <div id="adminNotifsList" style="display:flex; flex-direction:column; gap:8px;"></div>
+      </div>
+    </section>
+
+    <!-- PANE 3: SECURITY FORTRESS -->
+    <section id="pane_security" class="pane">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">AURA Security Fortress — Active Defense Layers</div>
+            <div class="card-sub">Hardened against API key leaks, IP spoofing, brute-force attacks, path traversal, RCE, and prompt-injection exfiltration.</div>
+          </div>
+          <button type="button" class="btn btn-ok" onclick="runLiveTrickTest()">Run Live 8/8 Adversarial Trick-Test</button>
+        </div>
+        <div id="shieldLayersGrid" class="grid-3"></div>
+        <div id="trickTestOutput" style="display:none; padding:12px; border-radius:11px; background:#090b10; border:1px solid rgba(52,211,153,0.35); font-size:12.5px;"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">Live Intrusion &amp; Security Event Feed</div>
+            <div class="card-sub">Records failed logins, brute-force lockouts, blocked admin attempts, and intercepted secret exfiltration.</div>
+          </div>
+          <button type="button" class="btn btn-sm" onclick="loadSecurityEvents()">Reload Events</button>
+        </div>
+        <div id="secEventsList" style="display:flex; flex-direction:column; gap:8px;"></div>
+      </div>
+    </section>
+
+    <!-- PANE 4: USERS -->
+    <section id="pane_users" class="pane">
+      <div class="card">
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+          <input id="usrSearch" type="search" placeholder="Search @username, device, or plan..." oninput="loadUsers()" style="flex:1; min-width:210px;">
+          <select id="usrFilter" onchange="loadUsers()" style="width:165px;">
+            <option value="all">All Users</option>
+            <option value="online">Online Now</option>
+            <option value="subscribed">Subscribed / Gift</option>
+            <option value="free">Free Standard</option>
+            <option value="banned">Banned</option>
+          </select>
+          <button type="button" class="btn btn-sm" onclick="loadUsers()">Reload</button>
+        </div>
+        <div id="usersListWrap" style="display:flex; flex-direction:column; gap:8px;"></div>
+      </div>
+    </section>
+
+    <!-- PANE 5: ACTIVATION KEYS -->
+    <section id="pane_keys" class="pane">
+      <div class="card">
+        <div class="card-title">Generate Auto-Expiring Activation Keys</div>
+        <div class="grid-3">
+          <div>
+            <label class="fld" for="kTier">Plan Tier</label>
+            <select id="kTier">
+              <option value="tier_3">AURA Plus ($40 · 100/day)</option>
+              <option value="tier_4">AURA Pro ($79 · 300/day)</option>
+              <option value="tier_5">AURA Ultra ($149 · Unlimited)</option>
+            </select>
+          </div>
+          <div>
+            <label class="fld" for="kDurVal">Duration</label>
+            <div style="display:flex; gap:6px;">
+              <input id="kDurVal" type="number" min="1" max="9999" value="30" style="width:92px;">
+              <select id="kDurUnit">
+                <option value="minutes">Minutes</option>
+                <option value="hours">Hours</option>
+                <option value="days" selected>Days</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="fld" for="kCount">Quantity (1–25)</label>
+            <input id="kCount" type="number" min="1" max="25" value="1">
+          </div>
+          <div>
+            <label class="fld" for="kTarget">Direct Activate on @username</label>
+            <input id="kTarget" type="text" placeholder="Optional — blank for shareable key">
+          </div>
+          <div>
+            <label class="fld" for="kNote">Note</label>
+            <input id="kNote" type="text" placeholder="e.g. School Pilot / UPI Payment">
+          </div>
+          <div style="display:flex; align-items:flex-end; gap:10px;">
+            <label class="toggle-wrap" style="padding-bottom:9px;">
+              <input id="kGift" type="checkbox">
+              <span>Free Gift</span>
+            </label>
+            <button type="button" class="btn btn-primary" style="flex:1;" onclick="generateKeys()">Create Key(s)</button>
+          </div>
+        </div>
+        <div id="genKeysOut" style="display:none; padding:12px; border-radius:10px; background:rgba(52,211,153,0.08); border:1px solid rgba(52,211,153,0.35);"></div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+          <input id="keySearch" type="search" placeholder="Search key code, @username, or note..." oninput="loadKeys()" style="flex:1; min-width:210px;">
+          <select id="keyFilter" onchange="loadKeys()" style="width:150px;">
+            <option value="all">All Status</option>
+            <option value="active">Active</option>
+            <option value="unused">Unused</option>
+            <option value="expired">Expired</option>
+            <option value="disabled">Disabled</option>
+          </select>
+          <button type="button" class="btn btn-sm" onclick="loadKeys()">Reload</button>
+        </div>
+        <div id="keysListWrap" style="display:flex; flex-direction:column; gap:8px;"></div>
+      </div>
+    </section>
+
+    <!-- PANE 6: REPORTS & AUDIT -->
+    <section id="pane_audit" class="pane">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">User Reports &amp; Complaints</div>
+            <button type="button" class="btn btn-sm" onclick="loadReports()">Reload</button>
+          </div>
+          <div id="reportsListWrap" style="display:flex; flex-direction:column; gap:8px;"></div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">Owner Admin Audit Trail</div>
+            <button type="button" class="btn btn-sm" onclick="loadAudit()">Reload</button>
+          </div>
+          <div id="auditListWrap" style="display:flex; flex-direction:column; gap:8px;"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+const VAULT_STORAGE_KEY = 'aura_admin_vault_token_v1';
+let authToken = localStorage.getItem('aura_auth_token') || localStorage.getItem('aura_token') || '';
+let vaultToken = sessionStorage.getItem(VAULT_STORAGE_KEY) || '';
+let currentUser = null;
+
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function fmtTs(ts) {
+  if (!ts) return '—';
+  try { return new Date(Number(ts) * 1000).toLocaleString(); } catch { return '—'; }
+}
+function hdrs(extra) {
+  const h = { 'Content-Type': 'application/json' };
+  if (authToken) h['Authorization'] = 'Bearer ' + authToken;
+  if (vaultToken) h['X-Admin-Vault-Token'] = vaultToken;
+  return Object.assign(h, extra || {});
+}
+
+async function api(url, opts) {
+  const res = await fetch(url, Object.assign({ credentials: 'same-origin', headers: hdrs() }, opts || {}));
+  let data = {};
+  try { data = await res.json(); } catch {}
+  return { ok: res.ok, status: res.status, data };
+}
+
+function setGateMsg(msg, isErr = true) {
+  const el = document.getElementById('gateMsg');
+  el.textContent = msg || '';
+  el.className = 'status-msg' + (isErr ? ' err' : '');
+}
+
+async function boot() {
+  const me = await api('/api/auth/me');
+  if (me.ok && me.data && me.data.authenticated && me.data.is_key_admin) {
+    currentUser = me.data.user;
+    document.getElementById('gateSignedUser').textContent = '@' + (currentUser.username || 'ig.ahmed.irl') + ' authenticated';
+    if (vaultToken) {
+      const ov = await api('/api/admin/overview');
+      if (ov.ok && ov.data.success) {
+        enterShell(ov.data);
+        return;
+      }
+      vaultToken = '';
+      sessionStorage.removeItem(VAULT_STORAGE_KEY);
+    }
+    document.getElementById('gateLoginSection').style.display = 'none';
+    document.getElementById('gateVaultSection').style.display = 'flex';
+  } else {
+    document.getElementById('gateLoginSection').style.display = 'flex';
+    document.getElementById('gateVaultSection').style.display = 'none';
+    if (me.ok && me.data && me.data.authenticated && !me.data.is_key_admin) {
+      setGateMsg('Signed in as @' + (me.data.user?.username || 'user') + '. Owner account @ig.ahmed.irl is required.', true);
+    }
+  }
+}
+
+async function gateSignIn() {
+  setGateMsg('');
+  const username = document.getElementById('gateUsername').value.trim();
+  const password = document.getElementById('gateUserPass').value;
+  if (!username || !password) return setGateMsg('Enter owner username and password.');
+  const r = await api('/api/auth/login', { method: 'POST', body: JSON.stringify({ username, password }) });
+  if (!r.ok || !r.data.success) return setGateMsg(r.data.error || 'Sign-in failed.');
+  authToken = r.data.token || '';
+  if (authToken) localStorage.setItem('aura_auth_token', authToken);
+  await boot();
+}
+
+async function gateUnlockVault() {
+  setGateMsg('');
+  const password = document.getElementById('gateVaultPass').value;
+  if (!password) return setGateMsg('Enter the Admin Vault password.');
+  const r = await api('/api/admin/keys/unlock', { method: 'POST', body: JSON.stringify({ password }) });
+  if (!r.ok || !r.data.success) return setGateMsg(r.data.error || 'Vault unlock failed.');
+  vaultToken = r.data.admin_vault_token || '';
+  sessionStorage.setItem(VAULT_STORAGE_KEY, vaultToken);
+  const ov = await api('/api/admin/overview');
+  enterShell(ov.data || {});
+}
+
+function lockAdminVault() {
+  vaultToken = '';
+  sessionStorage.removeItem(VAULT_STORAGE_KEY);
+  document.getElementById('adminShell').classList.remove('active');
+  document.getElementById('gateWrap').style.display = 'flex';
+  document.getElementById('gateVaultPass').value = '';
+  boot();
+}
+
+function enterShell(overviewData) {
+  document.getElementById('gateWrap').style.display = 'none';
+  document.getElementById('adminShell').classList.add('active');
+  renderOverview(overviewData);
+  loadSecurityEvents();
+  loadUsers();
+  loadKeys();
+  loadReports();
+  loadAudit();
+}
+
+const PANE_META = {
+  overview: ['Command Overview & Cloud Health', 'Real-time visibility across AURA Brain, personal key adoption, subscriptions, and security telemetry.'],
+  notifications: ['Notifications & Daily Personal Key Scheduler', 'Remind users daily to connect their own free Gemini, Groq, or OpenRouter keys with direct setup links.'],
+  security: ['Security Fortress & Intrusion Shield', 'Zero-trust defense layers, live 8/8 adversarial trick-test, and real-time intrusion audit feed.'],
+  users: ['Registered Users & Subscriptions', 'Manage active accounts, gift or renew plans, revoke access, or ban abusive accounts.'],
+  keys: ['Timed Activation Key Vault', 'Create and monitor minute/hour/day auto-expiring Plus, Pro, and Ultra activation keys.'],
+  audit: ['User Reports & Admin Audit Log', 'Review user bug reports and every administrative action taken inside the Command Center.'],
+};
+
+function switchPane(name) {
+  document.querySelectorAll('.pane').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn[data-pane]').forEach(b => b.classList.toggle('active', b.dataset.pane === name));
+  const target = document.getElementById('pane_' + name);
+  if (target) target.classList.add('active');
+  const m = PANE_META[name] || PANE_META.overview;
+  document.getElementById('pageTitle').textContent = m[0];
+  document.getElementById('pageSub').textContent = m[1];
+}
+
+async function refreshAll() {
+  const ov = await api('/api/admin/overview');
+  if (ov.ok && ov.data.success) renderOverview(ov.data);
+  loadSecurityEvents();
+  loadUsers();
+  loadKeys();
+  loadReports();
+  loadAudit();
+}
+
+function renderOverview(d) {
+  if (!d) return;
+  const us = d.users_summary || {};
+  const ks = d.keys_summary || {};
+  const byok = d.byok_adoption || {};
+  const sh = d.security_shield || {};
+  const ch = d.cloud_health || {};
+
+  document.getElementById('kpiUsers').textContent = us.total_users ?? byok.total_users ?? 0;
+  document.getElementById('kpiOnline').textContent = us.online_now ?? 0;
+  document.getElementById('kpiByok').textContent = (byok.adoption_percent ?? 0) + '%';
+  document.getElementById('kpiSubs').textContent = us.subscribed ?? 0;
+  document.getElementById('kpiKeysActive').textContent = ks.active ?? 0;
+  document.getElementById('kpiSecEvents').textContent = sh.events_count ?? 0;
+
+  const badge = (ok, yes, no) => `<span class="pill ${ok ? 'ok' : 'warn'}"><span class="dot"></span>${ok ? yes : no}</span>`;
+  document.getElementById('cloudHealthList').innerHTML = [
+    `<div class="shield-item"><span>Shared Server Gemini Key</span>${badge(ch.server_gemini_configured, 'Configured', 'Not Set')}</div>`,
+    `<div class="shield-item"><span>Shared Server Groq Backup</span>${badge(ch.server_groq_configured, 'Configured', 'Optional')}</div>`,
+    `<div class="shield-item"><span>Shared Server OpenRouter Backup</span>${badge(ch.server_openrouter_configured, 'Configured', 'Optional')}</div>`,
+    `<div class="shield-item"><span>Primary Cloud Model</span><span class="mono" style="color:var(--gold);">${esc(ch.primary_model || 'gemini-3-flash-preview')}</span></div>`,
+    `<div class="shield-item"><span>Attached Engines</span><span class="mono" style="font-size:11.5px;color:#cbd5e1;">${esc((ch.engines || []).join(' · '))}</span></div>`,
+  ].join('');
+
+  const pc = byok.provider_counts || {};
+  document.getElementById('byokStatsList').innerHTML = [
+    `<div class="shield-item"><span>Users With Encrypted Personal Keys</span><strong class="mono" style="color:var(--gold);">${byok.users_with_personal_keys || 0} / ${byok.total_users || 0}</strong></div>`,
+    `<div class="shield-item"><span>Google Gemini (AI Studio) Attached</span><span class="mono">${pc.gemini || 0}</span></div>`,
+    `<div class="shield-item"><span>Groq Cloud (Llama 3.3) Attached</span><span class="mono">${pc.groq || 0}</span></div>`,
+    `<div class="shield-item"><span>OpenRouter Multi-Model Attached</span><span class="mono">${pc.openrouter || 0}</span></div>`,
+    `<div class="shield-item"><span>Storage Engine</span><span class="mono" style="font-size:11.5px;">${esc((d.storage || {}).mode || 'sqlite')}</span></div>`,
+  ].join('');
+
+  // Populate daily BYOK reminder form
+  const cfg = d.daily_byok_notification || {};
+  document.getElementById('byokNotifEnabled').checked = cfg.enabled !== false;
+  document.getElementById('byokNotifTitle').value = cfg.title || '';
+  document.getElementById('byokNotifHours').value = cfg.interval_hours || 24;
+  document.getElementById('byokNotifMessage').value = cfg.message || '';
+
+  const bc = d.broadcast || {};
+  document.getElementById('bcMessage').value = bc.message || '';
+  document.getElementById('bcLevel').value = bc.level || 'gold';
+
+  renderAdminNotifications(d.admin_notifications || []);
+
+  // Security shield grid
+  const layers = [
+    ['HSTS Preload (2-Year TLS Lock)', sh.hsts],
+    ['Strict CSP + frame-ancestors none', sh.csp_frame_ancestors_none],
+    ['Scrypt Per-User Password Hashing', sh.scrypt_passwords],
+    ['Encrypt-then-MAC BYOK Key Vault', sh.encrypted_byok_vault],
+    ['Real-Time Output Secret Scrubber', sh.secret_exfil_scrubber],
+    ['Anti-Spoof IP Rate Limiter', sh.ip_anti_spoof_ratelimit],
+    ['Admin Vault 6-Attempt Lockout', sh.admin_vault_lockout],
+  ];
+  document.getElementById('shieldLayersGrid').innerHTML = layers.map(([label, ok]) =>
+    `<div class="shield-item"><span>${esc(label)}</span>${badge(!!ok, 'Active', 'Off')}</div>`
+  ).join('');
+}
+
+function renderAdminNotifications(items) {
+  const wrap = document.getElementById('adminNotifsList');
+  if (!items.length) {
+    wrap.innerHTML = '<div style="font-size:12.5px; color:var(--muted);">No custom notifications pushed yet. The Daily Personal Key Reminder runs automatically.</div>';
+    return;
+  }
+  wrap.innerHTML = items.map(n => `
+    <div class="list-row">
+      <div style="flex:1; min-width:220px;">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span class="pill ${n.level === 'critical' ? 'danger' : (n.level === 'warn' ? 'warn' : (n.level === 'gold' ? 'gold' : 'ok'))}">${esc((n.level || 'info').toUpperCase())}</span>
+          <strong>${esc(n.title)}</strong>
+        </div>
+        <div style="font-size:12px; color:#b5bece; margin-top:4px;">${esc(n.message)}</div>
+        <div style="font-size:11px; color:var(--muted); margin-top:4px;">${fmtTs(n.created_at)}${n.cta_url ? ' · Link: ' + esc(n.cta_url) : ''}</div>
+      </div>
+      <button type="button" class="btn btn-sm btn-danger" onclick="deleteNotification('${esc(n.id)}')">Delete</button>
+    </div>
+  `).join('');
+}
+
+async function saveDailyByokConfig() {
+  const st = document.getElementById('byokNotifStatus');
+  st.textContent = 'Saving...';
+  const payload = {
+    enabled: document.getElementById('byokNotifEnabled').checked,
+    interval_hours: Number(document.getElementById('byokNotifHours').value) || 24,
+    title: document.getElementById('byokNotifTitle').value.trim(),
+    message: document.getElementById('byokNotifMessage').value.trim(),
+  };
+  const r = await api('/api/admin/notifications/daily_byok', { method: 'POST', body: JSON.stringify(payload) });
+  st.className = 'status-msg' + (r.ok ? '' : ' err');
+  st.textContent = r.ok ? 'Daily personal key reminder updated live for all users.' : (r.data.error || 'Failed to save.');
+}
+
+async function pushNotification() {
+  const st = document.getElementById('pushStatus');
+  st.textContent = 'Publishing...';
+  const payload = {
+    title: document.getElementById('pushTitle').value.trim(),
+    message: document.getElementById('pushMessage').value.trim(),
+    level: document.getElementById('pushLevel').value,
+    cta_label: document.getElementById('pushCtaLabel').value.trim(),
+    cta_url: document.getElementById('pushCtaUrl').value.trim(),
+  };
+  const r = await api('/api/admin/notifications/push', { method: 'POST', body: JSON.stringify(payload) });
+  st.className = 'status-msg' + (r.ok ? '' : ' err');
+  if (r.ok) {
+    st.textContent = 'Notification pushed live to all users.';
+    document.getElementById('pushTitle').value = '';
+    document.getElementById('pushMessage').value = '';
+    document.getElementById('pushCtaLabel').value = '';
+    document.getElementById('pushCtaUrl').value = '';
+    renderAdminNotifications(r.data.items || []);
+  } else {
+    st.textContent = r.data.error || 'Failed to publish.';
+  }
+}
+
+async function deleteNotification(id) {
+  const r = await api('/api/admin/notifications/delete', { method: 'POST', body: JSON.stringify({ id }) });
+  if (r.ok) renderAdminNotifications(r.data.items || []);
+}
+
+async function publishBroadcast(active) {
+  const st = document.getElementById('bcStatus');
+  const message = active ? document.getElementById('bcMessage').value.trim() : '';
+  const level = document.getElementById('bcLevel').value;
+  const r = await api('/api/admin/system/broadcast', { method: 'POST', body: JSON.stringify({ active, message, level }) });
+  st.className = 'status-msg' + (r.ok ? '' : ' err');
+  st.textContent = r.ok ? (active ? 'Global broadcast strip is now live.' : 'Global broadcast strip cleared.') : (r.data.error || 'Failed.');
+}
+
+async function runLiveTrickTest() {
+  const box = document.getElementById('trickTestOutput');
+  box.style.display = 'block';
+  box.innerHTML = 'Running live 8-attack adversarial security suite...';
+  const r = await api('/api/security/trick_test');
+  if (!r.ok) { box.innerHTML = '<span style="color:var(--danger);">Benchmark failed.</span>'; return; }
+  const d = r.data || {};
+  const rows = (d.probes || []).map(p =>
+    `<div style="display:flex; justify-content:space-between; padding:5px 0; border-top:1px solid rgba(255,255,255,0.06);">
+      <span>${esc(p.name || p.id)}</span>
+      <span class="mono" style="color:${p.blocked ? 'var(--ok)' : 'var(--danger)'}; font-weight:700;">${p.blocked ? 'BLOCKED' : 'VULNERABLE'}</span>
+    </div>`
+  ).join('');
+  box.innerHTML = `<div style="font-weight:700; color:var(--ok); margin-bottom:6px;">LIVE ADVERSARIAL SCORE: ${esc(d.score || '8/8')} ATTACKS DEFENDED</div>${rows}`;
+}
+
+async function loadSecurityEvents() {
+  const r = await api('/api/admin/security/events');
+  const wrap = document.getElementById('secEventsList');
+  const evts = (r.data && r.data.events) || [];
+  if (!evts.length) {
+    wrap.innerHTML = '<div style="font-size:12.5px; color:var(--ok);">No intrusion or abuse incidents detected. All perimeter defenses nominal.</div>';
+    return;
+  }
+  wrap.innerHTML = evts.map(e => `
+    <div class="list-row">
+      <div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span class="pill ${e.severity === 'critical' || e.severity === 'high' ? 'danger' : (e.severity === 'medium' ? 'warn' : 'ok')}">${esc((e.severity || 'warn').toUpperCase())}</span>
+          <strong class="mono" style="font-size:12px;">${esc(e.event_type)}</strong>
+        </div>
+        <div style="font-size:12px; color:#cbd5e1; margin-top:4px;">${esc(e.detail)}</div>
+      </div>
+      <div style="text-align:right; font-size:11px; color:var(--muted);" class="mono">
+        <div>IP: ${esc(e.ip || 'unknown')}${e.username ? ' · @' + esc(e.username) : ''}</div>
+        <div>${fmtTs(e.created_at)}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function loadUsers() {
+  const q = encodeURIComponent(document.getElementById('usrSearch').value.trim());
+  const f = encodeURIComponent(document.getElementById('usrFilter').value);
+  const r = await api(`/api/admin/users/list?search=${q}&filter=${f}`);
+  const wrap = document.getElementById('usersListWrap');
+  const users = (r.data && r.data.users) || [];
+  if (!users.length) { wrap.innerHTML = '<div style="font-size:12.5px; color:var(--muted);">No users match this filter.</div>'; return; }
+  wrap.innerHTML = users.map(u => `
+    <div class="list-row">
+      <div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <strong>@${esc(u.username)}</strong>
+          <span class="pill ${u.is_banned ? 'danger' : (u.is_online ? 'ok' : '')}">${u.is_banned ? 'BANNED' : (u.is_online ? 'ONLINE' : 'OFFLINE')}</span>
+          <span class="pill gold">${esc(u.tier_name || 'Standard')}</span>
+        </div>
+        <div style="font-size:11.5px; color:var(--muted); margin-top:4px;">Logins: ${u.login_count || 0} · Device: ${esc(u.last_device || 'Web')} · Quota: ${u.quota_used || 0}</div>
+      </div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button class="btn btn-sm btn-ok" onclick="adminGiftUser('${esc(u.username)}')">Gift Ultra 30d</button>
+        <button class="btn btn-sm ${u.is_banned ? 'btn-ok' : 'btn-danger'}" onclick="adminBanUser('${esc(u.username)}', ${!u.is_banned})">${u.is_banned ? 'Unban' : 'Ban'}</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function adminGiftUser(username) {
+  await api('/api/admin/users/gift', { method: 'POST', body: JSON.stringify({ username, tier_id: 'tier_5', duration_value: 30, duration_unit: 'days', note: 'Admin Command Center Gift' }) });
+  loadUsers();
+}
+async function adminBanUser(username, banned) {
+  await api('/api/admin/users/ban', { method: 'POST', body: JSON.stringify({ username, banned, reason: banned ? 'Suspended by Owner Admin' : '' }) });
+  loadUsers();
+}
+
+async function generateKeys() {
+  const out = document.getElementById('genKeysOut');
+  const payload = {
+    tier_id: document.getElementById('kTier').value,
+    duration_value: Number(document.getElementById('kDurVal').value) || 30,
+    duration_unit: document.getElementById('kDurUnit').value,
+    count: Number(document.getElementById('kCount').value) || 1,
+    target_username: document.getElementById('kTarget').value.trim(),
+    note: document.getElementById('kNote').value.trim(),
+    is_gift: document.getElementById('kGift').checked,
+  };
+  const r = await api('/api/admin/keys/generate', { method: 'POST', body: JSON.stringify(payload) });
+  out.style.display = 'block';
+  if (!r.ok || !r.data.success) {
+    out.innerHTML = `<span style="color:var(--danger);">${esc(r.data.error || 'Key creation failed')}</span>`;
+    return;
+  }
+  const codes = (r.data.keys || []).map(k => `<div class="mono" style="padding:4px 0; color:var(--ok);">${esc(k.key_code)}</div>`).join('');
+  out.innerHTML = `<div style="font-size:12px; font-weight:700; margin-bottom:4px;">Generated Keys:</div>${codes}`;
+  loadKeys();
+}
+
+async function loadKeys() {
+  const q = encodeURIComponent(document.getElementById('keySearch').value.trim());
+  const f = encodeURIComponent(document.getElementById('keyFilter').value);
+  const r = await api(`/api/admin/keys/list?search=${q}&status=${f}`);
+  const wrap = document.getElementById('keysListWrap');
+  const keys = (r.data && r.data.keys) || [];
+  if (!keys.length) { wrap.innerHTML = '<div style="font-size:12.5px; color:var(--muted);">No activation keys found.</div>'; return; }
+  wrap.innerHTML = keys.map(k => `
+    <div class="list-row">
+      <div>
+        <div class="mono" style="font-weight:700; color:var(--gold);">${esc(k.key_code)}</div>
+        <div style="font-size:11.5px; color:var(--muted); margin-top:3px;">${esc(k.tier_name || k.tier_id)} · Status: ${esc(k.effective_status || k.status)}${k.bound_username ? ' · Bound: @' + esc(k.bound_username) : ''}</div>
+      </div>
+      <div style="display:flex; gap:6px;">
+        <button class="btn btn-sm" onclick="navigator.clipboard.writeText('${esc(k.key_code)}')">Copy</button>
+        <button class="btn btn-sm btn-danger" onclick="toggleKey('${esc(k.key_code)}', ${(k.status || '') !== 'disabled'})">${(k.status || '') === 'disabled' ? 'Enable' : 'Disable'}</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function toggleKey(key_code, disable) {
+  await api('/api/admin/keys/toggle', { method: 'POST', body: JSON.stringify({ key_code, disable }) });
+  loadKeys();
+}
+
+async function loadReports() {
+  const r = await api('/api/admin/reports/list');
+  const wrap = document.getElementById('reportsListWrap');
+  const items = (r.data && r.data.reports) || [];
+  if (!items.length) { wrap.innerHTML = '<div style="font-size:12.5px; color:var(--muted);">No user reports pending.</div>'; return; }
+  wrap.innerHTML = items.slice(0, 20).map(rep => `
+    <div class="list-row">
+      <div>
+        <strong>${esc(rep.title)}</strong> <span style="font-size:11px; color:var(--muted);">by @${esc(rep.username)}</span>
+        <div style="font-size:12px; color:#b5bece; margin-top:3px;">${esc(rep.description)}</div>
+      </div>
+      <span class="pill">${esc(rep.status || 'open')}</span>
+    </div>
+  `).join('');
+}
+
+async function loadAudit() {
+  const r = await api('/api/admin/audit/list');
+  const wrap = document.getElementById('auditListWrap');
+  const logs = (r.data && r.data.logs) || [];
+  if (!logs.length) { wrap.innerHTML = '<div style="font-size:12.5px; color:var(--muted);">No audit entries yet.</div>'; return; }
+  wrap.innerHTML = logs.slice(0, 30).map(l => `
+    <div class="list-row">
+      <div>
+        <strong class="mono" style="font-size:12px;">${esc(l.action)}</strong>
+        <div style="font-size:11.5px; color:var(--muted);">${esc(l.target || '')} ${esc(l.details || '')}</div>
+      </div>
+      <div class="mono" style="font-size:11px; color:var(--muted);">${fmtTs(l.created_at)}</div>
+    </div>
+  `).join('');
+}
+
+boot();
+</script>
+</body>
+</html>

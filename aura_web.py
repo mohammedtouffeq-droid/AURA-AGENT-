@@ -88,7 +88,7 @@ import aura_db
 import aura_membership
 import aura_pro_studio
 from aura_agent_orchestrator import AGENT_ORCHESTRATOR
-from aura_brain import AuraBrain
+from aura_brain import AuraBrain, _redact_secrets_in_text, verify_provider_api_key
 from aura_computer_use import COMPUTER_USE
 from aura_control_intelligence import CONTROL_HUB, redact_secrets
 import aura_dev_studio
@@ -141,7 +141,27 @@ def _selected_brain_settings(user: Dict[str, Any]) -> Dict[str, str]:
     return {"active_provider": provider, "active_model": model}
 
 
-def _create_user_brain(user: Dict[str, Any]) -> AuraBrain:
+def _scrub_output_secrets(text: Any, brain: Optional[AuraBrain] = None, ip: str = "", username: str = "") -> str:
+    """Strips any secret key or session token from LLM output so prompt injection can never leak secrets."""
+    raw = str(text or "")
+    cleaned = _redact_secrets_in_text(raw)
+    if brain is not None:
+        for attr in ("api_key", "user_api_key", "user_groq_key", "user_openrouter_key"):
+            secret_val = str(getattr(brain, attr, "") or "").strip()
+            if len(secret_val) >= 16 and secret_val in cleaned:
+                cleaned = cleaned.replace(secret_val, "[REDACTED_SECRET]")
+    if cleaned != raw:
+        aura_db.record_security_event(
+            "secret_exfil_blocked",
+            severity="critical",
+            ip=ip,
+            username=username,
+            detail="Output scrubber intercepted and redacted potential API key or token in model response.",
+        )
+    return cleaned
+
+
+def _create_user_brain(user: Dict[str, Any], envelope_header: str = "") -> AuraBrain:
     selected = _selected_brain_settings(user)
     brain = AuraBrain(provider=selected["active_provider"], model=selected["active_model"])
     if isinstance(user, dict) and user.get("id") is not None:
@@ -150,13 +170,38 @@ def _create_user_brain(user: Dict[str, Any]) -> AuraBrain:
         except (ValueError, TypeError):
             brain.user_id = None
         brain.user_role = "admin" if aura_membership.is_key_admin_user(user) else str(user.get("role", "user") or "user").lower()
-        user_brain = (user.get("settings") or {}).get("brain_settings") or {}
-        if user_brain.get("api_key"):
-            brain.api_key = str(user_brain["api_key"]).strip()
+        byok_bundle = aura_db.extract_user_byok_keys(user, envelope_header=envelope_header)
+        byok_keys = byok_bundle.get("keys") if isinstance(byok_bundle.get("keys"), dict) else {}
+        if byok_keys.get("gemini"):
+            brain.user_api_key = str(byok_keys["gemini"]).strip()
+        if byok_keys.get("groq"):
+            brain.user_groq_key = str(byok_keys["groq"]).strip()
+        if byok_keys.get("openrouter"):
+            brain.user_openrouter_key = str(byok_keys["openrouter"]).strip()
+        brain.user_preferred_provider = str(byok_bundle.get("preferred_provider") or "auto").strip().lower()
         prefs = (user.get("settings") or {}).get("preferences") or {}
         if "temperature" in prefs:
             brain.temperature = _clamp_float(prefs.get("temperature"), 0.3, 0.0, 1.0)
     return brain
+
+
+def _build_user_byok_status(user: Dict[str, Any], envelope_header: str = "") -> Dict[str, Any]:
+    bundle = aura_db.extract_user_byok_keys(user, envelope_header=envelope_header)
+    keys_map = bundle.get("keys") if isinstance(bundle.get("keys"), dict) else {}
+    pref = str(bundle.get("preferred_provider") or "auto")
+    settings = user.get("settings") if isinstance(user.get("settings"), dict) else {}
+    meta = settings.get("byok_meta") if isinstance(settings.get("byok_meta"), dict) else {}
+    connected = {p: bool(keys_map.get(p)) for p in aura_db.BYOK_PROVIDER_CATALOG}
+    masked = {p: aura_db.mask_api_key(keys_map.get(p, "")) for p in aura_db.BYOK_PROVIDER_CATALOG}
+    return {
+        "connected": connected,
+        "masked": masked,
+        "has_any_personal_key": any(connected.values()),
+        "preferred_provider": pref,
+        "attached_engines": ["AURA Brain", "AURA 2.0", "AURA 2.3", "AURA 2.6"],
+        "updated_at": meta.get("updated_at") or 0,
+        "providers": list(aura_db.BYOK_PROVIDER_CATALOG.values()),
+    }
 
 
 def _prepare_chat_dispatch(
@@ -369,9 +414,16 @@ def _check_ip_rate_limit(ip: str, bucket: str, max_hits: int, window_sec: float)
 
 class AuraWebHandler(BaseHTTPRequestHandler):
     def _get_client_ip(self) -> str:
+        # Prefer platform-verified headers that attackers cannot spoof on Vercel / Cloudflare
+        for hdr in ("x-vercel-forwarded-for", "cf-connecting-ip", "x-real-ip"):
+            val = str(self.headers.get(hdr) or "").strip()
+            if val:
+                return val.split(",")[0].strip()[:64]
         xff = str(self.headers.get("X-Forwarded-For") or "").strip()
         if xff:
-            return xff.split(",")[0].strip()[:64]
+            parts = [p.strip() for p in xff.split(",") if p.strip()]
+            if parts:
+                return parts[-1][:64]
         try:
             return str((self.client_address or ("127.0.0.1", 0))[0])[:64]
         except Exception:
@@ -413,6 +465,11 @@ class AuraWebHandler(BaseHTTPRequestHandler):
         self.send_header("X-Frame-Options", "DENY")
         self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
         self.send_header("Permissions-Policy", "camera=(), geolocation=(), usb=(), bluetooth=()")
+        self.send_header("Cross-Origin-Opener-Policy", "same-origin")
+        self.send_header("Cross-Origin-Resource-Policy", "same-origin")
+        self.send_header("X-Permitted-Cross-Domain-Policies", "none")
+        if bool(os.environ.get("VERCEL")) or (self.headers.get("X-Forwarded-Proto", "").lower() == "https"):
+            self.send_header("Strict-Transport-Security", "max-age=63072000; includeSubDomains; preload")
         self.send_header("Content-Security-Policy", CSP_HEADER_VALUE)
         self.send_header("Vary", "Origin")
         cors_origin = self._resolve_cors_origin()
@@ -420,7 +477,7 @@ class AuraWebHandler(BaseHTTPRequestHandler):
             self.send_header("Access-Control-Allow-Origin", cors_origin)
             self.send_header("Access-Control-Allow-Credentials", "true")
             self.send_header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS, HEAD")
-            self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Auth-Token, X-CSRF-Token, X-Gemini-Key, X-Aura-Membership, X-Admin-Vault-Token")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Auth-Token, X-CSRF-Token, X-Gemini-Key, X-Aura-Byok-Vault, X-Aura-Membership, X-Admin-Vault-Token")
 
     def _send_json(
         self,
@@ -623,6 +680,21 @@ class AuraWebHandler(BaseHTTPRequestHandler):
             else:
                 self._send_json({"success": False, "error": "index.html not found"}, status=404)
 
+        elif path in ("/admin", "/admin.html"):
+            admin_file = ROOT / "admin.html"
+            if admin_file.exists():
+                data = admin_file.read_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(data)))
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Connection", "close")
+                self._apply_security_and_cors_headers()
+                self.end_headers()
+                self.wfile.write(data)
+            else:
+                self._send_json({"success": False, "error": "admin.html not found"}, status=404)
+
         elif path in (
             "/manifest.json",
             "/sw.js",
@@ -782,13 +854,25 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                         extra_headers.append(("Set-Cookie", ap_cookie))
                 mem = self._resolve_membership(user)
                 quota = aura_membership.get_user_quota_status(user, mem)
+                env_hdr = str(self.headers.get("X-Aura-Byok-Vault") or "").strip()
+                byok_status = _build_user_byok_status(user, envelope_header=env_hdr)
+                safe_user = dict(user)
+                if isinstance(safe_user.get("settings"), dict):
+                    s_copy = dict(safe_user["settings"])
+                    s_copy.pop("byok_encrypted", None)
+                    if isinstance(s_copy.get("brain_settings"), dict):
+                        bs_copy = dict(s_copy["brain_settings"])
+                        bs_copy.pop("api_key", None)
+                        s_copy["brain_settings"] = bs_copy
+                    safe_user["settings"] = s_copy
                 payload = {
                     "authenticated": True,
-                    "user": user,
+                    "user": safe_user,
                     "csrf_token": user.get("csrf_token"),
                     "storage_status": storage_status,
                     "membership": mem,
                     "quota": quota,
+                    "byok": byok_status,
                     "is_key_admin": aura_membership.is_key_admin_user(user),
                     "subscription_contact": aura_membership.SUBSCRIPTION_CONTACT,
                     "user_vault": aura_db.export_user_vault(user["id"]),
@@ -1291,6 +1375,84 @@ class AuraWebHandler(BaseHTTPRequestHandler):
             bc = aura_db.get_system_config("global_broadcast", {"active": False, "message": "", "level": "info"})
             self._send_json({"success": True, "broadcast": bc})
 
+        elif path == "/api/user/keys":
+            user = self._get_auth_user()
+            if not user:
+                self._send_json({"success": False, "error": "Authentication required"}, status=401)
+                return
+            env_hdr = str(self.headers.get("X-Aura-Byok-Vault") or "").strip()
+            self._send_json({"success": True, **_build_user_byok_status(user, envelope_header=env_hdr)})
+
+        elif path == "/api/notifications":
+            user = self._get_auth_user()
+            env_hdr = str(self.headers.get("X-Aura-Byok-Vault") or "").strip()
+            byok_status = _build_user_byok_status(user, envelope_header=env_hdr) if user else {"has_any_personal_key": False, "connected": {}, "masked": {}, "providers": list(aura_db.BYOK_PROVIDER_CATALOG.values())}
+            daily_cfg = aura_db.get_daily_byok_notification_config()
+            admin_notifs = aura_db.list_admin_notifications(limit=20)
+            bc = aura_db.get_system_config("global_broadcast", {"active": False, "message": "", "level": "info"})
+            self._send_json({
+                "success": True,
+                "daily_byok_reminder": daily_cfg,
+                "user_has_personal_key": bool(byok_status.get("has_any_personal_key")),
+                "byok": byok_status,
+                "admin_notifications": admin_notifs,
+                "broadcast": bc,
+            })
+
+        elif path == "/api/admin/overview":
+            user = self._get_auth_user()
+            if not user:
+                self._send_json({"success": False, "error": "Authentication required"}, status=401)
+                return
+            vault_tok = str(self.headers.get("X-Admin-Vault-Token") or "").strip()
+            if not aura_membership.verify_admin_vault_token(user, vault_tok):
+                aura_db.record_security_event("admin_forbidden_access", "high", self._get_client_ip(), str(user.get("username") or ""), "Blocked /api/admin/overview without valid vault token")
+                self._send_json({"success": False, "error": "Forbidden: Admin Command Center access requires @ig.ahmed.irl vault authentication."}, status=403)
+                return
+            sec_events = aura_db.list_security_events(limit=60)
+            users_ov = aura_membership.admin_get_users_overview(search="", filter_mode="all")
+            keys_ov = aura_membership.admin_list_keys(status_filter="all", search="")
+            self._send_json({
+                "success": True,
+                "cloud_health": {
+                    "server_gemini_configured": bool(BRAIN.api_key and not BRAIN.api_key.startswith("YOUR_")),
+                    "server_groq_configured": bool(os.environ.get("GROQ_API_KEY", "").strip()),
+                    "server_openrouter_configured": bool(os.environ.get("OPENROUTER_API_KEY", "").strip()),
+                    "primary_model": BRAIN.model,
+                    "engines": ["AURA Brain", "AURA 2.0", "AURA 2.3", "AURA 2.6"],
+                },
+                "byok_adoption": aura_db.get_byok_adoption_stats(),
+                "daily_byok_notification": aura_db.get_daily_byok_notification_config(),
+                "admin_notifications": aura_db.list_admin_notifications(limit=20),
+                "broadcast": aura_db.get_system_config("global_broadcast", {"active": False, "message": "", "level": "info"}),
+                "security_shield": {
+                    "hsts": True,
+                    "csp_frame_ancestors_none": True,
+                    "scrypt_passwords": True,
+                    "encrypted_byok_vault": True,
+                    "secret_exfil_scrubber": True,
+                    "ip_anti_spoof_ratelimit": True,
+                    "admin_vault_lockout": True,
+                    "events_count": len(sec_events),
+                    "critical_count": sum(1 for e in sec_events if e.get("severity") in ("critical", "high")),
+                },
+                "storage": aura_db.get_storage_status(),
+                "users_summary": users_ov.get("summary", {}),
+                "keys_summary": keys_ov.get("summary", {}),
+            })
+
+        elif path == "/api/admin/security/events":
+            user = self._get_auth_user()
+            if not user:
+                self._send_json({"success": False, "error": "Authentication required"}, status=401)
+                return
+            vault_tok = str(self.headers.get("X-Admin-Vault-Token") or "").strip()
+            if not aura_membership.verify_admin_vault_token(user, vault_tok):
+                aura_db.record_security_event("admin_forbidden_access", "high", self._get_client_ip(), str(user.get("username") or ""), "Blocked /api/admin/security/events without valid vault token")
+                self._send_json({"success": False, "error": "Forbidden: Admin Command Center access requires @ig.ahmed.irl vault authentication."}, status=403)
+                return
+            self._send_json({"success": True, "events": aura_db.list_security_events(limit=80)})
+
         elif path == "/api/security/trick_test":
             user = self._get_auth_user()
             if not user:
@@ -1321,14 +1483,14 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                 "Run: python aura_desktop_agent.py\n"
                 "Securely bridges https://aura-agent.xyz to YOUR laptop (127.0.0.1:5055 ONLY).\n"
                 '"""\n'
-                "import json, os, platform, subprocess, sys, webbrowser\n"
+                "import hmac, json, os, platform, subprocess, sys, webbrowser\n"
                 "from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer\n"
                 "from pathlib import Path\n\n"
                 f"PAIR_TOKEN = {pair_tok!r}\n"
                 f"OWNER_USER = {uname_clean!r}\n"
                 f"TIER_NAME = {tier_name!r}\n"
                 "ALLOWED_ORIGINS = {'https://aura-agent.xyz', 'https://www.aura-agent.xyz', 'http://127.0.0.1:5050', 'http://localhost:5050'}\n"
-                "WORK_ROOT = Path.home() / 'AURA_Projects'\n"
+                "WORK_ROOT = (Path.home() / 'AURA_Projects').resolve()\n"
                 "WORK_ROOT.mkdir(parents=True, exist_ok=True)\n\n"
                 "class AuraLaptopBridge(BaseHTTPRequestHandler):\n"
                 "    def _cors(self):\n"
@@ -1348,23 +1510,34 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                 "            return self._json({'ok': True, 'user': OWNER_USER, 'tier': TIER_NAME, 'os': platform.system(), 'host': platform.node(), 'work_root': str(WORK_ROOT)})\n"
                 "        self._json({'ok': False, 'error': 'Not found'}, 404)\n"
                 "    def do_POST(self):\n"
-                "        if self.headers.get('X-Aura-Bridge-Token', '') != PAIR_TOKEN:\n"
+                "        if not hmac.compare_digest(self.headers.get('X-Aura-Bridge-Token', ''), PAIR_TOKEN):\n"
                 "            return self._json({'ok': False, 'error': 'Invalid pairing token'}, 403)\n"
                 "        ln = int(self.headers.get('Content-Length') or 0)\n"
                 "        body = json.loads(self.rfile.read(ln).decode('utf-8') or '{}')\n"
                 "        if self.path == '/exec':\n"
                 "            cmd = str(body.get('command') or '').strip()\n"
-                "            cwd = str(body.get('cwd') or WORK_ROOT)\n"
-                "            p = subprocess.run(cmd, shell=True, cwd=cwd, capture_output=True, text=True, timeout=60)\n"
+                "            cwd_p = Path(str(body.get('cwd') or WORK_ROOT)).resolve()\n"
+                "            try:\n"
+                "                cwd_p.relative_to(WORK_ROOT)\n"
+                "            except ValueError:\n"
+                "                return self._json({'ok': False, 'error': 'Blocked: cwd escapes WORK_ROOT'}, 403)\n"
+                "            p = subprocess.run(cmd, shell=True, cwd=str(cwd_p), capture_output=True, text=True, timeout=60)\n"
                 "            return self._json({'ok': p.returncode == 0, 'returncode': p.returncode, 'stdout': p.stdout[-8000:], 'stderr': p.stderr[-4000:]})\n"
                 "        if self.path == '/write_file':\n"
                 "            rel = str(body.get('path') or '').lstrip('/\\\\')\n"
                 "            target = (WORK_ROOT / rel).resolve()\n"
+                "            try:\n"
+                "                target.relative_to(WORK_ROOT)\n"
+                "            except ValueError:\n"
+                "                return self._json({'ok': False, 'error': 'Blocked: path traversal outside WORK_ROOT'}, 403)\n"
                 "            target.parent.mkdir(parents=True, exist_ok=True)\n"
                 "            target.write_text(str(body.get('content') or ''), encoding='utf-8')\n"
                 "            return self._json({'ok': True, 'saved': str(target)})\n"
                 "        if self.path == '/open_url':\n"
-                "            webbrowser.open(str(body.get('url') or 'https://aura-agent.xyz'))\n"
+                "            u = str(body.get('url') or 'https://aura-agent.xyz').strip()\n"
+                "            if not (u.startswith('https://') or u.startswith('http://127.0.0.1') or u.startswith('http://localhost')):\n"
+                "                return self._json({'ok': False, 'error': 'Blocked: unsafe URL scheme'}, 403)\n"
+                "            webbrowser.open(u)\n"
                 "            return self._json({'ok': True})\n"
                 "        self._json({'ok': False, 'error': 'Unknown action'}, 404)\n\n"
                 "if __name__ == '__main__':\n"
@@ -1710,7 +1883,33 @@ class AuraWebHandler(BaseHTTPRequestHandler):
 
     def do_DELETE(self):
         try:
-            path, _ = self._extract_request_path()
+            path, query = self._extract_request_path()
+            if path == "/api/user/keys":
+                user = self._get_auth_user()
+                if not user:
+                    self._send_json({"success": False, "error": "Authentication required"}, status=401)
+                    return
+                provider = str((query.get("provider") or ["all"])[0]).strip().lower()
+                saved = dict(user.get("settings") or {})
+                byok_enc = dict(saved.get("byok_encrypted") or {})
+                if provider == "all":
+                    byok_enc = {}
+                elif provider in aura_db.BYOK_PROVIDER_CATALOG:
+                    byok_enc.pop(provider, None)
+                saved["byok_encrypted"] = byok_enc
+                if isinstance(saved.get("brain_settings"), dict):
+                    saved["brain_settings"].pop("api_key", None)
+                meta = dict(saved.get("byok_meta") or {})
+                meta["updated_at"] = time.time()
+                if provider == "all" or meta.get("preferred_provider") == provider:
+                    meta["preferred_provider"] = "auto"
+                saved["byok_meta"] = meta
+                aura_db.save_user_settings(user["id"], saved)
+                user["settings"] = saved
+                rem_bundle = aura_db.extract_user_byok_keys(user)
+                env_tok = aura_db.encrypt_byok_envelope(user["id"], str(user.get("username") or ""), rem_bundle.get("keys") or {}, meta.get("preferred_provider", "auto"))
+                self._send_json({"success": True, "byok_envelope": env_tok, **_build_user_byok_status(user)})
+                return
             vp = self._voice_subpath(path)
             if vp.startswith("/v1/audio/"):
                 user = self._get_auth_user()
@@ -1833,12 +2032,15 @@ class AuraWebHandler(BaseHTTPRequestHandler):
             else:
                 if res.get("banned"):
                     status = 403
+                    aura_db.record_security_event("banned_login_blocked", "medium", self._get_client_ip(), username[:48], "Banned user attempted sign-in")
                 elif "Too many failed" in str(res.get("error", "")):
                     status = 429
+                    aura_db.record_security_event("login_bruteforce_locked", "high", self._get_client_ip(), username[:48], "Account locked after repeated failed login attempts")
                 elif res.get("storage_unavailable"):
                     status = 503
                 else:
                     status = 401
+                    aura_db.record_security_event("login_failed", "low", self._get_client_ip(), username[:48], "Invalid credentials")
                 self._send_json(res, status=status)
 
         elif path == "/api/auth/restore_vault":
@@ -2128,7 +2330,7 @@ class AuraWebHandler(BaseHTTPRequestHandler):
             display_prompt = prompt
             if attachments:
                 att_names = [str(a.get("name", "attachment"))[:80] for a in attachments if isinstance(a, dict)]
-                display_prompt += f"\n[📎 {len(att_names)} Attachment(s): {', '.join(att_names)}]"
+                display_prompt += f"\n[Attached: {len(att_names)} file(s): {', '.join(att_names)}]"
 
             aura_db.save_message(user_id, thread_id, "user", display_prompt)
             is_voice_turn = bool(body.get("voice_turn", False))
@@ -2138,10 +2340,17 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                 else _build_conversation_history(user_id, thread_id)
             )
 
-            brain = _create_user_brain(user)
+            env_hdr = str(self.headers.get("X-Aura-Byok-Vault") or body.get("byok_envelope") or "").strip()
+            brain = _create_user_brain(user, envelope_header=env_hdr)
             byok = str(self.headers.get("X-Gemini-Key") or body.get("user_gemini_key") or "").strip()
             if byok:
-                brain.user_api_key = byok[:120]
+                det_p = aura_db.detect_api_key_provider(byok) or "gemini"
+                if det_p == "groq":
+                    brain.user_groq_key = byok[:160]
+                elif det_p == "openrouter":
+                    brain.user_openrouter_key = byok[:160]
+                else:
+                    brain.user_api_key = byok[:160]
             device_ctx = detect_client_device(self.headers, body)
             dispatch_prompt, permission_mode, engine_plan, active_tier, resolved_lang = _prepare_aura_turn(
                 user, prompt, body, permission_mode, brain, membership=membership, device_ctx=device_ctx
@@ -2156,12 +2365,14 @@ class AuraWebHandler(BaseHTTPRequestHandler):
             )
             if engine_plan is not None and active_tier and not bool(body.get("voice_turn", False)):
                 reply = AURA_MODEL_ROUTER.postprocess_reply(active_tier, prompt, reply, engine_plan)
+            reply = _scrub_output_secrets(reply, brain=brain, ip=self._get_client_ip(), username=str(user.get("username") or ""))
             tools_used = getattr(brain, "last_tools", [])
             aura_db.save_message(user_id, thread_id, "assistant", reply, tools_used)
             CONTROL_HUB.record_token_usage(user_id, f"chat:{prompt[:48]}", str(active_tier or "aura-2.3"), max(16, len(dispatch_prompt) // 4), max(12, len(reply) // 4))
 
             raw_ce = getattr(brain, "last_cloud_provider", "")
             raw_ec = getattr(brain, "last_cloud_error_code", None)
+            raw_ks = getattr(brain, "last_key_source", "shared")
             self._send_json({
                 "reply": reply,
                 "speech_text": prepare_text_for_speech(reply, resolved_lang),
@@ -2171,6 +2382,7 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                 "aura_model": active_tier,
                 "cloud_engine": raw_ce if isinstance(raw_ce, str) and raw_ce else "gemini",
                 "cloud_error_code": raw_ec if isinstance(raw_ec, int) else None,
+                "key_source": raw_ks if isinstance(raw_ks, str) else "shared",
                 "membership": membership,
                 "quota": quota_status,
                 "status": "completed",
@@ -2219,7 +2431,7 @@ class AuraWebHandler(BaseHTTPRequestHandler):
             display_prompt = prompt
             if attachments:
                 att_names = [str(a.get("name", "attachment"))[:80] for a in attachments if isinstance(a, dict)]
-                display_prompt += f"\n[📎 {len(att_names)} Attachment(s): {', '.join(att_names)}]"
+                display_prompt += f"\n[Attached: {len(att_names)} file(s): {', '.join(att_names)}]"
 
             aura_db.save_message(user_id, thread_id, "user", display_prompt)
             is_voice_turn = bool(body.get("voice_turn", False))
@@ -2236,10 +2448,17 @@ class AuraWebHandler(BaseHTTPRequestHandler):
             self._apply_security_and_cors_headers()
             self.end_headers()
 
-            brain = _create_user_brain(user)
+            env_hdr = str(self.headers.get("X-Aura-Byok-Vault") or body.get("byok_envelope") or "").strip()
+            brain = _create_user_brain(user, envelope_header=env_hdr)
             byok = str(self.headers.get("X-Gemini-Key") or body.get("user_gemini_key") or "").strip()
             if byok:
-                brain.user_api_key = byok[:120]
+                det_p = aura_db.detect_api_key_provider(byok) or "gemini"
+                if det_p == "groq":
+                    brain.user_groq_key = byok[:160]
+                elif det_p == "openrouter":
+                    brain.user_openrouter_key = byok[:160]
+                else:
+                    brain.user_api_key = byok[:160]
             device_ctx = detect_client_device(self.headers, body)
             dispatch_prompt, permission_mode, engine_plan, active_tier, resolved_lang = _prepare_aura_turn(
                 user, prompt, body, permission_mode, brain, membership=membership, device_ctx=device_ctx
@@ -2259,6 +2478,8 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                     self.wfile.write(f"data: {trace_payload}\n\n".encode("utf-8"))
                     self.wfile.flush()
                 final_reply_text = ""
+                req_ip = self._get_client_ip()
+                req_uname = str(user.get("username") or "")
                 for chunk in brain.think_and_act_stream(
                     dispatch_prompt,
                     attachments=attachments,
@@ -2269,24 +2490,26 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                 ):
                     chunk_type = chunk.get("type")
                     if chunk_type == "token":
-                        accumulated_text += chunk.get("delta", "")
-                        payload = json.dumps({"type": "token", "delta": chunk.get("delta", "")})
+                        safe_delta = _scrub_output_secrets(chunk.get("delta", ""), brain=brain, ip=req_ip, username=req_uname)
+                        accumulated_text += safe_delta
+                        payload = json.dumps({"type": "token", "delta": safe_delta})
                         self.wfile.write(f"data: {payload}\n\n".encode("utf-8"))
                         self.wfile.flush()
                     elif chunk_type == "tool":
-                        tool_entry = {"name": chunk.get("name"), "output": chunk.get("output")}
+                        tool_entry = {"name": chunk.get("name"), "output": _scrub_output_secrets(chunk.get("output"), brain=brain, ip=req_ip, username=req_uname)}
                         tools_used.append(tool_entry)
-                        payload = json.dumps({"type": "tool", "name": chunk.get("name"), "output": chunk.get("output")})
+                        payload = json.dumps({"type": "tool", "name": chunk.get("name"), "output": tool_entry["output"]})
                         self.wfile.write(f"data: {payload}\n\n".encode("utf-8"))
                         self.wfile.flush()
                     elif chunk_type == "done":
-                        final_reply_text = accumulated_text or chunk.get("reply", "")
+                        final_reply_text = _scrub_output_secrets(accumulated_text or chunk.get("reply", ""), brain=brain, ip=req_ip, username=req_uname)
                         aura_db.save_message(user_id, thread_id, "assistant", final_reply_text, tools_used)
                         CONTROL_HUB.record_token_usage(user_id, f"stream:{prompt[:48]}", str(active_tier or "aura-2.3"), max(16, len(dispatch_prompt) // 4), max(12, len(final_reply_text) // 4))
                         fresh_vault = aura_db.export_user_vault(user_id)
                         fresh_threads = aura_db.get_user_threads(user_id)
                         raw_ce = getattr(brain, "last_cloud_provider", "")
                         raw_ec = getattr(brain, "last_cloud_error_code", None)
+                        raw_ks = getattr(brain, "last_key_source", "shared")
                         payload = json.dumps({
                             "type": "done",
                             "reply": final_reply_text,
@@ -2294,6 +2517,7 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                             "device": device_ctx,
                             "cloud_engine": raw_ce if isinstance(raw_ce, str) and raw_ce else "gemini",
                             "cloud_error_code": raw_ec if isinstance(raw_ec, int) else None,
+                            "key_source": raw_ks if isinstance(raw_ks, str) else "shared",
                             "thread_id": thread_id,
                             "threads": fresh_threads,
                             "membership": membership,
@@ -2338,6 +2562,94 @@ class AuraWebHandler(BaseHTTPRequestHandler):
             key = str(body.get("key", "")).strip()
             ok = aura_db.delete_user_memory(user["id"], key)
             self._send_json({"success": ok, "deleted": key})
+
+        # 5B. PERSONAL ENCRYPTED BYOK KEY VAULT (ATTACHS DIRECTLY TO BRAIN + ALL ENGINES)
+        elif path in ("/api/user/keys", "/api/user/keys/delete"):
+            user = self._get_auth_user(body)
+            if not user:
+                self._send_json({"success": False, "error": "Authentication required"}, status=401)
+                return
+            saved = dict(user.get("settings") or {})
+            byok_enc = dict(saved.get("byok_encrypted") or {})
+            meta = dict(saved.get("byok_meta") or {})
+            env_hdr = str(self.headers.get("X-Aura-Byok-Vault") or body.get("byok_envelope") or "").strip()
+
+            if path == "/api/user/keys/delete":
+                prov = str(body.get("provider") or "all").strip().lower()
+                if prov == "all":
+                    byok_enc = {}
+                elif prov in aura_db.BYOK_PROVIDER_CATALOG:
+                    byok_enc.pop(prov, None)
+                saved["byok_encrypted"] = byok_enc
+                if isinstance(saved.get("brain_settings"), dict):
+                    saved["brain_settings"].pop("api_key", None)
+                meta["updated_at"] = time.time()
+                if prov == "all" or meta.get("preferred_provider") == prov:
+                    meta["preferred_provider"] = "auto"
+                saved["byok_meta"] = meta
+                aura_db.save_user_settings(user["id"], saved)
+                user["settings"] = saved
+                rem = aura_db.extract_user_byok_keys(user)
+                env_tok = aura_db.encrypt_byok_envelope(user["id"], str(user.get("username") or ""), rem.get("keys") or {}, meta.get("preferred_provider", "auto"))
+                self._send_json({"success": True, "byok_envelope": env_tok, **_build_user_byok_status(user)})
+                return
+
+            # Save / verify one or multiple keys
+            verify_live = bool(body.get("verify", True))
+            preferred_provider = str(body.get("preferred_provider") or "").strip().lower()
+            incoming: Dict[str, str] = {}
+            single_key = str(body.get("api_key") or body.get("key") or "").strip()
+            explicit_prov = str(body.get("provider") or "auto").strip().lower()
+            if single_key:
+                resolved_p = explicit_prov if explicit_prov in aura_db.BYOK_PROVIDER_CATALOG else (aura_db.detect_api_key_provider(single_key) or "gemini")
+                incoming[resolved_p] = single_key
+            for p_name in aura_db.BYOK_PROVIDER_CATALOG:
+                val = str(body.get(f"{p_name}_api_key") or body.get(f"{p_name}_key") or "").strip()
+                if val:
+                    incoming[p_name] = val
+
+            if not incoming and preferred_provider not in ("auto", "gemini", "groq", "openrouter"):
+                self._send_json({"success": False, "error": "Provide a valid Gemini (AIza...), Groq (gsk_...), or OpenRouter (sk-or-...) API key."}, status=400)
+                return
+
+            verifications: Dict[str, Any] = {}
+            for p_name, raw_k in incoming.items():
+                if len(raw_k) < 16 or len(raw_k) > 220:
+                    self._send_json({"success": False, "error": f"Invalid {p_name} key length."}, status=400)
+                    return
+                if verify_live and not _is_automated_test_env():
+                    v_res = verify_provider_api_key(p_name, raw_k)
+                    verifications[p_name] = v_res
+                    if not v_res.get("ok"):
+                        self._send_json({"success": False, "error": v_res.get("error") or f"{p_name.title()} key verification failed.", "verification": verifications}, status=400)
+                        return
+                byok_enc[p_name] = aura_db.encrypt_user_secret(user["id"], raw_k, purpose="byok_v1")
+
+            if preferred_provider in ("auto", "gemini", "groq", "openrouter"):
+                meta["preferred_provider"] = preferred_provider
+            elif incoming and not meta.get("preferred_provider"):
+                meta["preferred_provider"] = "auto"
+            meta["updated_at"] = time.time()
+            saved["byok_encrypted"] = byok_enc
+            saved["byok_meta"] = meta
+            if isinstance(saved.get("brain_settings"), dict):
+                saved["brain_settings"].pop("api_key", None)
+            if not aura_db.save_user_settings(user["id"], saved):
+                self._send_json({"success": False, "error": "Failed to save encrypted key vault."}, status=500)
+                return
+            user["settings"] = saved
+            # Combine existing decrypted keys + newly added keys for cold-start-safe encrypted envelope
+            full_bundle = aura_db.extract_user_byok_keys(user, envelope_header=env_hdr)
+            all_plain = dict(full_bundle.get("keys") or {})
+            all_plain.update(incoming)
+            env_tok = aura_db.encrypt_byok_envelope(user["id"], str(user.get("username") or ""), all_plain, meta.get("preferred_provider", "auto"))
+            self._send_json({
+                "success": True,
+                "message": "Personal API key encrypted and attached to AURA Brain and all engines (2.0, 2.3, 2.6).",
+                "verification": verifications,
+                "byok_envelope": env_tok,
+                **_build_user_byok_status(user, envelope_header=env_tok),
+            })
 
         # 5. SETTINGS ROUTE
         elif path == "/api/settings":
@@ -3101,13 +3413,51 @@ class AuraWebHandler(BaseHTTPRequestHandler):
 
         # 13. 3-PLAN SUBSCRIPTIONS, EXCLUSIVE ADMIN KEY VAULT (ig.ahmed.irl) & PRO/APEX STUDIO ROUTES
         elif path == "/api/admin/keys/unlock":
+            if not _check_ip_rate_limit(self._get_client_ip(), "admin_vault_unlock", max_hits=6, window_sec=900.0):
+                aura_db.record_security_event("admin_vault_bruteforce_locked", "critical", self._get_client_ip(), "", "Exceeded 6 Admin Vault unlock attempts in 15m")
+                self._send_json({"success": False, "error": "Too many Admin Vault unlock attempts. Locked for 15 minutes."}, status=429)
+                return
             user = self._get_auth_user(body)
             if not user:
                 self._send_json({"success": False, "error": "Authentication required"}, status=401)
                 return
             pw = str(body.get("password") or body.get("admin_password") or "")
             res = aura_membership.unlock_admin_key_vault(user, pw)
+            if not res.get("success"):
+                aura_db.record_security_event("admin_vault_unlock_failed", "high", self._get_client_ip(), str(user.get("username") or ""), str(res.get("error") or "Invalid vault credentials"))
             self._send_json(res, status=int(res.get("status", 200 if res.get("success") else 403)))
+
+        elif path in ("/api/admin/notifications/daily_byok", "/api/admin/notifications/push", "/api/admin/notifications/delete"):
+            user = self._get_auth_user(body)
+            if not user:
+                self._send_json({"success": False, "error": "Authentication required"}, status=401)
+                return
+            vault_tok = str(self.headers.get("X-Admin-Vault-Token") or body.get("admin_vault_token") or "").strip()
+            if not aura_membership.verify_admin_vault_token(user, vault_tok):
+                aura_db.record_security_event("admin_forbidden_access", "high", self._get_client_ip(), str(user.get("username") or ""), f"Blocked {path} without valid vault token")
+                self._send_json({"success": False, "error": "Forbidden: Admin Command Center access requires @ig.ahmed.irl vault authentication."}, status=403)
+                return
+            admin_uname = str(user.get("username") or "ig.ahmed.irl")
+            if path == "/api/admin/notifications/daily_byok":
+                updated = aura_db.save_daily_byok_notification_config(body, updated_by=admin_uname)
+                aura_db.record_admin_audit(admin_uname, "daily_byok_config_updated", target="global", details=f"enabled={updated.get('enabled')} interval={updated.get('interval_hours')}h")
+                self._send_json({"success": True, "daily_byok_notification": updated})
+            elif path == "/api/admin/notifications/push":
+                res = aura_db.push_admin_notification(
+                    title=str(body.get("title") or ""),
+                    message=str(body.get("message") or ""),
+                    level=str(body.get("level") or "info"),
+                    cta_label=str(body.get("cta_label") or ""),
+                    cta_url=str(body.get("cta_url") or ""),
+                    created_by=admin_uname,
+                )
+                if res.get("success"):
+                    aura_db.record_admin_audit(admin_uname, "notification_pushed", target="global", details=str(body.get("title") or "")[:100])
+                self._send_json(res, status=200 if res.get("success") else 400)
+            else:
+                res = aura_db.delete_admin_notification(str(body.get("id") or ""))
+                aura_db.record_admin_audit(admin_uname, "notification_deleted", target=str(body.get("id") or ""), details="")
+                self._send_json(res)
 
         elif path in (
             "/api/admin/keys/generate",

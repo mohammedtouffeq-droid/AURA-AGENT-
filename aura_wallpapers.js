@@ -651,6 +651,18 @@
                 ctx.fill();
             });
 
+            // Soft wet-asphalt reflection pools below each headlight during blink
+            [lx1, lx2].forEach(lx => {
+                const refG = ctx.createRadialGradient(lx, h * 0.86, 4, lx, h * 0.86, w * 0.16);
+                refG.addColorStop(0, hlCol);
+                refG.addColorStop(1, 'rgba(0,0,0,0)');
+                ctx.globalAlpha = intensity * 0.28;
+                ctx.fillStyle = refG;
+                ctx.beginPath();
+                ctx.ellipse(lx, h * 0.87, w * 0.14, h * 0.045, 0, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
             // Horizontal cinema anamorphic laser headlight flare streak
             const streak = ctx.createLinearGradient(w * 0.05, ly, w * 0.95, ly);
             streak.addColorStop(0, 'rgba(0,0,0,0)');
@@ -660,7 +672,7 @@
             streak.addColorStop(1, 'rgba(0,0,0,0)');
             ctx.globalAlpha = intensity * 0.86;
             ctx.fillStyle = streak;
-            ctx.fillRect(w * 0.05, ly - 5, w * 0.9, 10);
+            ctx.fillRect(w * 0.05, ly - 4, w * 0.9, 8);
             ctx.restore();
         },
 
@@ -763,21 +775,29 @@
             const breathe = 0.55 + 0.45 * Math.sin(t * 1.15);
             ctx.save();
             ctx.globalCompositeOperation = 'screen';
-            // Flowing RGB ambient dashboard LED light strip across mid-lower cabin
-            const stripY = h * 0.62;
+            // Dual synchronized fiber-optic cabin LED strips (upper dash + center console)
+            const stripY = h * 0.61;
             const g = ctx.createLinearGradient(0, stripY, w, stripY);
             g.addColorStop(0, led1);
             g.addColorStop(0.5, led2);
             g.addColorStop(1, led1);
             ctx.strokeStyle = g;
-            ctx.globalAlpha = 0.48 + breathe * 0.34;
-            ctx.lineWidth = 4;
-            ctx.shadowBlur = 24;
+            ctx.globalAlpha = 0.52 + breathe * 0.34;
+            ctx.lineWidth = 3.2;
+            ctx.shadowBlur = 26;
             ctx.shadowColor = led1;
             ctx.beginPath();
             ctx.moveTo(0, stripY + 34);
             ctx.quadraticCurveTo(w * 0.28, stripY - 12, w * 0.5, stripY - 8);
             ctx.quadraticCurveTo(w * 0.72, stripY - 12, w, stripY + 34);
+            ctx.stroke();
+
+            // Lower console accent line for editorial cockpit depth
+            ctx.globalAlpha = 0.26 + breathe * 0.22;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(w * 0.16, stripY + 72);
+            ctx.quadraticCurveTo(w * 0.5, stripY + 46, w * 0.84, stripY + 72);
             ctx.stroke();
 
             // Soft door-trim & footwell ambient reflection wash
@@ -792,16 +812,27 @@
 
         _drawHackerBinaryRain(ctx, w, h, t, scrollVal, impulse, col) {
             ctx.save();
-            ctx.font = '700 13px monospace';
+            // Subtle luxury edge vignette so chat text remains crisp over binary matrix
+            const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.22, w * 0.5, h * 0.5, Math.max(w, h) * 0.75);
+            vig.addColorStop(0, 'rgba(0,0,0,0)');
+            vig.addColorStop(1, 'rgba(2,6,12,0.52)');
+            ctx.fillStyle = vig;
+            ctx.fillRect(0, 0, w, h);
+
             const speed = 1.0 + impulse * 1.4;
-            for (const d of this._drops) {
+            for (let idx = 0; idx < this._drops.length; idx++) {
+                const d = this._drops[idx];
+                const isBg = idx % 2 === 0;
+                ctx.font = isBg ? '500 10.5px "JetBrains Mono", monospace' : '700 13.5px "JetBrains Mono", monospace';
                 const x = d.x * w;
-                const y = ((d.y * h + t * 95 * d.sp * speed + scrollVal * 42) % (h + 150)) - 50;
-                for (let k = 0; k < 7; k++) {
-                    const cy = y - k * 16;
+                const y = ((d.y * h + t * (isBg ? 64 : 102) * d.sp * speed + scrollVal * 40) % (h + 150)) - 50;
+                const trailLen = isBg ? 5 : 8;
+                for (let k = 0; k < trailLen; k++) {
+                    const cy = y - k * (isBg ? 13 : 16);
                     if (cy < -16 || cy > h) continue;
-                    ctx.globalAlpha = k === 0 ? 0.82 : Math.max(0.06, 0.46 - k * 0.065);
-                    ctx.fillStyle = k === 0 ? '#ffffff' : col;
+                    const baseAlpha = isBg ? 0.34 : 0.84;
+                    ctx.globalAlpha = k === 0 ? baseAlpha : Math.max(0.04, (baseAlpha * 0.58) - k * 0.068);
+                    ctx.fillStyle = k === 0 ? '#f8fafc' : col;
                     const bit = ((Math.floor(t * 5 + k + d.x * 130)) % 2 === 0) ? '1' : '0';
                     ctx.fillText(bit, x, cy);
                 }
