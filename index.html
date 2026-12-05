@@ -13158,9 +13158,23 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                         const retryData = await safeParseJson(retryRes);
                         if (retryData && retryData.reply) {
                             turnData.thinking.style.display = 'none';
+                            if (Array.isArray(retryData.citations) && retryData.citations.length && typeof renderTurnCitations === 'function') {
+                                renderTurnCitations(turnData, retryData.citations);
+                            }
                             turnData.bubble.innerHTML = renderMarkdown(retryData.reply);
                             if (typeof hydrateInlineVisualCards === 'function') hydrateInlineVisualCards(turnData.bubble);
                             if (typeof maybeAutoOpenArtifact === 'function') maybeAutoOpenArtifact(retryData.reply);
+                            if (typeof attachMessageFooterActions === 'function') {
+                                attachMessageFooterActions(turnData, {
+                                    promptText: text,
+                                    replyMarkdown: retryData.reply,
+                                    followups: retryData.followups || [],
+                                    cloudEngine: retryData.cloud_engine || '',
+                                    keySource: retryData.key_source || '',
+                                    webUsed: Array.isArray(retryData.citations) && retryData.citations.length > 0,
+                                    councilUsed: Boolean(retryData.council_mode),
+                                });
+                            }
                             if (retryData.thread_id) setScopedActiveThread(retryData.thread_id);
                             if ((retryData.membership || retryData.quota) && typeof applyMembershipStateUI === 'function') {
                                 applyMembershipStateUI(retryData.membership, retryData.quota);
@@ -13222,6 +13236,23 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                 bubble.className = 'msg-bubble-user';
                 bubble.textContent = text;
                 turn.appendChild(bubble);
+                const uAct = document.createElement('div');
+                uAct.style.cssText = 'display:flex; justify-content:flex-end; margin-top:3px; opacity:0.65;';
+                const editBtn = document.createElement('button');
+                editBtn.type = 'button';
+                editBtn.className = 'aura-msg-act-btn';
+                editBtn.textContent = 'Edit';
+                editBtn.title = 'Load message back into composer to edit and resend';
+                editBtn.addEventListener('click', () => {
+                    if (isSending) return;
+                    userPrompt.value = text;
+                    userPrompt.style.height = 'auto';
+                    userPrompt.style.height = Math.min(200, userPrompt.scrollHeight) + 'px';
+                    userPrompt.focus();
+                    btnSend.disabled = false;
+                });
+                uAct.appendChild(editBtn);
+                turn.appendChild(uAct);
             }
 
             chatStream.appendChild(turn);

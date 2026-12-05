@@ -14,12 +14,41 @@ from typing import Any, Dict, List
 
 _HTML_TAG_RE = re.compile(r"<[^>]+>")
 _WS_RE = re.compile(r"\s+")
+_STOP_WORDS = frozenset({
+    "a", "an", "the", "and", "or", "but", "for", "with", "in", "on", "at", "to", "from", "of", "by",
+    "is", "are", "was", "were", "be", "been", "being", "this", "that", "these", "those", "it", "its",
+    "me", "my", "our", "your", "you", "i", "we", "please", "can", "could", "would", "should", "will",
+    "explain", "tell", "give", "show", "write", "list", "describe", "help", "make", "build", "create",
+    "concise", "short", "brief", "detailed", "bullets", "bullet", "points", "sentences", "words",
+    "steps", "summary", "summarize", "about", "what", "how", "why", "when", "where", "which", "who",
+    "compare", "comparison", "difference", "between", "best", "top", "good", "using", "use", "into",
+})
 
 
 def _clean_text(val: Any, cap: int = 240) -> str:
     txt = _HTML_TAG_RE.sub(" ", str(val or ""))
     txt = _WS_RE.sub(" ", txt).strip()
     return txt[:cap]
+
+
+def distill_search_query(prompt: str, max_terms: int = 6) -> str:
+    """Distills long conversational prompts into high-signal search keywords for crisp web citations."""
+    raw = _clean_text(prompt, 240)
+    if not raw:
+        return ""
+    tokens = re.findall(r"[A-Za-z0-9][A-Za-z0-9_.+#/-]{1,30}", raw)
+    picked: List[str] = []
+    seen = set()
+    for tok in tokens:
+        low = tok.lower().strip(".,?!:;()[]")
+        if not low or low in _STOP_WORDS or low.isdigit() or len(low) < 2:
+            continue
+        if low not in seen:
+            seen.add(low)
+            picked.append(tok.strip(".,?!:;()[]"))
+        if len(picked) >= max_terms:
+            break
+    return " ".join(picked) if picked else raw[:80]
 
 
 def _extract_domain(url: str) -> str:
@@ -141,24 +170,62 @@ def _search_hackernews(query: str, timeout_s: float = 2.4) -> List[Dict[str, str
     return out
 
 
-def live_web_search(query: str, max_results: int = 5, timeout_s: float = 3.0) -> List[Dict[str, Any]]:
-    """Runs fast parallel HTTPS-only web searches across public knowledge & engineering indexes."""
+def _search_github_repos(query: str, timeout_s: float = 2.4) -> List[Dict[str, str]]:
+    out: List[Dict[str, str]] = []
+    try:
+        q = urllib.parse.quote(query[:100], safe="")
+        url = f"https://api.github.com/search/repositories?q={q}&sort=stars&per_page=2"
+        data = _safe_https_json(url, timeout_s=timeout_s)
+        for repo in ((data or {}).get("items") or [])[:2]:
+            name = _clean_text(repo.get("full_name"), 90)
+            link = str(repo.get("html_url") or "").strip()
+            desc = _clean_text(repo.get("description"), 190)
+            stars = int(repo.get("stargazers_count") or 0)
+            if not name or not link.startswith("https://"):
+                continue
+            out.append({
+                "title": f"{name} ({stars:,} stars)",
+                "url": link,
+                "domain": "github.com",
+                "snippet": desc or f"Open-source repository {name} on GitHub.",
+                "source": "github",
+            })
+    except Exception:
+        pass
+    return out
+
+
+def live_web_search(query: str, max_results: int = 5, timeout_s: float = 3.2) -> List[Dict[str, Any]]:
+    """Runs fast parallel HTTPS-only web searches across Wikipedia, DuckDuckGo, Hacker News, and GitHub."""
     clean_q = _clean_text(query, 180)
     if not clean_q:
         return []
+    distilled_q = distill_search_query(clean_q, max_terms=5)
+    search_q = distilled_q if (len(clean_q.split()) > 6 and distilled_q) else clean_q
     lim = max(1, min(8, int(max_results or 5)))
-    raw_items: List[Dict[str, str]] = []
-    with ThreadPoolExecutor(max_workers=3) as pool:
-        futs = [
-            pool.submit(_search_duckduckgo, clean_q, min(2.4, timeout_s)),
-            pool.submit(_search_wikipedia, clean_q, min(2.4, timeout_s)),
-            pool.submit(_search_hackernews, clean_q, min(2.4, timeout_s)),
-        ]
-        for f in futs:
-            try:
-                raw_items.extend(f.result(timeout=timeout_s))
-            except Exception:
-                pass
+
+    def _run_batch(q_str: str) -> List[Dict[str, str]]:
+        items: List[Dict[str, str]] = []
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            futs = [
+                pool.submit(_search_duckduckgo, q_str, min(2.4, timeout_s)),
+                pool.submit(_search_wikipedia, q_str, min(2.4, timeout_s)),
+                pool.submit(_search_hackernews, q_str, min(2.4, timeout_s)),
+                pool.submit(_search_github_repos, q_str, min(2.2, timeout_s)),
+            ]
+            for f in futs:
+                try:
+                    items.extend(f.result(timeout=timeout_s))
+                except Exception:
+                    pass
+        return items
+
+    raw_items = _run_batch(search_q)
+    # Fallback to top 3 sharpest keywords if initial query yielded <2 results
+    if len(raw_items) < 2:
+        short_q = distill_search_query(clean_q, max_terms=3)
+        if short_q and short_q.lower() != search_q.lower():
+            raw_items.extend(_run_batch(short_q))
 
     seen_urls = set()
     citations: List[Dict[str, Any]] = []

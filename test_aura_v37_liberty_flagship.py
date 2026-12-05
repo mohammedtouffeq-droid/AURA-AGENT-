@@ -79,6 +79,13 @@ class TestAuraV37LibertyFlagship(unittest.TestCase):
         self.assertEqual(len(fups), 3)
         self.assertTrue(any("XSS" in f or "responsive" in f for f in fups))
 
+        distilled = aura_research.distill_search_query(
+            "Compare SQLite WAL mode vs PostgreSQL for a 500-student college portal in 6 concise bullets."
+        )
+        self.assertIn("SQLite", distilled)
+        self.assertIn("PostgreSQL", distilled)
+        self.assertNotIn("bullets", distilled.lower())
+
     def test_02_research_search_endpoint_requires_auth_and_validates(self):
         st_unauth, _ = self._post("/api/research/search", {"query": "python"})
         self.assertEqual(st_unauth, 401)
