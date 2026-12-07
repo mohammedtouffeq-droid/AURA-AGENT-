@@ -698,6 +698,18 @@ def init_database():
         )
     """)
 
+    c.execute("""
+        CREATE TABLE IF NOT EXISTS admin_support_chats (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            username TEXT NOT NULL,
+            sender TEXT NOT NULL,
+            message TEXT NOT NULL,
+            is_read INTEGER DEFAULT 0,
+            created_at REAL NOT NULL
+        )
+    """)
+    c.execute("CREATE INDEX IF NOT EXISTS idx_admin_chats_user ON admin_support_chats (username, created_at)")
+
     # Schema migrations for existing local SQLite / LibSQL files
     c.execute("PRAGMA table_info(users)")
     user_cols = [(col["name"] if isinstance(col, dict) else col[1]) for col in c.fetchall()]
@@ -1035,7 +1047,7 @@ def login_user(
         return {
             "success": False,
             "banned": True,
-            "error": f"This AURA account has been suspended by the administrator.{detail} Contact +91 9640875528 for assistance.",
+            "error": f"This AURA account has been suspended by the administrator.{detail} Use Chat with Admin inside AURA for assistance.",
         }
     row_is_shadow = bool(row and _is_shadow_credentials(row["password_hash"], row["salt"]))
 
@@ -3575,3 +3587,280 @@ def get_byok_adoption_stats() -> Dict[str, Any]:
         "adoption_percent": pct,
         "provider_counts": provider_counts,
     }
+
+
+# ---------------------------------------------------------------------------
+# V40 LAUNCH SUITE: USER PROFILE, 5-DAY BYOK TRIAL LOCK & ADMIN DIRECT CHAT
+# ---------------------------------------------------------------------------
+BYOK_FREE_TRIAL_DAYS = 5
+BYOK_FREE_TRIAL_SECONDS = BYOK_FREE_TRIAL_DAYS * 24 * 60 * 60
+BYOK_TRIAL_SHARED_DAILY_CAP = 15
+ALLOWED_THEMES = ("obsidian", "white", "blue", "graphite", "emerald", "champagne")
+
+
+def _parse_created_timestamp(val: Any) -> float:
+    if val is None or val == "":
+        return time.time()
+    if isinstance(val, (int, float)):
+        return float(val)
+    s = str(val).strip()
+    try:
+        return float(s)
+    except ValueError:
+        pass
+    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%dT%H:%M:%S", "%Y-%m-%d"):
+        try:
+            dt = datetime.datetime.strptime(s[:19], fmt).replace(tzinfo=datetime.timezone.utc)
+            return dt.timestamp()
+        except ValueError:
+            continue
+    return time.time()
+
+
+def get_user_profile(user: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    if not isinstance(user, dict):
+        return {
+            "display_name": "",
+            "email": "",
+            "email_updates_opt_in": True,
+            "age": None,
+            "dob": "",
+            "theme": "obsidian",
+            "onboarding_completed": False,
+        }
+    settings = user.get("settings") if isinstance(user.get("settings"), dict) else {}
+    prof = settings.get("profile") if isinstance(settings.get("profile"), dict) else {}
+    theme = str(prof.get("theme") or "obsidian").strip().lower()
+    if theme not in ALLOWED_THEMES:
+        theme = "obsidian"
+    return {
+        "display_name": str(prof.get("display_name") or "").strip()[:48],
+        "email": str(prof.get("email") or "").strip()[:120],
+        "email_updates_opt_in": bool(prof.get("email_updates_opt_in", True)),
+        "age": prof.get("age") if isinstance(prof.get("age"), int) else None,
+        "dob": str(prof.get("dob") or "").strip()[:16],
+        "theme": theme,
+        "onboarding_completed": bool(prof.get("onboarding_completed", False)),
+    }
+
+
+def update_user_profile(user: Dict[str, Any], updates: Dict[str, Any]) -> Dict[str, Any]:
+    cur = get_user_profile(user)
+    if "display_name" in updates:
+        cur["display_name"] = str(updates.get("display_name") or "").strip()[:48]
+    if "email" in updates:
+        em = str(updates.get("email") or "").strip().lower()[:120]
+        if em and ("@" not in em or "." not in em.split("@")[-1]):
+            return {"success": False, "error": "Please enter a valid email address."}
+        cur["email"] = em
+    if "email_updates_opt_in" in updates:
+        cur["email_updates_opt_in"] = bool(updates.get("email_updates_opt_in"))
+    if "age" in updates:
+        raw_age = updates.get("age")
+        if raw_age is None or str(raw_age).strip() == "":
+            cur["age"] = None
+        else:
+            try:
+                ai = int(raw_age)
+                if 7 <= ai <= 120:
+                    cur["age"] = ai
+                else:
+                    return {"success": False, "error": "Age must be between 7 and 120."}
+            except (TypeError, ValueError):
+                return {"success": False, "error": "Age must be a number."}
+    if "dob" in updates:
+        dob_s = str(updates.get("dob") or "").strip()[:16]
+        if dob_s and len(dob_s) == 10 and dob_s[4] == "-" and dob_s[7] == "-":
+            cur["dob"] = dob_s
+        elif not dob_s:
+            cur["dob"] = ""
+    if "theme" in updates:
+        th = str(updates.get("theme") or "obsidian").strip().lower()
+        if th in ALLOWED_THEMES:
+            cur["theme"] = th
+    if "onboarding_completed" in updates:
+        cur["onboarding_completed"] = bool(updates.get("onboarding_completed"))
+
+    settings = dict(user.get("settings") or {})
+    settings["profile"] = cur
+    if "trial_started_at" not in settings:
+        settings["trial_started_at"] = _parse_created_timestamp(user.get("created_at"))
+    user["settings"] = settings
+    if user.get("id") is not None:
+        save_user_settings(int(user["id"]), settings)
+    return {"success": True, "profile": cur}
+
+
+def evaluate_byok_trial_status(
+    user: Optional[Dict[str, Any]],
+    membership: Optional[Dict[str, Any]] = None,
+    has_personal_key: bool = False,
+    now_ts: Optional[float] = None,
+) -> Dict[str, Any]:
+    """
+    Enforces the 5-day shared-key free trial strictly per user:
+    - Owner (@ig.ahmed.irl), active paid subscribers (rank >= 3), and users who
+      connected their own free Google AI Studio / Groq / OpenRouter key are NEVER locked.
+    - Free users without a personal key get 5 days (120h) on the shared free pool
+      (capped safely at 15 chats/day to protect owner free tier); after 5 days,
+      ONLY that user is prompted to paste their own free personal key.
+    """
+    now = float(now_ts if now_ts is not None else time.time())
+    uname = str((user or {}).get("username") or "").strip().lower()
+    rank = int((membership or {}).get("rank") or 0)
+    is_owner = (uname == "ig.ahmed.irl") or bool((membership or {}).get("is_owner_auto"))
+    is_paid = rank >= 3
+
+    settings = (user or {}).get("settings") if isinstance((user or {}).get("settings"), dict) else {}
+    started_at = settings.get("trial_started_at")
+    if started_at is None:
+        started_at = _parse_created_timestamp((user or {}).get("created_at"))
+    else:
+        started_at = _parse_created_timestamp(started_at)
+
+    expires_at = started_at + BYOK_FREE_TRIAL_SECONDS
+    remaining_sec = max(0.0, expires_at - now)
+    days_left = int((remaining_sec + 86399) // 86400) if remaining_sec > 0 else 0
+    hours_left = int((remaining_sec + 3599) // 3600) if remaining_sec > 0 else 0
+
+    exempt = bool(is_owner or is_paid or has_personal_key)
+    locked = (not exempt) and (remaining_sec <= 0)
+    return {
+        "trial_days": BYOK_FREE_TRIAL_DAYS,
+        "started_at": started_at,
+        "expires_at": expires_at,
+        "remaining_seconds": int(remaining_sec),
+        "days_left": days_left,
+        "hours_left": hours_left,
+        "has_personal_key": bool(has_personal_key),
+        "exempt": exempt,
+        "exempt_reason": "owner" if is_owner else ("paid_plan" if is_paid else ("personal_key" if has_personal_key else "")),
+        "locked": locked,
+        "shared_daily_cap": BYOK_TRIAL_SHARED_DAILY_CAP,
+        "google_ai_studio_url": "https://aistudio.google.com/app/apikey",
+        "groq_console_url": "https://console.groq.com/keys",
+    }
+
+
+def send_admin_chat_message(username: str, sender: str, message: str) -> Dict[str, Any]:
+    uname = str(username or "").strip().lower()[:64]
+    snd = "admin" if str(sender or "").strip().lower() == "admin" else "user"
+    txt = str(message or "").strip()[:2000]
+    if not uname or not txt:
+        return {"success": False, "error": "Username and message text are required."}
+    now = time.time()
+    conn = get_connection()
+    c = conn.cursor()
+    c.execute(
+        "INSERT INTO admin_support_chats (username, sender, message, is_read, created_at) VALUES (?, ?, ?, 0, ?)",
+        (uname, snd, txt, now),
+    )
+    msg_id = c.lastrowid
+    conn.commit()
+    conn.close()
+    return {
+        "success": True,
+        "item": {
+            "id": msg_id,
+            "username": uname,
+            "sender": snd,
+            "message": txt,
+            "is_read": False,
+            "created_at": now,
+        },
+    }
+
+
+def get_admin_chat_messages(
+    username: str,
+    limit: int = 100,
+    mark_read_sender: Optional[str] = None,
+) -> List[Dict[str, Any]]:
+    uname = str(username or "").strip().lower()[:64]
+    if not uname:
+        return []
+    lim = max(1, min(200, int(limit or 100)))
+    conn = get_connection()
+    c = conn.cursor()
+    if mark_read_sender in ("user", "admin"):
+        c.execute(
+            "UPDATE admin_support_chats SET is_read = 1 WHERE username = ? AND sender = ? AND is_read = 0",
+            (uname, mark_read_sender),
+        )
+        conn.commit()
+    c.execute(
+        "SELECT id, username, sender, message, is_read, created_at FROM admin_support_chats WHERE username = ? ORDER BY created_at ASC LIMIT ?",
+        (uname, lim),
+    )
+    rows = [
+        {
+            "id": r["id"] if isinstance(r, dict) else r[0],
+            "username": r["username"] if isinstance(r, dict) else r[1],
+            "sender": r["sender"] if isinstance(r, dict) else r[2],
+            "message": r["message"] if isinstance(r, dict) else r[3],
+            "is_read": bool(r["is_read"] if isinstance(r, dict) else r[4]),
+            "created_at": float(r["created_at"] if isinstance(r, dict) else r[5]),
+        }
+        for r in c.fetchall()
+    ]
+    conn.close()
+    return rows
+
+
+def list_admin_chat_threads(limit: int = 80) -> List[Dict[str, Any]]:
+    lim = max(1, min(200, int(limit or 80)))
+    conn = get_connection()
+    c = conn.cursor()
+    c.execute(
+        """
+        SELECT username,
+               COUNT(*) AS total_messages,
+               SUM(CASE WHEN sender = 'user' AND is_read = 0 THEN 1 ELSE 0 END) AS unread_count,
+               MAX(created_at) AS last_at
+        FROM admin_support_chats
+        GROUP BY username
+        ORDER BY last_at DESC
+        LIMIT ?
+        """,
+        (lim,),
+    )
+    raw_threads = c.fetchall()
+    out: List[Dict[str, Any]] = []
+    for r in raw_threads:
+        uname = r["username"] if isinstance(r, dict) else r[0]
+        total_m = int(r["total_messages"] if isinstance(r, dict) else r[1])
+        unread = int((r["unread_count"] if isinstance(r, dict) else r[2]) or 0)
+        last_at = float((r["last_at"] if isinstance(r, dict) else r[3]) or 0)
+        c.execute(
+            "SELECT sender, message FROM admin_support_chats WHERE username = ? ORDER BY created_at DESC LIMIT 1",
+            (uname,),
+        )
+        last_row = c.fetchone()
+        last_sender = (last_row["sender"] if isinstance(last_row, dict) else last_row[0]) if last_row else "user"
+        last_msg = (last_row["message"] if isinstance(last_row, dict) else last_row[1]) if last_row else ""
+
+        c.execute("SELECT settings_json FROM users WHERE LOWER(username) = LOWER(?) LIMIT 1", (uname,))
+        u_row = c.fetchone()
+        display_name = ""
+        user_email = ""
+        if u_row:
+            try:
+                st = json.loads((u_row["settings_json"] if isinstance(u_row, dict) else u_row[0]) or "{}")
+                prof = st.get("profile") if isinstance(st, dict) else {}
+                if isinstance(prof, dict):
+                    display_name = str(prof.get("display_name") or "")
+                    user_email = str(prof.get("email") or "")
+            except Exception:
+                pass
+        out.append({
+            "username": uname,
+            "display_name": display_name,
+            "email": user_email,
+            "total_messages": total_m,
+            "unread_count": unread,
+            "last_at": last_at,
+            "last_sender": last_sender,
+            "last_message": str(last_msg)[:140],
+        })
+    conn.close()
+    return out

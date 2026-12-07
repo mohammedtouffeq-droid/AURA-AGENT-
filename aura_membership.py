@@ -44,10 +44,9 @@ ROLLING_WINDOW_SECONDS = 24 * 60 * 60
 SECONDS_PER_DAY = 24 * 60 * 60
 
 SUBSCRIPTION_CONTACT: Dict[str, str] = {
-    "whatsapp_display": "+91 9640875528",
-    "whatsapp_digits": "919640875528",
-    "whatsapp_url": "https://wa.me/919640875528",
-    "support_note": "Message directly on WhatsApp (+91 9640875528) to purchase a new key or renew an expired key.",
+    "mode": "admin_chat",
+    "label": "Chat with Admin",
+    "support_note": "Open Chat with Admin inside AURA to purchase a new key, renew an expired key, or get direct Founder support.",
 }
 
 MEMBERSHIP_TIERS: Dict[str, Dict[str, Any]] = {
@@ -68,12 +67,12 @@ MEMBERSHIP_TIERS: Dict[str, Dict[str, Any]] = {
         "theme": "standard",
         "accent": "#7aa2ff",
         "feature_coverage": "Core Starter",
-        "tagline": "Core AURA 2.0 / 2.3 / 2.6 workspace with 30 chats per 24 hours.",
+        "tagline": "5-day shared trial, then free forever with your own free Google AI Studio or Groq key. Includes 3 live plugins & Desktop OS bridge.",
         "features": [
-            "30 Chats / 24h Rolling Refresh",
-            "AURA 2.0 / 2.3 / 2.6 Core Chat Access",
-            "Live Split Preview & Multi-Wallpaper Studio",
-            "TRINETRA Cyber Defense & Voice HUD",
+            "5-Day Trial -> Free Forever with Your Own Free AI Studio / Groq Key",
+            "Up to 3 Real Live Connected Plugins (Email, GitHub, Weather, RSS & More)",
+            "Universal Desktop OS Automation Bridge (127.0.0.1:5055)",
+            "NASA Space & Core Wallpapers + Full App Themes (Black, White, Blue)",
         ],
     },
     "tier_3": {
@@ -98,14 +97,14 @@ MEMBERSHIP_TIERS: Dict[str, Dict[str, Any]] = {
         "feature_coverage": "+40% Brain · Plus Luxury Suite",
         "unlocked_wallpapers_label": "12 Exclusive Plus 4K Atelier Wallpapers",
         "unlocked_voices": ["VOX Executive", "VOX Studio Neutral"],
-        "tagline": "+40% stronger AURA Brain with real web apps, live localhost previews, terminal execution, and Champagne-Obsidian Luxury Workspace.",
+        "tagline": "Zero-wait managed cloud keys (no 5-day lock), unlimited real plugins + custom API builder, 3-pass zero-bug self-healer, and all 71 living worlds.",
         "features": [
-            "+40% Enhanced AURA Brain — Real Web Apps, Games & Live Localhost Links",
-            "100 Chats / Day (24h Rolling) · 20-Day Validity (Admin Renewable)",
-            "Full Terminal Execution, Live Split Preview & Multi-File Diffs",
-            "Exclusive Champagne-Obsidian Luxury UI Transformation & 4K Wallpapers",
+            "Zero-Wait Managed Cloud Keys Included (No 5-Day BYOK Lock)",
+            "Unlimited Live Connected Plugins + Custom Universal API / Webhook Builder",
+            "3-Pass Relentless Zero-Bug Code Self-Healer + Full-Stack Project Export",
+            "100 Chats / Day (24h Rolling) · 20-Day Validity · All 71 Living Wallpapers",
             "Dev Studio AI Code (Autocomplete, Bug Scan, Refactor & Polyglot Sandbox)",
-            "AURA Live Browser Inspection & Self-Healing Error Repair",
+            "Direct In-App Priority Support via Chat with Admin",
         ],
     },
     "tier_4": {
@@ -137,14 +136,14 @@ MEMBERSHIP_TIERS: Dict[str, Dict[str, Any]] = {
             "VOX Tokyo Synth",
             "VOX Cyber Analyst",
         ],
-        "tagline": "+60% stronger than AURA Plus with 6 VOX neural voice personas, parallel 4-agent war room, and Sapphire-Titanium Executive Workspace.",
+        "tagline": "5-pass autonomous app builder, scheduled daily briefings, live cloud browser control, 6 VOX neural voices, and deep research reports.",
         "features": [
-            "+60% Stronger Pro Brain Beyond AURA Plus — Multi-Pass Deep Architecture",
+            "5-Pass Autonomous App & Game Builder + Deep Multi-Source Research",
+            "Unlimited Live Plugins, Webhooks & Scheduled Daily Email/Alert Briefings",
             "6 Unlocked VOX Neural Voice Personas + Real-Time Speed & Pitch Control",
             "300 Chats / Day (3x Plus Capacity) · 30-Day Validity (Admin Renewable)",
-            "Distinct Sapphire-Titanium Executive UI Transformation & Pro 4K Wallpapers",
-            "Parallel 4-Agent War Room, Git Diffs, Security AST Audits & Workflows",
-            "Everything Included in AURA Plus + Guarded Desktop Automation",
+            "Live Cloud Browser Control, Security AST Audits & Multi-Agent War Room",
+            "Everything in AURA Plus + Zero-Wait Managed Cloud Inference",
         ],
     },
     "tier_5": {
@@ -173,14 +172,14 @@ MEMBERSHIP_TIERS: Dict[str, Dict[str, Any]] = {
             "Ultra Sovereign Cinema Voice",
             "Zero-Latency Dual-Stream Call Mode",
         ],
-        "tagline": "Antigravity + Codex + Cloud-class power: Live Browser Control, 8-Pass Relentless Zero-Bug Loop, Laptop Automation & Liquid-Chrome Diamond Workspace.",
+        "tagline": "8-pass flagship engine, 4-agent parallel Swarm Council (Architect + Engineer + Security + Designer), 100 Ultra Powers, unlimited chats & direct Founder chat.",
         "features": [
-            "Antigravity + Codex + Cloud-Class Flagship Ultra Autonomous Brain",
-            "Full Live Browser Control, Computer-Use & Autonomous Multi-Agent Ops",
-            "Unlimited Daily Chats (Zero 24h Cap) · 30-Day Custom Admin Validity",
-            "Distinct Liquid-Chrome Diamond Sovereign UI + ALL 170+ 4K Wallpapers",
-            "100 Antigravity Ultra Powers, 8-Pass Zero-Bug Loop & Self-Healing Memory",
-            "All VOX Neural Voices + Priority Inference + Remote Agent Control",
+            "4-Agent Parallel Swarm Mode (Architect + Coder + Security + Designer)",
+            "8-Pass Flagship Zero-Bug Engine + Unlimited Daily Chats (Zero 24h Cap)",
+            "100 Antigravity Ultra Powers, Live Cloud Browser & Autonomous OS Ops",
+            "Unlimited Custom API / MCP / Email / GitHub / Webhook Plugins",
+            "ALL 71 Living Cinema Wallpapers + ALL VOX Studio Neural Voices",
+            "Priority Direct Founder Access via Built-In Chat with Admin",
         ],
     },
 }
@@ -614,7 +613,7 @@ def resolve_user_membership(
         k_bound = str(db_key.get("bound_username") or "").lower()
         if k_status == "disabled":
             if tier_id != "tier_0":
-                disabled_notice = f"Your subscription key was disabled by the administrator. Message {SUBSCRIPTION_CONTACT['whatsapp_display']} for support."
+                disabled_notice = "Your subscription key was disabled by the administrator. Open Chat with Admin inside AURA for support."
             tier_id = "tier_0"
             if uid is not None and "membership" in settings:
                 settings.pop("membership", None)
@@ -628,7 +627,7 @@ def resolve_user_membership(
             if k_status != "expired":
                 aura_db.update_subscription_key(db_key["key_code"], {"status": "expired"})
             old_name = get_tier_spec(db_key.get("tier_id", "tier_3"))["name"]
-            expired_notice = f"Your {old_name} subscription expired on {_fmt_date(k_exp)}. Message {SUBSCRIPTION_CONTACT['whatsapp_display']} to renew your key."
+            expired_notice = f"Your {old_name} subscription expired on {_fmt_date(k_exp)}. Open Chat with Admin inside AURA to renew your key."
             tier_id = "tier_0"
             if uid is not None and "membership" in settings:
                 settings.pop("membership", None)
@@ -657,7 +656,7 @@ def resolve_user_membership(
     expires_at = float(mem["expires_at"]) if mem.get("expires_at") is not None else None
     if tier_id != "tier_0" and expires_at is not None and expires_at <= now_ts:
         old_name = get_tier_spec(tier_id)["name"]
-        expired_notice = f"Your {old_name} subscription expired on {_fmt_date(expires_at)}. Message {SUBSCRIPTION_CONTACT['whatsapp_display']} to renew your key."
+        expired_notice = f"Your {old_name} subscription expired on {_fmt_date(expires_at)}. Open Chat with Admin inside AURA to renew your key."
         tier_id = "tier_0"
         expires_at = None
         if uid is not None and "membership" in settings:
@@ -768,7 +767,7 @@ def activate_membership_key(user: Dict[str, Any], raw_key: str) -> Dict[str, Any
     if not match:
         return {
             "success": False,
-            "error": f"Invalid subscription key. Message {SUBSCRIPTION_CONTACT['whatsapp_display']} on WhatsApp to get a valid AURA key.",
+            "error": "Invalid subscription key. Open Chat with Admin inside AURA to request a valid AURA subscription key.",
         }
 
     uid = int(user["id"])
@@ -788,7 +787,7 @@ def activate_membership_key(user: Dict[str, Any], raw_key: str) -> Dict[str, Any
         if status == "disabled":
             return {
                 "success": False,
-                "error": f"This key has been deactivated by the administrator. Message {SUBSCRIPTION_CONTACT['whatsapp_display']} to reactivate or renew.",
+                "error": "This key has been deactivated by the administrator. Open Chat with Admin inside AURA to reactivate or renew.",
             }
         bound_u = str(db_row.get("bound_username") or "").strip().lower()
         if bound_u and bound_u != uname:
@@ -802,7 +801,7 @@ def activate_membership_key(user: Dict[str, Any], raw_key: str) -> Dict[str, Any
                 aura_db.update_subscription_key(key_code, {"status": "expired"})
             return {
                 "success": False,
-                "error": f"This key expired on {_fmt_datetime(existing_exp) or _fmt_date(existing_exp)}. Message {SUBSCRIPTION_CONTACT['whatsapp_display']} to renew your same key.",
+                "error": f"This key expired on {_fmt_datetime(existing_exp) or _fmt_date(existing_exp)}. Open Chat with Admin inside AURA to renew your same key.",
             }
         # If key already has a future expires_at (e.g. fixed_now timer or renewed key), preserve it; otherwise start clock now!
         expires_at = existing_exp if (existing_exp and existing_exp > now_ts) else (now_ts + duration_seconds)

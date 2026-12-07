@@ -118,6 +118,33 @@ button, input, select, textarea { font-family: inherit; }
 .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .card-title { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
 .card-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.chat-split { display: grid; grid-template-columns: 280px 1fr; gap: 14px; min-height: 480px; }
+@media (max-width: 860px) { .chat-split { grid-template-columns: 1fr; } }
+.chat-threads-col {
+  background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+  padding: 12px; display: flex; flex-direction: column; gap: 8px; max-height: 620px; overflow-y: auto;
+}
+.chat-thread-item {
+  width: 100%; text-align: left; padding: 10px 11px; border-radius: 10px;
+  border: 1px solid transparent; background: rgba(255,255,255,0.02); color: var(--text);
+  cursor: pointer; display: flex; flex-direction: column; gap: 4px;
+}
+.chat-thread-item:hover { background: rgba(255,255,255,0.05); }
+.chat-thread-item.active { border-color: rgba(255,255,255,0.24); background: rgba(255,255,255,0.07); }
+.chat-convo-col {
+  background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+  padding: 14px; display: flex; flex-direction: column; gap: 10px; min-height: 480px; max-height: 620px;
+}
+.chat-messages-box {
+  flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 4px 2px;
+}
+.chat-msg {
+  max-width: 82%; padding: 9px 12px; border-radius: 11px; font-size: 13px; line-height: 1.48;
+  border: 1px solid var(--border); word-break: break-word;
+}
+.chat-msg.from-user { align-self: flex-start; background: rgba(255,255,255,0.04); color: #f3f5f8; }
+.chat-msg.from-admin { align-self: flex-end; background: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.2); color: #ffffff; }
+.chat-msg-meta { font-size: 10px; color: var(--muted); margin-top: 4px; font-family: var(--font-code); }
 
 .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
 .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
@@ -233,6 +260,11 @@ textarea { resize: vertical; min-height: 76px; line-height: 1.5; }
     <button class="nav-btn active" data-pane="overview" onclick="switchPane('overview')">
       <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
       Overview &amp; Cloud Health
+    </button>
+    <button class="nav-btn" data-pane="chats" onclick="switchPane('chats'); loadAdminChats();">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      <span style="flex:1;">Live User Chats</span>
+      <span id="navUnreadChatsBadge" class="pill" style="display:none; padding:1px 7px; font-size:10px;">0</span>
     </button>
     <button class="nav-btn" data-pane="notifications" onclick="switchPane('notifications')">
       <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
@@ -553,6 +585,45 @@ textarea { resize: vertical; min-height: 76px; line-height: 1.5; }
         </div>
       </div>
     </section>
+
+    <!-- PANE 7: LIVE USER CHATS (PRIVATE IN-APP ADMIN SUPPORT — ZERO PHONE NUMBER EXPOSURE) -->
+    <section id="pane_chats" class="pane">
+      <div class="chat-split">
+        <div class="chat-threads-col">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <strong style="font-size:13px;">User Conversations</strong>
+            <button type="button" class="btn btn-sm" onclick="loadAdminChats()">Refresh</button>
+          </div>
+          <input id="adminChatSearch" type="search" placeholder="Filter @username or email..." oninput="renderAdminChatThreads()" style="font-size:12px;">
+          <div id="adminChatThreadsList" style="display:flex; flex-direction:column; gap:6px;">
+            <div style="font-size:12px; color:var(--muted); padding:8px 2px;">Loading conversations...</div>
+          </div>
+        </div>
+
+        <div class="chat-convo-col">
+          <div id="adminChatHeader" style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; padding-bottom:10px; border-bottom:1px solid var(--border);">
+            <div>
+              <strong id="adminChatActiveTitle" style="font-size:14px;">Select a user thread</strong>
+              <div id="adminChatActiveSub" style="font-size:11.5px; color:var(--muted);">Reply privately to users without exposing any personal phone number.</div>
+            </div>
+            <div id="adminChatQuickActions" style="display:none; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-sm" onclick="giftActiveChatUser('tier_3', 20)">Activate Plus 20d</button>
+              <button type="button" class="btn btn-sm" onclick="giftActiveChatUser('tier_4', 30)">Activate Pro 30d</button>
+              <button type="button" class="btn btn-sm btn-primary" onclick="giftActiveChatUser('tier_5', 30)">Activate Ultra 30d</button>
+            </div>
+          </div>
+
+          <div id="adminChatMessagesBox" class="chat-messages-box">
+            <div style="font-size:12.5px; color:var(--muted); margin:auto; text-align:center;">Choose a user on the left to read and reply live.</div>
+          </div>
+
+          <form onsubmit="event.preventDefault(); sendAdminChatReply();" style="display:flex; gap:8px; padding-top:8px; border-top:1px solid var(--border);">
+            <input id="adminChatReplyInput" type="text" maxlength="1900" placeholder="Type your reply as AURA Admin..." style="flex:1;" disabled>
+            <button id="adminChatReplyBtn" type="submit" class="btn btn-primary" disabled>Send Reply</button>
+          </form>
+        </div>
+      </div>
+    </section>
   </main>
 </div>
 
@@ -656,10 +727,20 @@ function enterShell(overviewData) {
   loadKeys();
   loadReports();
   loadAudit();
+  loadAdminChats();
+  if (!window._adminChatPoller) {
+    window._adminChatPoller = setInterval(() => {
+      const p = document.getElementById('pane_chats');
+      if (p && p.classList.contains('active') && vaultToken) {
+        loadAdminChats(_activeChatUser, true);
+      }
+    }, 6000);
+  }
 }
 
 const PANE_META = {
   overview: ['Command Overview & Cloud Health', 'Real-time visibility across AURA Brain, personal key adoption, subscriptions, and security telemetry.'],
+  chats: ['Live User Chats — Direct Founder Inbox', 'Chat directly with AURA users inside the app for subscriptions, upgrades, and support (zero phone number shared).'],
   notifications: ['Notifications & Daily Personal Key Scheduler', 'Remind users daily to connect their own free Gemini, Groq, or OpenRouter keys with direct setup links.'],
   security: ['Security Fortress & Intrusion Shield', 'Zero-trust defense layers, live 8/8 adversarial trick-test, and real-time intrusion audit feed.'],
   users: ['Registered Users & Subscriptions', 'Manage active accounts, gift or renew plans, revoke access, or ban abusive accounts.'],
@@ -701,6 +782,12 @@ function renderOverview(d) {
   document.getElementById('kpiSubs').textContent = us.subscribed ?? 0;
   document.getElementById('kpiKeysActive').textContent = ks.active ?? 0;
   document.getElementById('kpiSecEvents').textContent = sh.events_count ?? 0;
+  const unreadEl = document.getElementById('navUnreadChatsBadge');
+  if (unreadEl) {
+    const ucnt = Number(d.unread_chats || 0);
+    unreadEl.style.display = ucnt > 0 ? 'inline-flex' : 'none';
+    unreadEl.textContent = String(ucnt);
+  }
 
   const badge = (ok, yes, no) => `<span class="pill ${ok ? 'ok' : 'warn'}"><span class="dot"></span>${ok ? yes : no}</span>`;
   document.getElementById('cloudHealthList').innerHTML = [
@@ -974,6 +1061,106 @@ async function loadAudit() {
       <div class="mono" style="font-size:11px; color:var(--muted);">${fmtTs(l.created_at)}</div>
     </div>
   `).join('');
+}
+
+let _adminChatThreads = [];
+let _activeChatUser = '';
+
+async function loadAdminChats(selectUser, silent) {
+  const q = selectUser ? ('?username=' + encodeURIComponent(selectUser)) : '';
+  const r = await api('/api/admin/chats' + q);
+  if (!r.ok || !r.data.success) return;
+  _adminChatThreads = r.data.threads || [];
+  const totalUnread = _adminChatThreads.reduce((acc, t) => acc + Number(t.unread_count || 0), 0);
+  const badge = document.getElementById('navUnreadChatsBadge');
+  if (badge) {
+    badge.style.display = totalUnread > 0 ? 'inline-flex' : 'none';
+    badge.textContent = String(totalUnread);
+  }
+  renderAdminChatThreads();
+  if (selectUser && Array.isArray(r.data.messages)) {
+    _activeChatUser = selectUser;
+    renderAdminChatMessages(selectUser, r.data.messages);
+  } else if (!silent && !_activeChatUser && _adminChatThreads.length) {
+    openAdminChatThread(_adminChatThreads[0].username);
+  }
+}
+
+function renderAdminChatThreads() {
+  const listEl = document.getElementById('adminChatThreadsList');
+  if (!listEl) return;
+  const q = (document.getElementById('adminChatSearch')?.value || '').trim().toLowerCase();
+  const rows = _adminChatThreads.filter(t => !q || (t.username + ' ' + (t.display_name || '') + ' ' + (t.email || '')).toLowerCase().includes(q));
+  if (!rows.length) {
+    listEl.innerHTML = '<div style="font-size:12px; color:var(--muted); padding:10px 2px;">No user messages yet. When a user clicks Chat with Admin in AURA, their conversation appears here instantly.</div>';
+    return;
+  }
+  listEl.innerHTML = rows.map(t => `
+    <button type="button" class="chat-thread-item ${t.username === _activeChatUser ? 'active' : ''}" onclick="openAdminChatThread('${esc(t.username)}')">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+        <strong style="font-size:12.5px;">${esc(t.display_name || ('@' + t.username))}</strong>
+        ${t.unread_count > 0 ? `<span class="pill" style="padding:1px 7px; font-size:10px;">${t.unread_count} new</span>` : ''}
+      </div>
+      <div style="font-size:11px; color:var(--muted);">@${esc(t.username)}${t.email ? ' · ' + esc(t.email) : ''}</div>
+      <div style="font-size:11.5px; color:#b5bece; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${t.last_sender === 'admin' ? 'You: ' : ''}${esc(t.last_message || '')}</div>
+    </button>
+  `).join('');
+}
+
+async function openAdminChatThread(username) {
+  _activeChatUser = username;
+  await loadAdminChats(username, true);
+}
+
+function renderAdminChatMessages(username, messages) {
+  const meta = _adminChatThreads.find(t => t.username === username) || {};
+  document.getElementById('adminChatActiveTitle').textContent = meta.display_name ? `${meta.display_name} (@${username})` : `@${username}`;
+  document.getElementById('adminChatActiveSub').textContent = meta.email ? `Email: ${meta.email}` : 'Direct in-app conversation';
+  document.getElementById('adminChatQuickActions').style.display = 'flex';
+  document.getElementById('adminChatReplyInput').disabled = false;
+  document.getElementById('adminChatReplyBtn').disabled = false;
+  const box = document.getElementById('adminChatMessagesBox');
+  if (!messages.length) {
+    box.innerHTML = '<div style="font-size:12.5px; color:var(--muted); margin:auto;">No messages yet.</div>';
+    return;
+  }
+  box.innerHTML = messages.map(m => `
+    <div class="chat-msg ${m.sender === 'admin' ? 'from-admin' : 'from-user'}">
+      <div>${esc(m.message)}</div>
+      <div class="chat-msg-meta">${m.sender === 'admin' ? 'AURA Admin (You)' : '@' + esc(username)} · ${fmtTs(m.created_at)}</div>
+    </div>
+  `).join('');
+  box.scrollTop = box.scrollHeight;
+}
+
+async function sendAdminChatReply() {
+  if (!_activeChatUser) return;
+  const inp = document.getElementById('adminChatReplyInput');
+  const txt = (inp.value || '').trim();
+  if (!txt) return;
+  inp.value = '';
+  const r = await api('/api/admin/chats/reply', { method: 'POST', body: JSON.stringify({ username: _activeChatUser, message: txt }) });
+  if (r.ok && r.data.success) {
+    renderAdminChatMessages(_activeChatUser, r.data.messages || []);
+    loadAdminChats(_activeChatUser, true);
+  }
+}
+
+async function giftActiveChatUser(tierId, days) {
+  if (!_activeChatUser) return;
+  const r = await api('/api/admin/users/gift', {
+    method: 'POST',
+    body: JSON.stringify({ username: _activeChatUser, tier_id: tierId, duration_value: days, duration_unit: 'days', note: 'Activated via Admin Live Chat' })
+  });
+  if (r.ok && r.data.success) {
+    const label = tierId === 'tier_5' ? 'AURA Ultra' : (tierId === 'tier_4' ? 'AURA Pro' : 'AURA Plus');
+    await api('/api/admin/chats/reply', {
+      method: 'POST',
+      body: JSON.stringify({ username: _activeChatUser, message: `Your ${label} (${days} days) plan has been activated on @${_activeChatUser}. Refresh AURA to enjoy your upgraded workspace.` })
+    });
+    loadAdminChats(_activeChatUser, true);
+    loadUsers();
+  }
 }
 
 boot();

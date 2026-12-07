@@ -89,6 +89,7 @@ import aura_membership
 import aura_pro_studio
 import aura_research
 import aura_desktop_os
+import aura_plugins
 from aura_agent_orchestrator import AGENT_ORCHESTRATOR
 from aura_brain import AuraBrain, _redact_secrets_in_text, verify_provider_api_key
 from aura_computer_use import COMPUTER_USE
@@ -187,7 +188,7 @@ def _create_user_brain(user: Dict[str, Any], envelope_header: str = "") -> AuraB
     return brain
 
 
-def _build_user_byok_status(user: Dict[str, Any], envelope_header: str = "") -> Dict[str, Any]:
+def _build_user_byok_status(user: Dict[str, Any], envelope_header: str = "", membership: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     bundle = aura_db.extract_user_byok_keys(user, envelope_header=envelope_header)
     keys_map = bundle.get("keys") if isinstance(bundle.get("keys"), dict) else {}
     pref = str(bundle.get("preferred_provider") or "auto")
@@ -195,14 +196,17 @@ def _build_user_byok_status(user: Dict[str, Any], envelope_header: str = "") -> 
     meta = settings.get("byok_meta") if isinstance(settings.get("byok_meta"), dict) else {}
     connected = {p: bool(keys_map.get(p)) for p in aura_db.BYOK_PROVIDER_CATALOG}
     masked = {p: aura_db.mask_api_key(keys_map.get(p, "")) for p in aura_db.BYOK_PROVIDER_CATALOG}
+    has_any = any(connected.values())
+    trial = aura_db.evaluate_byok_trial_status(user, membership=membership, has_personal_key=has_any)
     return {
         "connected": connected,
         "masked": masked,
-        "has_any_personal_key": any(connected.values()),
+        "has_any_personal_key": has_any,
         "preferred_provider": pref,
         "attached_engines": ["AURA Brain", "AURA 2.0", "AURA 2.3", "AURA 2.6"],
         "updated_at": meta.get("updated_at") or 0,
         "providers": list(aura_db.BYOK_PROVIDER_CATALOG.values()),
+        "trial": trial,
     }
 
 
@@ -705,6 +709,7 @@ class AuraWebHandler(BaseHTTPRequestHandler):
             "/aura_work_ide.js",
             "/aura_cinematic_intro.js",
             "/aura_ultra_100.js",
+            "/aura_v40_launch.js",
             "/wp_hacker_blue.jpg",
             "/wp_hacker_green.jpg",
             "/api/pwa/icon.svg",
@@ -857,11 +862,15 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                 mem = self._resolve_membership(user)
                 quota = aura_membership.get_user_quota_status(user, mem)
                 env_hdr = str(self.headers.get("X-Aura-Byok-Vault") or "").strip()
-                byok_status = _build_user_byok_status(user, envelope_header=env_hdr)
+                byok_status = _build_user_byok_status(user, envelope_header=env_hdr, membership=mem)
+                profile = aura_db.get_user_profile(user)
                 safe_user = dict(user)
+                if profile.get("display_name"):
+                    safe_user["display_name"] = profile["display_name"]
                 if isinstance(safe_user.get("settings"), dict):
                     s_copy = dict(safe_user["settings"])
                     s_copy.pop("byok_encrypted", None)
+                    s_copy.pop("plugins_v1", None)
                     if isinstance(s_copy.get("brain_settings"), dict):
                         bs_copy = dict(s_copy["brain_settings"])
                         bs_copy.pop("api_key", None)
@@ -870,6 +879,7 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                 payload = {
                     "authenticated": True,
                     "user": safe_user,
+                    "profile": profile,
                     "csrf_token": user.get("csrf_token"),
                     "storage_status": storage_status,
                     "membership": mem,
@@ -1383,7 +1393,55 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                 self._send_json({"success": False, "error": "Authentication required"}, status=401)
                 return
             env_hdr = str(self.headers.get("X-Aura-Byok-Vault") or "").strip()
-            self._send_json({"success": True, **_build_user_byok_status(user, envelope_header=env_hdr)})
+            mem = self._resolve_membership(user)
+            self._send_json({"success": True, **_build_user_byok_status(user, envelope_header=env_hdr, membership=mem)})
+
+        elif path == "/api/user/profile":
+            user = self._get_auth_user()
+            if not user:
+                self._send_json({"success": False, "error": "Authentication required"}, status=401)
+                return
+            mem = self._resolve_membership(user)
+            env_hdr = str(self.headers.get("X-Aura-Byok-Vault") or "").strip()
+            byok_st = _build_user_byok_status(user, envelope_header=env_hdr, membership=mem)
+            self._send_json({
+                "success": True,
+                "profile": aura_db.get_user_profile(user),
+                "trial": byok_st.get("trial"),
+            })
+
+        elif path == "/api/plugins":
+            user = self._get_auth_user()
+            if not user:
+                self._send_json({"success": False, "error": "Authentication required"}, status=401)
+                return
+            mem = self._resolve_membership(user)
+            self._send_json(aura_plugins.list_user_plugins(user, tier_rank=int(mem.get("rank") or 0)))
+
+        elif path == "/api/support/chat":
+            user = self._get_auth_user()
+            if not user:
+                self._send_json({"success": False, "error": "Authentication required"}, status=401)
+                return
+            msgs = aura_db.get_admin_chat_messages(user["username"], mark_read_sender="admin")
+            self._send_json({"success": True, "username": user["username"], "messages": msgs})
+
+        elif path == "/api/admin/chats":
+            user = self._get_auth_user()
+            if not user:
+                self._send_json({"success": False, "error": "Authentication required"}, status=401)
+                return
+            vault_tok = str(self.headers.get("X-Admin-Vault-Token") or "").strip()
+            if not aura_membership.verify_admin_vault_token(user, vault_tok):
+                self._send_json({"success": False, "error": "Forbidden: Admin vault authentication required."}, status=403)
+                return
+            target_u = str((query.get("username") or [""])[0]).strip().lower()
+            threads = aura_db.list_admin_chat_threads(limit=100)
+            resp: Dict[str, Any] = {"success": True, "threads": threads}
+            if target_u:
+                resp["active_username"] = target_u
+                resp["messages"] = aura_db.get_admin_chat_messages(target_u, mark_read_sender="user")
+            self._send_json(resp)
 
         elif path == "/api/notifications":
             user = self._get_auth_user()
@@ -1414,8 +1472,12 @@ class AuraWebHandler(BaseHTTPRequestHandler):
             sec_events = aura_db.list_security_events(limit=60)
             users_ov = aura_membership.admin_get_users_overview(search="", filter_mode="all")
             keys_ov = aura_membership.admin_list_keys(status_filter="all", search="")
+            chat_threads = aura_db.list_admin_chat_threads(limit=100)
+            unread_chats = sum(int(t.get("unread_count") or 0) for t in chat_threads)
             self._send_json({
                 "success": True,
+                "unread_chats": unread_chats,
+                "chat_threads_count": len(chat_threads),
                 "cloud_health": {
                     "server_gemini_configured": bool(BRAIN.api_key and not BRAIN.api_key.startswith("YOUR_")),
                     "server_groq_configured": bool(os.environ.get("GROQ_API_KEY", "").strip()),
@@ -2277,6 +2339,26 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                 return
 
             membership = self._resolve_membership(user, body)
+            env_hdr = str(self.headers.get("X-Aura-Byok-Vault") or body.get("byok_envelope") or "").strip()
+            byok = str(self.headers.get("X-Gemini-Key") or body.get("user_gemini_key") or "").strip()
+            byok_status_pre = _build_user_byok_status(user, envelope_header=env_hdr, membership=membership)
+            has_any_personal_key = bool(byok_status_pre.get("has_any_personal_key") or byok)
+            trial_gate = aura_db.evaluate_byok_trial_status(user, membership=membership, has_personal_key=has_any_personal_key)
+            if trial_gate.get("locked") and not prompt.startswith("/"):
+                self._send_json({
+                    "success": False,
+                    "error": "byok_trial_expired",
+                    "byok_required": True,
+                    "trial": trial_gate,
+                    "reply": (
+                        "Your 5-day AURA shared-key free trial has ended. Connect your own free personal "
+                        "Google AI Studio (https://aistudio.google.com/app/apikey) or Groq (https://console.groq.com/keys) "
+                        "API key in API Keys to continue chatting — 100% free forever, encrypted exclusively to your account."
+                    ),
+                    "membership": membership,
+                }, status=403)
+                return
+
             quota_ok, quota_status = aura_membership.check_and_consume_chat_quota(user, prompt, membership)
             if not quota_ok:
                 self._send_json({
@@ -2286,6 +2368,20 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                         f"Daily chat limit reached ({quota_status['used']}/{quota_status['limit']} chats on {membership['name']}). "
                         f"Quota refreshes automatically in {quota_status['reset_label']}. "
                         f"Activate a membership key in Settings for expanded or unlimited access."
+                    ),
+                    "quota": quota_status,
+                    "membership": membership,
+                }, status=429)
+                return
+            if (not trial_gate.get("exempt")) and (not prompt.startswith("/")) and int(quota_status.get("used") or 0) > aura_db.BYOK_TRIAL_SHARED_DAILY_CAP:
+                self._send_json({
+                    "success": False,
+                    "error": "shared_trial_daily_cap",
+                    "byok_required": True,
+                    "trial": trial_gate,
+                    "reply": (
+                        f"You reached today's shared-trial cap ({aura_db.BYOK_TRIAL_SHARED_DAILY_CAP} chats/day while using the shared free pool). "
+                        f"Paste your own free Google AI Studio or Groq API key in API Keys to immediately unlock higher daily limits at $0 cost."
                     ),
                     "quota": quota_status,
                     "membership": membership,
@@ -2305,9 +2401,7 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                 else _build_conversation_history(user_id, thread_id)
             )
 
-            env_hdr = str(self.headers.get("X-Aura-Byok-Vault") or body.get("byok_envelope") or "").strip()
             brain = _create_user_brain(user, envelope_header=env_hdr)
-            byok = str(self.headers.get("X-Gemini-Key") or body.get("user_gemini_key") or "").strip()
             if byok:
                 det_p = aura_db.detect_api_key_provider(byok) or "gemini"
                 if det_p == "groq":
@@ -2322,13 +2416,17 @@ class AuraWebHandler(BaseHTTPRequestHandler):
             )
             web_search_on = bool(body.get("web_search", False))
             council_on = bool(body.get("council_mode", False))
+            swarm_on = bool(body.get("swarm_mode", False)) and int(membership.get("rank") or 0) >= 5
             os_plan = aura_desktop_os.plan_desktop_and_ui_actions(prompt)
             ui_actions = os_plan["ui_actions"]
             os_actions = os_plan["os_actions"]
             if os_plan["brain_hint"]:
                 brain.extra_system_instruction = ((brain.extra_system_instruction or "") + "\n\n" + os_plan["brain_hint"]).strip()
+            plugin_results, plugin_ctx = aura_plugins.run_chat_connected_plugins(user, prompt)
+            if plugin_ctx:
+                brain.extra_system_instruction = ((brain.extra_system_instruction or "") + "\n\n" + plugin_ctx).strip()
             citations: List[Dict[str, Any]] = []
-            if web_search_on and not os_plan["matched"] and aura_research.should_run_web_search(prompt):
+            if web_search_on and not os_plan["matched"] and not plugin_results and aura_research.should_run_web_search(prompt):
                 citations = aura_research.live_web_search(prompt, max_results=5, timeout_s=3.0)
                 if citations:
                     web_block = aura_research.build_web_grounding_instruction(prompt, citations)
@@ -2336,6 +2434,16 @@ class AuraWebHandler(BaseHTTPRequestHandler):
             if council_on and prompt and not prompt.startswith("/"):
                 council_block = aura_research.build_council_instruction()
                 brain.extra_system_instruction = ((brain.extra_system_instruction or "") + "\n\n" + council_block).strip()
+            if swarm_on and prompt and not prompt.startswith("/"):
+                swarm_block = (
+                    "[AURA ULTRA 4-AGENT SWARM SYNTHESIS]\n"
+                    "Synthesize this solution across 4 specialist roles in one decisive flagship output:\n"
+                    "1. Chief Architect (System design & scalability)\n"
+                    "2. Staff Systems Engineer (Production-ready code)\n"
+                    "3. Security Red-Teamer (Hardening & edge cases)\n"
+                    "4. Product Craft Designer (UX clarity & execution polish)"
+                )
+                brain.extra_system_instruction = ((brain.extra_system_instruction or "") + "\n\n" + swarm_block).strip()
             reply = brain.think_and_act(
                 dispatch_prompt,
                 attachments=attachments,
@@ -2363,6 +2471,7 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                 "citations": citations,
                 "ui_actions": ui_actions,
                 "os_actions": os_actions,
+                "plugin_results": plugin_results,
                 "followups": followups,
                 "council_mode": council_on,
                 "device": device_ctx,
@@ -2401,6 +2510,26 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                 return
 
             membership = self._resolve_membership(user, body)
+            env_hdr = str(self.headers.get("X-Aura-Byok-Vault") or body.get("byok_envelope") or "").strip()
+            byok = str(self.headers.get("X-Gemini-Key") or body.get("user_gemini_key") or "").strip()
+            byok_status_pre = _build_user_byok_status(user, envelope_header=env_hdr, membership=membership)
+            has_any_personal_key = bool(byok_status_pre.get("has_any_personal_key") or byok)
+            trial_gate = aura_db.evaluate_byok_trial_status(user, membership=membership, has_personal_key=has_any_personal_key)
+            if trial_gate.get("locked") and not prompt.startswith("/"):
+                self._send_json({
+                    "success": False,
+                    "error": "byok_trial_expired",
+                    "byok_required": True,
+                    "trial": trial_gate,
+                    "message": (
+                        "Your 5-day AURA shared-key free trial has ended. Add your free personal Google AI Studio "
+                        "(https://aistudio.google.com/app/apikey) or Groq (https://console.groq.com/keys) API key "
+                        "to continue chatting — encrypted privately to your account."
+                    ),
+                    "membership": membership,
+                }, status=403)
+                return
+
             quota_ok, quota_status = aura_membership.check_and_consume_chat_quota(user, prompt, membership)
             if not quota_ok:
                 self._send_json({
@@ -2409,6 +2538,20 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                     "message": (
                         f"Daily chat limit reached ({quota_status['used']}/{quota_status['limit']} chats on {membership['name']}). "
                         f"Quota refreshes automatically in {quota_status['reset_label']}."
+                    ),
+                    "quota": quota_status,
+                    "membership": membership,
+                }, status=429)
+                return
+            if (not trial_gate.get("exempt")) and (not prompt.startswith("/")) and int(quota_status.get("used") or 0) > aura_db.BYOK_TRIAL_SHARED_DAILY_CAP:
+                self._send_json({
+                    "success": False,
+                    "error": "shared_trial_daily_cap",
+                    "byok_required": True,
+                    "trial": trial_gate,
+                    "message": (
+                        f"You reached today's shared-trial cap ({aura_db.BYOK_TRIAL_SHARED_DAILY_CAP} chats/day). "
+                        f"Paste your own free Google AI Studio or Groq API key in API Keys to continue instantly at $0 cost."
                     ),
                     "quota": quota_status,
                     "membership": membership,
@@ -2435,9 +2578,7 @@ class AuraWebHandler(BaseHTTPRequestHandler):
             self._apply_security_and_cors_headers()
             self.end_headers()
 
-            env_hdr = str(self.headers.get("X-Aura-Byok-Vault") or body.get("byok_envelope") or "").strip()
             brain = _create_user_brain(user, envelope_header=env_hdr)
-            byok = str(self.headers.get("X-Gemini-Key") or body.get("user_gemini_key") or "").strip()
             if byok:
                 det_p = aura_db.detect_api_key_provider(byok) or "gemini"
                 if det_p == "groq":
@@ -2452,13 +2593,17 @@ class AuraWebHandler(BaseHTTPRequestHandler):
             )
             web_search_on = bool(body.get("web_search", False))
             council_on = bool(body.get("council_mode", False))
+            swarm_on = bool(body.get("swarm_mode", False)) and int(membership.get("rank") or 0) >= 5
             os_plan = aura_desktop_os.plan_desktop_and_ui_actions(prompt)
             ui_actions = os_plan["ui_actions"]
             os_actions = os_plan["os_actions"]
             if os_plan["brain_hint"]:
                 brain.extra_system_instruction = ((brain.extra_system_instruction or "") + "\n\n" + os_plan["brain_hint"]).strip()
+            plugin_results, plugin_ctx = aura_plugins.run_chat_connected_plugins(user, prompt)
+            if plugin_ctx:
+                brain.extra_system_instruction = ((brain.extra_system_instruction or "") + "\n\n" + plugin_ctx).strip()
             citations: List[Dict[str, Any]] = []
-            if web_search_on and not os_plan["matched"] and aura_research.should_run_web_search(prompt):
+            if web_search_on and not os_plan["matched"] and not plugin_results and aura_research.should_run_web_search(prompt):
                 citations = aura_research.live_web_search(prompt, max_results=5, timeout_s=3.0)
                 if citations:
                     web_block = aura_research.build_web_grounding_instruction(prompt, citations)
@@ -2466,6 +2611,12 @@ class AuraWebHandler(BaseHTTPRequestHandler):
             if council_on and prompt and not prompt.startswith("/"):
                 council_block = aura_research.build_council_instruction()
                 brain.extra_system_instruction = ((brain.extra_system_instruction or "") + "\n\n" + council_block).strip()
+            if swarm_on and prompt and not prompt.startswith("/"):
+                swarm_block = (
+                    "[AURA ULTRA 4-AGENT SWARM SYNTHESIS]\n"
+                    "Synthesize across 4 specialists: Chief Architect, Staff Systems Engineer, Security Red-Teamer, and Product Craft Designer."
+                )
+                brain.extra_system_instruction = ((brain.extra_system_instruction or "") + "\n\n" + swarm_block).strip()
             accumulated_text = ""
             tools_used = []
 
@@ -2473,6 +2624,10 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                 if ui_actions or os_actions:
                     act_payload = json.dumps({"type": "actions", "ui_actions": ui_actions, "os_actions": os_actions})
                     self.wfile.write(f"data: {act_payload}\n\n".encode("utf-8"))
+                    self.wfile.flush()
+                if plugin_results:
+                    plg_payload = json.dumps({"type": "plugin", "results": plugin_results}, default=str)
+                    self.wfile.write(f"data: {plg_payload}\n\n".encode("utf-8"))
                     self.wfile.flush()
                 if citations:
                     cit_payload = json.dumps({"type": "citations", "citations": citations})
@@ -2529,6 +2684,7 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                             "citations": citations,
                             "ui_actions": ui_actions,
                             "os_actions": os_actions,
+                            "plugin_results": plugin_results,
                             "followups": followups,
                             "council_mode": council_on,
                             "device": device_ctx,
@@ -2603,6 +2759,85 @@ class AuraWebHandler(BaseHTTPRequestHandler):
             q = str(body.get("prompt") or "").strip()[:1000]
             plan = aura_desktop_os.plan_desktop_and_ui_actions(q)
             self._send_json({"ok": True, "success": True, **plan})
+
+        # 5A3. USER PROFILE & ONBOARDING (NAME, EMAIL, AGE, DOB, THEME)
+        elif path == "/api/user/profile":
+            user = self._get_auth_user(body)
+            if not user:
+                self._send_json({"success": False, "error": "Authentication required"}, status=401)
+                return
+            res = aura_db.update_user_profile(user, body if isinstance(body, dict) else {})
+            self._send_json(res, status=200 if res.get("success") else 400)
+
+        # 5A4. UNIVERSAL REAL PLUGINS API (CONNECT / DISCONNECT / CUSTOM / EXECUTE)
+        elif path in ("/api/plugins/connect", "/api/plugins/disconnect", "/api/plugins/custom", "/api/plugins/execute"):
+            user = self._get_auth_user(body)
+            if not user:
+                self._send_json({"success": False, "error": "Authentication required"}, status=401)
+                return
+            mem = self._resolve_membership(user, body)
+            rank = int(mem.get("rank") or 0)
+            if path == "/api/plugins/connect":
+                res = aura_plugins.connect_builtin_plugin(
+                    user,
+                    plugin_id=str(body.get("plugin_id") or ""),
+                    config=body.get("config") if isinstance(body.get("config"), dict) else {},
+                    tier_rank=rank,
+                    run_live_test=bool(body.get("run_live_test", True)),
+                )
+                self._send_json(res, status=200 if res.get("ok") else (403 if res.get("upgrade_required") else 400))
+            elif path == "/api/plugins/disconnect":
+                res = aura_plugins.disconnect_plugin(user, str(body.get("plugin_id") or ""))
+                self._send_json(res)
+            elif path == "/api/plugins/custom":
+                res = aura_plugins.save_custom_plugin(
+                    user,
+                    payload=body if isinstance(body, dict) else {},
+                    tier_rank=rank,
+                    run_live_test=bool(body.get("run_live_test", True)),
+                )
+                self._send_json(res, status=200 if res.get("ok") else (403 if res.get("upgrade_required") else 400))
+            else:
+                res = aura_plugins.execute_user_plugin(
+                    user,
+                    plugin_id=str(body.get("plugin_id") or ""),
+                    action=str(body.get("action") or "test"),
+                    params=body.get("params") if isinstance(body.get("params"), dict) else {},
+                )
+                self._send_json(res, status=200 if res.get("ok") else 400)
+
+        # 5A5. BUILT-IN LIVE "CHAT WITH ADMIN" (REPLACES ALL WHATSAPP / PHONE NUMBERS)
+        elif path == "/api/support/chat":
+            user = self._get_auth_user(body)
+            if not user:
+                self._send_json({"success": False, "error": "Authentication required"}, status=401)
+                return
+            msg_txt = str(body.get("message") or "").strip()
+            res = aura_db.send_admin_chat_message(user["username"], "user", msg_txt)
+            if not res.get("success"):
+                self._send_json(res, status=400)
+                return
+            msgs = aura_db.get_admin_chat_messages(user["username"])
+            self._send_json({"success": True, "item": res["item"], "messages": msgs})
+
+        elif path == "/api/admin/chats/reply":
+            user = self._get_auth_user(body)
+            if not user:
+                self._send_json({"success": False, "error": "Authentication required"}, status=401)
+                return
+            vault_tok = str(self.headers.get("X-Admin-Vault-Token") or body.get("admin_vault_token") or "").strip()
+            if not aura_membership.verify_admin_vault_token(user, vault_tok):
+                self._send_json({"success": False, "error": "Forbidden: Admin vault authentication required."}, status=403)
+                return
+            target_u = str(body.get("username") or "").strip().lower()
+            msg_txt = str(body.get("message") or "").strip()
+            res = aura_db.send_admin_chat_message(target_u, "admin", msg_txt)
+            if not res.get("success"):
+                self._send_json(res, status=400)
+                return
+            msgs = aura_db.get_admin_chat_messages(target_u, mark_read_sender="user")
+            aura_db.record_admin_audit(str(user.get("username") or "ig.ahmed.irl"), "admin_chat_reply", target=target_u, details=msg_txt[:100])
+            self._send_json({"success": True, "item": res["item"], "messages": msgs})
 
         # 5B. PERSONAL ENCRYPTED BYOK KEY VAULT (ATTACHS DIRECTLY TO BRAIN + ALL ENGINES)
         elif path in ("/api/user/keys", "/api/user/keys/delete"):

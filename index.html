@@ -5968,24 +5968,23 @@
             font-size: 8.5px;
             font-weight: 700;
             letter-spacing: 0.06em;
-            padding: 1px 5px;
+            padding: 1px 6px;
             border-radius: 4px;
-            background: rgba(7, 9, 14, 0.78);
+            background: rgba(9, 9, 11, 0.86);
             border: 1px solid rgba(255, 255, 255, 0.16);
-            color: #93c5fd;
+            color: #e4e4e7;
         }
-        .wallpaper-thumb-badge.hacker { color: #6ee7b7; border-color: rgba(52, 211, 153, 0.42); }
-        .wallpaper-thumb-badge.auto { color: #fde68a; border-color: rgba(250, 204, 21, 0.38); }
-        .wallpaper-thumb-badge.modcars { color: #fda4af; border-color: rgba(244, 63, 94, 0.45); }
-        .wallpaper-thumb-badge.cockpit { color: #fb923c; border-color: rgba(251, 146, 60, 0.48); }
-        .wallpaper-thumb-badge.space { color: #93c5fd; border-color: rgba(96, 165, 250, 0.48); }
-        .wallpaper-thumb-badge.cyberpunk { color: #e879f9; border-color: rgba(232, 121, 249, 0.48); }
-        .wallpaper-thumb-badge.environment { color: #7dd3fc; border-color: rgba(56, 189, 248, 0.42); }
+        .wallpaper-thumb-badge.hacker,
+        .wallpaper-thumb-badge.auto,
+        .wallpaper-thumb-badge.modcars,
+        .wallpaper-thumb-badge.cockpit,
+        .wallpaper-thumb-badge.space,
+        .wallpaper-thumb-badge.cyberpunk,
+        .wallpaper-thumb-badge.environment { color: #e4e4e7; border-color: rgba(255, 255, 255, 0.16); background: rgba(9, 9, 11, 0.86); }
         .wallpaper-thumb-badge.live {
-            color: #ffffff;
-            background: linear-gradient(90deg, rgba(244,63,94,0.88), rgba(56,189,248,0.88));
-            border-color: rgba(255, 255, 255, 0.45);
-            box-shadow: 0 0 12px rgba(56, 189, 248, 0.45);
+            color: #09090b;
+            background: #f4f4f5;
+            border-color: #f4f4f5;
         }
         .wallpaper-thumb-motion {
             display: block;
@@ -6949,6 +6948,18 @@
                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
                             <span id="laptopBridgeHeaderTxt">Desktop OS</span>
                         </button>
+                        <button type="button" class="sb-tool-chip" id="btnHeaderPlugins" onclick="if(window.AuraV40) AuraV40.openPluginsModal(); closeMobileSidebar();" title="Universal Real Plugins Hub (Gmail, GitHub, Discord, Slack, Telegram, Custom APIs)">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a6 6 0 0 1-12 0V8z"/></svg>
+                            <span>Plugins</span>
+                        </button>
+                        <button type="button" class="sb-tool-chip" id="btnHeaderAdminChat" onclick="if(window.AuraV40) AuraV40.openAdminChat(); closeMobileSidebar();" title="Direct Private Chat with AURA Admin">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                            <span>Chat with Admin</span>
+                        </button>
+                        <button type="button" class="sb-tool-chip" id="btnHeaderGuide" onclick="if(window.AuraV40) AuraV40.openOnboarding(1); closeMobileSidebar();" title="Profile Setup, Theme Picker &amp; Workspace Guide">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                            <span>Guide</span>
+                        </button>
                         <button type="button" class="sb-tool-chip" id="headerAdminBtn" style="display:none;" onclick="window.location.href='/admin'" title="Open Full-Page Owner Admin Command Center (/admin)">
                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#93c5fd" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
                             <span>Admin Page</span>
@@ -7375,6 +7386,10 @@
                             <span id="composerDesktopOsDot" class="dos-dot-off"></span>
                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
                             <span id="composerDesktopOsLabel" style="font-size:11.5px;">Desktop OS</span>
+                        </button>
+                        <button type="button" class="composer-pill-btn" id="btnComposerPlugins" onclick="if(window.AuraV40) AuraV40.openPluginsModal()" title="Connect Real Live Plugins (Gmail, GitHub, Discord, Slack, Telegram, Any API)" style="gap:5px;">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a6 6 0 0 1-12 0V8z"/></svg>
+                            <span style="font-size:11.5px;">Plugins</span>
                         </button>
                         <button type="button" class="composer-pill-btn" id="btnComposerRelentless" onclick="toggleComposerRelentlessPill()" title="Toggle Relentless Zero-Bug Auto-Verify Loop (Plus / Pro / Ultra)" style="display:none; font-size:11.5px; gap:4px;">
                             <span id="composerRelentlessDot" style="width:6px;height:6px;border-radius:999px;background:#34d399;display:inline-block;"></span>
@@ -8563,27 +8578,31 @@
 
                         <div class="settings-panel-card">
                             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-                                <div class="settings-card-eyebrow">Studio Accent Theme</div>
-                                <select id="themePresetSelect" onchange="applyAuraThemePreset(this.value)" style="display:none;">
-                                    <option value="matte">Obsidian Slate (Default)</option>
-                                    <option value="obsidian">Sovereign Champagne</option>
-                                    <option value="cyan">Titanium Ice</option>
-                                    <option value="emerald">Emerald Matrix</option>
+                                <div class="settings-card-eyebrow">App Theme (Black, White, Blue &amp; Monochrome)</div>
+                                <select id="themePresetSelect" onchange="if(window.AuraV40) AuraV40.applyTheme(this.value); else applyAuraThemePreset(this.value);" style="display:none;">
+                                    <option value="obsidian">Obsidian Black (Default)</option>
+                                    <option value="white">Alabaster White (Light)</option>
+                                    <option value="blue">Midnight Blue</option>
+                                    <option value="graphite">Graphite Slate</option>
+                                    <option value="emerald">Deep Forest</option>
+                                    <option value="champagne">Warm Charcoal</option>
                                 </select>
                             </div>
                             <div class="settings-theme-swatches" id="settingsThemeSwatches">
-                                <button type="button" class="settings-theme-swatch" data-preset="matte" onclick="selectAuraThemePresetFromSwatch('matte')"><span class="settings-swatch-dot" style="background:#e4e4e7;"></span>Obsidian</button>
-                                <button type="button" class="settings-theme-swatch" data-preset="obsidian" onclick="selectAuraThemePresetFromSwatch('obsidian')"><span class="settings-swatch-dot" style="background:#e2b96f;"></span>Champagne</button>
-                                <button type="button" class="settings-theme-swatch" data-preset="cyan" onclick="selectAuraThemePresetFromSwatch('cyan')"><span class="settings-swatch-dot" style="background:#38bdf8;"></span>Titanium</button>
-                                <button type="button" class="settings-theme-swatch" data-preset="emerald" onclick="selectAuraThemePresetFromSwatch('emerald')"><span class="settings-swatch-dot" style="background:#34d399;"></span>Emerald</button>
+                                <button type="button" class="settings-theme-swatch" data-preset="matte" onclick="if(window.AuraV40) AuraV40.applyTheme('obsidian'); else selectAuraThemePresetFromSwatch('matte')"><span class="settings-swatch-dot" style="background:#09090b;border:1px solid rgba(255,255,255,0.3);"></span>Black</button>
+                                <button type="button" class="settings-theme-swatch" data-preset="white" onclick="if(window.AuraV40) AuraV40.applyTheme('white'); else selectAuraThemePresetFromSwatch('white')"><span class="settings-swatch-dot" style="background:#f6f6f7;border:1px solid rgba(0,0,0,0.3);"></span>White</button>
+                                <button type="button" class="settings-theme-swatch" data-preset="blue" onclick="if(window.AuraV40) AuraV40.applyTheme('blue'); else selectAuraThemePresetFromSwatch('blue')"><span class="settings-swatch-dot" style="background:#172554;border:1px solid rgba(255,255,255,0.25);"></span>Blue</button>
+                                <button type="button" class="settings-theme-swatch" data-preset="graphite" onclick="if(window.AuraV40) AuraV40.applyTheme('graphite'); else selectAuraThemePresetFromSwatch('graphite')"><span class="settings-swatch-dot" style="background:#27272a;border:1px solid rgba(255,255,255,0.25);"></span>Graphite</button>
+                                <button type="button" class="settings-theme-swatch" data-preset="emerald" onclick="if(window.AuraV40) AuraV40.applyTheme('emerald'); else selectAuraThemePresetFromSwatch('emerald')"><span class="settings-swatch-dot" style="background:#0c211a;border:1px solid rgba(255,255,255,0.25);"></span>Forest</button>
+                                <button type="button" class="settings-theme-swatch" data-preset="obsidian" onclick="if(window.AuraV40) AuraV40.applyTheme('champagne'); else selectAuraThemePresetFromSwatch('obsidian')"><span class="settings-swatch-dot" style="background:#1c1917;border:1px solid rgba(255,255,255,0.25);"></span>Charcoal</button>
                             </div>
                         </div>
 
                         <div class="settings-panel-card">
                             <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
                                 <div>
-                                    <div class="settings-card-eyebrow">Photorealistic 4K Wallpapers (Scroll + Click Motion)</div>
-                                    <div id="settingsWpAutomationSub" style="font-size:11px; color:#6ee7b7; margin-top:2px;">Smart Day/Night Auto-Cycle every 10 minutes — or lock any wallpaper permanently below.</div>
+                                    <div class="settings-card-eyebrow">Living 4K Wallpapers (NASA Space Default + 71 Worlds)</div>
+                                    <div id="settingsWpAutomationSub" style="font-size:11px; color:#a1a1aa; margin-top:2px;">Starts on NASA Rotating Earth — lock any wallpaper permanently or cycle automatically.</div>
                                 </div>
                                 <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
                                     <input type="file" id="customWallpaperInput" accept="image/*" multiple style="display:none;" onchange="handleCustomWallpaperUpload(event)">
@@ -8652,7 +8671,7 @@
                             <!-- Expired / Disabled Renewal Alert -->
                             <div id="subExpiredBanner" class="sub-expired-banner">
                                 <span id="subExpiredText"></span>
-                                <a href="https://wa.me/919640875528?text=Hi%20AURA%20Team%2C%20my%20subscription%20key%20expired%20and%20I%20would%20like%20to%20renew%20it." target="_blank" rel="noopener noreferrer" class="sub-wa-btn" style="width:auto; padding:0 12px; height:30px;">Renew on WhatsApp</a>
+                                <button type="button" onclick="closeModelSettings(); if(window.AuraV40) AuraV40.openAdminChat('Hi Admin, my subscription key expired and I would like to renew it.');" class="sub-wa-btn" style="width:auto; padding:0 12px; height:30px;">Chat with Admin</button>
                             </div>
 
                             <!-- Activation Key Input Row -->
@@ -8670,15 +8689,14 @@
                             <!-- 3 Flagship Subscription Plan Cards -->
                             <div id="membershipTierMatrix" class="sub-plan-grid"></div>
 
-                            <!-- Direct Purchase & Renewal Contact Strip (+91 9640875528) -->
+                            <!-- Direct In-App Founder Support Strip (Chat with Admin) -->
                             <div class="sub-contact-banner">
                                 <div>
-                                    <div style="font-size:12.5px; font-weight:700; color:#f4f5f7;">Get Your Key or Renew Anytime via Direct Message</div>
-                                    <div style="font-size:11.5px; color:#cbd5e1; margin-top:2px;">Message directly on WhatsApp / SMS: <strong style="font-family:var(--font-code); color:#6ee7b7;">+91 9640875528</strong></div>
+                                    <div style="font-size:12.5px; font-weight:700; color:#f4f5f7;">Get Your Key or Renew Anytime via Direct In-App Chat</div>
+                                    <div style="font-size:11.5px; color:#a1a1aa; margin-top:2px;">Message the AURA Founder privately inside the app — instant activation, renewals &amp; priority support.</div>
                                 </div>
                                 <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-                                    <button type="button" class="settings-btn-ghost" onclick="copySubscriptionNumber()" style="height:32px; font-size:11.5px;">Copy +91 9640875528</button>
-                                    <a id="subDirectWaLink" href="https://wa.me/919640875528?text=Hi%20AURA%20Team%2C%20I%20want%20to%20get%20an%20AURA%20Subscription%20Key." target="_blank" rel="noopener noreferrer" class="sub-wa-btn" style="width:auto; padding:0 14px; height:32px;">Message on WhatsApp</a>
+                                    <button type="button" id="subDirectAdminChatBtn" onclick="closeModelSettings(); if(window.AuraV40) AuraV40.openAdminChat('Hi Admin, I would like to get an AURA Subscription Key.');" class="settings-btn-primary" style="height:32px; padding:0 14px; font-size:11.5px;">Chat with Admin</button>
                                 </div>
                             </div>
                         </div>
@@ -9284,7 +9302,7 @@
                     <div class="admin-center-pane" id="admTabPane_system">
                         <div style="padding:14px; border-radius:11px; background:#12151d; border:1px solid rgba(229,193,123,0.3); display:flex; flex-direction:column; gap:10px;">
                             <div style="font-size:11.5px; font-weight:700; color:#e5c17b; text-transform:uppercase; letter-spacing:0.06em;">Global Live Broadcast Banner (Instant Notice to All AURA Users)</div>
-                            <input id="admBroadcastMsgInput" type="text" maxlength="300" placeholder="e.g. AURA Ultra v25 is LIVE! Message +91 9640875528 for instant Plus/Pro/Ultra keys." style="margin:0;">
+                            <input id="admBroadcastMsgInput" type="text" maxlength="300" placeholder="e.g. AURA v40 is LIVE! Open Chat with Admin for instant Plus/Pro/Ultra keys." style="margin:0;">
                             <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
                                 <select id="admBroadcastLevel" style="width:150px; margin:0;">
                                     <option value="gold">Luxury Gold</option>
@@ -11971,6 +11989,9 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                     } else if (typeof refreshMembershipStatus === 'function') {
                         refreshMembershipStatus();
                     }
+                    if (window.AuraV40 && typeof window.AuraV40.onAuthReady === 'function') {
+                        window.AuraV40.onAuthReady(data);
+                    }
                     authOverlay.style.display = 'none';
                     return true;
                 }
@@ -13340,6 +13361,27 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                     return;
                 }
 
+                if (res.status === 403) {
+                    restoreDraftOnFailure();
+                    const errBody = await safeParseJson(res);
+                    turnData.thinking.style.display = 'none';
+                    if (errBody && errBody.byok_required) {
+                        const bMsg = errBody.message || errBody.reply || 'Your 5-day shared trial has ended. Add your free personal Google AI Studio or Groq API key to continue.';
+                        turnData.bubble.innerHTML = `<div style="border:1px solid rgba(255,255,255,0.2); background:rgba(255,255,255,0.04); border-radius:11px; padding:13px 15px; color:#f4f4f5; font-size:13px;">` +
+                            `<div style="font-weight:700; margin-bottom:5px;">5-Day Shared Trial Completed — Connect Your Free Personal Key</div>` +
+                            `<div style="color:#d4d4d8; margin-bottom:10px; line-height:1.5;">${escapeHtml(bMsg)}</div>` +
+                            `<div style="display:flex; gap:8px; flex-wrap:wrap;">` +
+                                `<button type="button" class="v40-btn-pri" onclick="if(window.AuraV40) AuraV40.openByokRequiredModal()">Paste Free API Key Now</button>` +
+                                `<a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="v40-btn-ghost">Google AI Studio (Free) ↗</a>` +
+                                `<a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer" class="v40-btn-ghost">Groq (Free) ↗</a>` +
+                            `</div></div>`;
+                        if (window.AuraV40) window.AuraV40.openByokRequiredModal(errBody.trial, bMsg);
+                        return;
+                    }
+                    turnData.bubble.innerHTML = `<span style="color:#e4e4e7;">${escapeHtml(errBody.error || errBody.message || 'Access restricted.')}</span>`;
+                    return;
+                }
+
                 if (res.status === 429) {
                     restoreDraftOnFailure();
                     const errBody = await safeParseJson(res);
@@ -13348,11 +13390,14 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                         applyMembershipStateUI(errBody.membership, errBody.quota);
                     }
                     const msg = errBody.message || errBody.reply || 'Daily chat limit reached. Quota resets automatically after 24 hours.';
-                    turnData.bubble.innerHTML = `<div style="border:1px solid rgba(251,191,36,0.35); background:rgba(251,191,36,0.08); border-radius:10px; padding:12px 14px; color:#fde68a; font-size:13px;">` +
-                        `<div style="font-weight:700; margin-bottom:4px;">Daily Chat Limit Reached</div>` +
-                        `<div style="color:#e4e4e7; margin-bottom:10px;">${escapeHtml(msg)}</div>` +
-                        `<button type="button" class="apex-btn-primary" onclick="openModelSettings('membership')">Enter Activation Key in Settings</button>` +
-                        `</div>`;
+                    const isSharedCap = Boolean(errBody && errBody.byok_required);
+                    turnData.bubble.innerHTML = `<div style="border:1px solid rgba(255,255,255,0.18); background:rgba(255,255,255,0.04); border-radius:10px; padding:12px 14px; color:#f4f4f5; font-size:13px;">` +
+                        `<div style="font-weight:700; margin-bottom:4px;">${isSharedCap ? 'Shared Trial Daily Cap Reached' : 'Daily Chat Limit Reached'}</div>` +
+                        `<div style="color:#d4d4d8; margin-bottom:10px;">${escapeHtml(msg)}</div>` +
+                        `<div style="display:flex;gap:8px;flex-wrap:wrap;">` +
+                            (isSharedCap ? `<button type="button" class="v40-btn-pri" onclick="if(window.AuraV40) AuraV40.openByokRequiredModal()">Add Free Personal Key</button>` : '') +
+                            `<button type="button" class="v40-btn-ghost" onclick="openModelSettings('membership')">View Plans &amp; Keys</button>` +
+                        `</div></div>`;
                     return;
                 }
 
@@ -13407,6 +13452,13 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                                             _turnActionsHandled = true;
                                             handleAuraTurnActions(turnData, receivedUiActions, receivedOsActions);
                                         }
+                                    } else if (eventData.type === 'plugin' && Array.isArray(eventData.results)) {
+                                        eventData.results.forEach(pr => {
+                                            const badge = document.createElement('div');
+                                            badge.className = 'tool-badge-pill';
+                                            badge.textContent = `Live Plugin: ${pr.name || pr.plugin_id} — ${pr.ok ? (pr.summary || 'OK') : (pr.error || 'Error')}`;
+                                            turnData.toolsContainer.appendChild(badge);
+                                        });
                                     } else if (eventData.type === 'tool') {
                                         const badge = document.createElement('div');
                                         badge.className = 'tool-badge-pill';
@@ -16705,10 +16757,13 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
 
         function applyAuraThemePreset(preset) {
             const presets = {
-                matte: { bg: '#09090b', side: '#0d0d10', gold: '#e4e4e7', border: 'rgba(255, 255, 255, 0.28)' },
-                obsidian: { bg: '#090a0e', side: '#0d0f15', gold: '#e2b96f', border: 'rgba(226, 185, 111, 0.45)' },
-                cyan: { bg: '#060c14', side: '#0a121e', gold: '#38bdf8', border: 'rgba(56, 189, 248, 0.4)' },
-                emerald: { bg: '#05100c', side: '#081812', gold: '#34d399', border: 'rgba(52, 211, 153, 0.4)' }
+                matte: { bg: '#09090b', side: '#0d0d10', gold: '#e4e4e7', border: 'rgba(255, 255, 255, 0.24)' },
+                white: { bg: '#f6f6f7', side: '#ededef', gold: '#111113', border: 'rgba(0, 0, 0, 0.24)' },
+                blue: { bg: '#070e1a', side: '#0b1526', gold: '#e2e8f0', border: 'rgba(255, 255, 255, 0.24)' },
+                graphite: { bg: '#131417', side: '#191a1f', gold: '#f4f4f5', border: 'rgba(255, 255, 255, 0.24)' },
+                obsidian: { bg: '#0d0c0b', side: '#13110f', gold: '#e5e0d5', border: 'rgba(255, 255, 255, 0.24)' },
+                cyan: { bg: '#070e1a', side: '#0b1526', gold: '#e2e8f0', border: 'rgba(255, 255, 255, 0.24)' },
+                emerald: { bg: '#060f0b', side: '#0a1712', gold: '#e4e4e7', border: 'rgba(255, 255, 255, 0.24)' }
             };
             const p = presets[preset] || presets.matte;
             document.documentElement.style.setProperty('--bg-primary', p.bg);
@@ -16855,24 +16910,24 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
             const sSub = document.getElementById('settingsWpAutomationSub');
             if (qBtn) {
                 qBtn.textContent = locked ? 'Locked Permanently · Tap for Auto 10m' : `Auto 10m (${todLabel}) · Tap to Lock`;
-                qBtn.style.borderColor = locked ? 'rgba(250,204,21,0.48)' : 'rgba(52,211,153,0.42)';
-                qBtn.style.background = locked ? 'rgba(250,204,21,0.12)' : 'rgba(16,185,129,0.12)';
-                qBtn.style.color = locked ? '#fde68a' : '#6ee7b7';
+                qBtn.style.borderColor = 'rgba(255,255,255,0.22)';
+                qBtn.style.background = 'rgba(255,255,255,0.06)';
+                qBtn.style.color = '#f4f4f5';
             }
             if (qSub) {
                 qSub.textContent = locked
                     ? 'Wallpaper pinned permanently (Auto-rotation paused)'
                     : `${todLabel} Auto-Cycle every 10 min · Scroll + Click Motion`;
-                qSub.style.color = locked ? '#fde68a' : '#6ee7b7';
+                qSub.style.color = '#a1a1aa';
             }
             if (sBtn) {
                 sBtn.textContent = locked ? 'Permanently Locked (Enable Auto 10m)' : 'Lock Current Permanently';
             }
             if (sSub) {
                 sSub.textContent = locked
-                    ? 'Current wallpaper is locked permanently across sessions. Click button to re-enable 10-minute Day/Night Auto-Cycle.'
-                    : `Smart ${todLabel} Auto-Cycle active (changes every 10 minutes) — or click Lock Current Permanently anytime.`;
-                sSub.style.color = locked ? '#fde68a' : '#6ee7b7';
+                    ? 'Current wallpaper is locked permanently across sessions. Click button to re-enable 10-minute Auto-Cycle.'
+                    : `Starts on NASA Rotating Earth · Smart ${todLabel} Auto-Cycle active or lock permanently anytime.`;
+                sSub.style.color = '#a1a1aa';
             }
         }
 
@@ -17239,7 +17294,7 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                 } else if (savedWallId) {
                     applyCuratedWallpaper(savedWallId);
                 } else {
-                    applyCuratedWallpaper('modcar_01');
+                    applyCuratedWallpaper('space_rot_01');
                 }
                 if (!localStorage.getItem('aura_wp_dim_v2_calibrated')) {
                     localStorage.setItem('aura_wallpaper_dim', '0.26');
@@ -17292,10 +17347,8 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
         })();
 
         // =========================================================================
-        // 3-PLAN SUBSCRIPTIONS, SPECIAL WELCOME MODAL & ADMIN KEY VAULT (ig.ahmed.irl)
+        // 3-PLAN SUBSCRIPTIONS, DIRECT ADMIN CHAT & ADMIN KEY VAULT (ig.ahmed.irl)
         // =========================================================================
-        const SUB_WHATSAPP_DIGITS = '919640875528';
-        const SUB_WHATSAPP_DISPLAY = '+91 9640875528';
         let activeMembershipState = { id: 'tier_0', plan_number: 0, rank: 0, name: 'AURA Standard', badge: 'STANDARD', multiplier: 'FREE', daily_limit: 30, unlimited: false, aura_rules: '', subscription_active: false };
         let activeQuotaState = { used: 0, limit: 30, remaining: 30, unlimited: false, reset_label: '24h rolling' };
         let cachedMembershipTiers = [];
@@ -17354,15 +17407,13 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
             if (listEl && listEl.dataset.loaded === '1') loadStudioWorkspaceIndex();
         }
 
-        function copySubscriptionNumber() {
-            try { navigator.clipboard.writeText(SUB_WHATSAPP_DISPLAY); } catch (_) {}
-            if (typeof showBridgeToast === 'function') showBridgeToast(`Copied ${SUB_WHATSAPP_DISPLAY} for WhatsApp / SMS.`, '#34d399');
-        }
-
-        function _buildPlanWhatsAppUrl(plan) {
+        function openPlanAdminChat(planName, priceLabel, durationLabel) {
             const uname = (currentUser && currentUser.username) ? `@${currentUser.username}` : 'my AURA account';
-            const msg = `Hi AURA Team, I want to purchase Plan ${plan.plan_number} (${plan.name} - ${plan.price_label} / ${plan.duration_label}) for ${uname}.`;
-            return `https://wa.me/${SUB_WHATSAPP_DIGITS}?text=${encodeURIComponent(msg)}`;
+            const msg = `Hi Admin, I would like to activate ${planName} (${priceLabel} / ${durationLabel}) for ${uname}.`;
+            if (typeof closeModelSettings === 'function') closeModelSettings();
+            if (window.AuraV40 && typeof window.AuraV40.openAdminChat === 'function') {
+                window.AuraV40.openAdminChat(msg);
+            }
         }
 
         function applyMembershipStateUI(membership, quota, tiersList) {
@@ -17494,7 +17545,7 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                     if (rank < reqRank) {
                         gateEl.innerHTML = `<div class="apex-lock-banner" style="margin-bottom:12px;">` +
                             `<div><div style="font-size:13px; font-weight:700; color:#f4f4f5;">Requires ${tabTierNames[reqRank]}</div>` +
-                            `<div style="font-size:11.5px; color:#9ca3af; margin-top:2px;">Get your key on WhatsApp (${SUB_WHATSAPP_DISPLAY}) and activate it in Settings to unlock.</div></div>` +
+                            `<div style="font-size:11.5px; color:#9ca3af; margin-top:2px;">Open Chat with Admin inside AURA to request a key and unlock this workspace.</div></div>` +
                             `<button type="button" class="apex-btn-primary" onclick="closeApexStudio(); openModelSettings('membership');">View Plans &amp; Activate</button>` +
                             `</div>`;
                     } else {
@@ -17557,9 +17608,9 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
             const box = document.getElementById('membershipTierMatrix');
             if (!box) return;
             const fallbackPlans = [
-                { id: 'tier_3', plan_number: 1, rank: 3, name: 'AURA Plus', price_label: '$40', duration_label: '20 Days', daily_limit: 100, unlimited: false, feature_coverage: '+40% Brain · Plus Luxury Suite', features: ['+40% Enhanced AURA Brain — Real Web Apps & Localhost Preview', '100 Chats / Day (24h Rolling) · 20-Day Admin Renewable', 'Champagne-Obsidian Luxury Workspace & 12 Exclusive 4K Wallpapers', 'Terminal Execution, Live Split Preview & Multi-File Diffs', 'Self-Healing Error Repair & Polyglot Code Sandbox'] },
-                { id: 'tier_4', plan_number: 2, rank: 4, name: 'AURA Pro', price_label: '$79', duration_label: '30 Days', daily_limit: 300, unlimited: false, feature_coverage: '+60% Over Plus · Pro Executive', features: ['+60% Stronger Pro Brain Beyond Plus — Deep Architecture', '6 Unlocked VOX Neural Voice Personas + Studio Controls', '300 Chats / Day (3x Plus Capacity) · 30-Day Validity', 'Distinct Sapphire-Titanium Executive UI & 24 Pro 4K Wallpapers', 'Parallel 4-Agent War Room, Git Diffs & Security AST Audits'] },
-                { id: 'tier_5', plan_number: 3, rank: 5, name: 'AURA Ultra', price_label: '$149', duration_label: '30 Days', daily_limit: null, unlimited: true, feature_coverage: 'Antigravity + Codex + Cloud Class', features: ['Flagship Ultra Autonomous Brain (Antigravity + Codex + Cloud)', 'Full Live Browser Control & Computer-Use Automation', 'Unlimited Daily Chats (Zero 24h Cap) · 30-Day Custom Validity', 'Distinct Liquid-Chrome Diamond UI + ALL 170+ 4K Wallpapers', '100 Antigravity Ultra Powers, 8-Pass Zero-Bug Loop & Laptop Bridge'] }
+                { id: 'tier_3', plan_number: 1, rank: 3, name: 'AURA Plus', price_label: '$40', duration_label: '20 Days', daily_limit: 100, unlimited: false, feature_coverage: 'Zero-Wait Managed Keys + Unlimited Plugins', features: ['Zero-Wait Managed Cloud Keys Included (No 5-Day BYOK Lock)', 'Unlimited Live Connected Plugins + Custom Universal API Builder', '3-Pass Relentless Zero-Bug Code Self-Healer + Project Export', '100 Chats / Day (24h Rolling) · 20-Day Validity · All 71 Worlds', 'Direct Priority Support via In-App Chat with Admin'] },
+                { id: 'tier_4', plan_number: 2, rank: 4, name: 'AURA Pro', price_label: '$79', duration_label: '30 Days', daily_limit: 300, unlimited: false, feature_coverage: '5-Pass Builder + Live Browser + 6 Voices', features: ['5-Pass Autonomous App & Game Builder + Deep Research Reports', 'Unlimited Live Plugins, Webhooks & Daily Briefing Automations', '6 Unlocked VOX Neural Voice Personas + Studio Controls', '300 Chats / Day (3x Plus Capacity) · 30-Day Validity', 'Live Cloud Browser Control, Git Diffs & Security AST Audits'] },
+                { id: 'tier_5', plan_number: 3, rank: 5, name: 'AURA Ultra', price_label: '$149', duration_label: '30 Days', daily_limit: null, unlimited: true, feature_coverage: '4-Agent Swarm + 100 Ultra Powers', features: ['4-Agent Parallel Swarm Mode (Architect + Coder + Security + UX)', '8-Pass Flagship Engine + Unlimited Daily Chats (Zero 24h Cap)', '100 Antigravity Ultra Powers, Live Browser & Autonomous Ops', 'Unlimited Custom API / MCP / Email / GitHub / Webhook Plugins', 'Priority Direct Founder Chat + ALL 71 Living Worlds & VOX Voices'] }
             ];
             const paidPlans = (cachedMembershipTiers && cachedMembershipTiers.length)
                 ? cachedMembershipTiers.filter(t => Number(t.rank || 0) >= 3)
@@ -17573,16 +17624,18 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                 const capStr = t.unlimited ? 'Unlimited Chats / Day' : `${t.daily_limit} Chats / Day`;
                 const tagHtml = isActive
                     ? '<span class="sub-plan-tag active">ACTIVE</span>'
-                    : (t.plan_number === 2 ? '<span class="sub-plan-tag">POPULAR</span>' : (t.plan_number === 3 ? '<span class="sub-plan-tag">ALL FEATURES</span>' : '<span class="sub-plan-tag">STARTER PRO</span>'));
-                const waUrl = _buildPlanWhatsAppUrl(t);
+                    : (t.plan_number === 2 ? '<span class="sub-plan-tag">POPULAR</span>' : (t.plan_number === 3 ? '<span class="sub-plan-tag">FLAGSHIP</span>' : '<span class="sub-plan-tag">PLUS</span>'));
                 const featsHtml = (t.features || []).slice(0, 6).map(f => `<li>${checkSvg}<span>${escapeHtml(f)}</span></li>`).join('');
+                const safeName = String(t.name || 'AURA Plan').replace(/'/g, "\\'");
+                const safePrice = String(t.price_label || '').replace(/'/g, "\\'");
+                const safeDur = String(t.duration_label || '30 Days').replace(/'/g, "\\'");
                 return `<div class="sub-plan-card ${extraCls} ${isActive ? 'active-tier' : ''}">` +
                     `<div class="sub-plan-head"><div><div class="sub-plan-eyebrow">Plan ${Number(t.plan_number || 1)} · ${escapeHtml(t.feature_coverage || 'Flagship')}</div><div class="sub-plan-title">${escapeHtml(t.name)}</div></div>${tagHtml}</div>` +
                     `<div class="sub-plan-price-row"><span class="sub-plan-price">${escapeHtml(t.price_label || '')}</span><span class="sub-plan-duration">/ ${escapeHtml(t.duration_label || '20 Days')}</span></div>` +
                     `<div class="sub-plan-cap">${escapeHtml(capStr)}</div>` +
                     `<ul class="sub-plan-features">${featsHtml}</ul>` +
-                    (t.plan_number === 3 ? `<button type="button" class="settings-btn-ghost" onclick="closeModelSettings(); if(window.AuraUltra100) window.AuraUltra100.open();" style="width:100%; margin-bottom:7px; font-size:11.5px; border-color:rgba(56,189,248,0.45); color:#e0f2fe;">Inspect All 100 Ultra Powers →</button>` : '') +
-                    `<a href="${escapeHtml(waUrl)}" target="_blank" rel="noopener noreferrer" class="sub-wa-btn">${isActive ? 'Renew on WhatsApp' : 'Get Key on WhatsApp'}</a>` +
+                    (t.plan_number === 3 ? `<button type="button" class="settings-btn-ghost" onclick="closeModelSettings(); if(window.AuraUltra100) window.AuraUltra100.open();" style="width:100%; margin-bottom:7px; font-size:11.5px;">Inspect All 100 Ultra Powers →</button>` : '') +
+                    `<button type="button" onclick="openPlanAdminChat('${safeName}','${safePrice}','${safeDur}')" class="sub-wa-btn">${isActive ? 'Renew via Chat with Admin' : 'Get Key via Chat with Admin'}</button>` +
                     `</div>`;
             }).join('');
         }
@@ -18274,6 +18327,10 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                     turnData.toolsContainer.appendChild(pill);
                 } else if (act.action === 'open_desktop_os_modal') {
                     openAuraDesktopOsModal();
+                } else if (act.action === 'open_plugins_modal') {
+                    if (window.AuraV40) window.AuraV40.openPluginsModal();
+                } else if (act.action === 'open_admin_chat') {
+                    if (window.AuraV40) window.AuraV40.openAdminChat();
                 }
             });
 
@@ -18969,7 +19026,7 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                         (k.timer_mode === 'fixed_now' ? `<span class="admin-pill fixed">FIXED TIMER</span>` : '') +
                         `</div><div style="display:flex; gap:4px;">` +
                         `<button type="button" class="settings-inline-toggle" onclick="copyAdminText('${_awEscArg(k.key_code)}', 'Key copied')">Copy Key</button>` +
-                        `<button type="button" class="settings-inline-toggle" style="color:#6ee7b7;" onclick="copyAdminText('${_awEscArg(waTxt)}', 'WhatsApp message copied')">Copy WhatsApp Msg</button>` +
+                        `<button type="button" class="settings-inline-toggle" onclick="copyAdminText('${_awEscArg(waTxt)}', 'Activation message copied')">Copy Invite Msg</button>` +
                         `</div></div>`;
                 }).join('');
         }
@@ -22321,6 +22378,9 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
         function _buildCommandPaletteItems() {
             const items = [
                 { title: 'New Chat Thread', cat: 'Workspace', run: () => createNewChatSession() },
+                { title: 'Open Universal Real Plugins Hub (Gmail, GitHub, Discord, Any API)', cat: 'Plugins', run: () => { if (window.AuraV40) window.AuraV40.openPluginsModal(); } },
+                { title: 'Chat with AURA Admin (Direct Private Support)', cat: 'Support', run: () => { if (window.AuraV40) window.AuraV40.openAdminChat(); } },
+                { title: 'Open Profile Setup, Theme Picker & Workspace Guide', cat: 'Setup', run: () => { if (window.AuraV40) window.AuraV40.openOnboarding(1); } },
                 { title: 'Open Desktop OS Automation & Permissions Hub (Free)', cat: 'Desktop OS', run: () => openAuraDesktopOsModal() },
                 { title: window._auraWebSearchEnabled ? 'Disable Live Web Search Citations' : 'Enable Live Web Search Citations', cat: 'Research', run: () => toggleComposerWebSearch() },
                 { title: window._auraCouncilModeEnabled ? 'Disable Liberty Council Synthesis' : 'Enable Liberty Council 4-Lens Synthesis', cat: 'Reasoning', run: () => toggleComposerCouncilMode() },
@@ -22443,5 +22503,6 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
             }, 900);
         })();
     </script>
+    <script src="/aura_v40_launch.js?v=40"></script>
 </body>
 </html>

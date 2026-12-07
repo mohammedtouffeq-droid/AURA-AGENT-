@@ -115,7 +115,8 @@ def test_3_flagship_plans_zero_plaintext_secrets_and_ui_wiring():
     assert 'id="adminKeyVaultSection"' in html
     assert 'id="auraSubWelcomeOverlay"' in html
     assert 'id="sidebarSubCard"' in html
-    assert "919640875528" in html and "+91 9640875528" in html
+    assert "9640875528" not in html and "wa.me/919640875528" not in html
+    assert "Chat with Admin" in html
     assert "mergeThreadLists" in html and "_mergeVaultPayloads" in html
 
 
@@ -197,7 +198,8 @@ def test_exclusive_admin_vault_expiry_renewal_disable_and_quotas(membership_serv
     assert st_exp == 200
     assert exp_res["membership"]["id"] == "tier_0"
     assert exp_res["quota"]["limit"] == 30
-    assert "9640875528" in exp_res["membership"]["expired_notice"]
+    assert "9640875528" not in exp_res["membership"]["expired_notice"]
+    assert "Chat with Admin" in exp_res["membership"]["expired_notice"]
 
     # Expired key cannot be re-activated by buyer before Admin renews
     st_re_exp, _ = _http_json(f"{base}/api/membership/activate", "POST", {"key": k1}, headers=u_hdrs)

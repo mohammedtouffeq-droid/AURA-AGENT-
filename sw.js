@@ -1,4 +1,4 @@
-const AURA_CACHE_NAME = 'aura-core-shell-v39';
+const AURA_CACHE_NAME = 'aura-core-shell-v40';
 const AURA_PHOTO_CACHE = 'aura-wallpaper-photos-v2';
 const AURA_PRECACHE_URLS = [
   '/',
@@ -8,6 +8,7 @@ const AURA_PRECACHE_URLS = [
   '/aura_work_ide.js',
   '/aura_cinematic_intro.js',
   '/aura_ultra_100.js',
+  '/aura_v40_launch.js?v=40',
   '/wp_hacker_blue.jpg',
   '/wp_hacker_green.jpg',
   '/manifest.json',

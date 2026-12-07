@@ -51,12 +51,12 @@ WALLPAPER_PRESET_MAP: List[Tuple[Tuple[str, ...], str, str]] = [
 ]
 
 FLAGSHIP_BEST_WALLPAPERS: List[Tuple[str, str]] = [
-    ("modcar_01", "BMW M4 Blackout DRL (Pitch-Dark Night Drift)"),
-    ("hacker_01", "Hooded Cyan Binary Hacker (Live 0101 Rain)"),
     ("space_rot_01", "NASA Rotating Earth at Night (1080p Video)"),
     ("space_flm_02", "Gargantua Black Hole (Rotating Accretion Flames)"),
+    ("hacker_01", "Hooded Cyan Binary Hacker (Live 0101 Rain)"),
     ("env_01", "Giant Cliff Waterfall (Live 60fps Falling Water)"),
     ("interior_01", "RGB Ambient Dashboard (Cyan-Purple Glow)"),
+    ("modcar_01", "BMW M4 Blackout DRL (Pitch-Dark Night Drift)"),
 ]
 
 KNOWN_WEBSITES: Dict[str, Tuple[str, str]] = {
@@ -191,6 +191,26 @@ def plan_desktop_and_ui_actions(prompt: str) -> Dict[str, Any]:
         hints.append(
             "LIVE UI ACTION EXECUTED: Opened the AURA Desktop OS Bridge & Permission Hub modal so the user can grant granular desktop permissions (Browser, Apps, Screenshot, Input, Files, Terminal) and connect their Windows/macOS/Linux PC in 1 click via 127.0.0.1:5055."
         )
+
+    # 2b. Universal Plugins Hub or Chat with Admin UI triggers
+    if re.search(r"\b(open|show|connect|add|manage)\s+(my\s+)?(plugins?|integrations?)\b", low):
+        ui_actions.append({
+            "id": _make_action_id("ui_plg"),
+            "type": "aura_ui",
+            "action": "open_plugins_modal",
+            "label": "Open AURA Universal Plugins Hub",
+            "auto_execute": True,
+        })
+        hints.append("LIVE UI ACTION EXECUTED: Opened the AURA Universal Plugins Hub so the user can plug Gmail, GitHub, Discord, Slack, Telegram, Notion, Vercel, Weather, RSS, or any custom REST API/Webhook.")
+    elif re.search(r"\b(chat\s+with\s+admin|message\s+admin|contact\s+admin|admin\s+support\s+chat)\b", low):
+        ui_actions.append({
+            "id": _make_action_id("ui_adm"),
+            "type": "aura_ui",
+            "action": "open_admin_chat",
+            "label": "Open Chat with Admin",
+            "auto_execute": True,
+        })
+        hints.append("LIVE UI ACTION EXECUTED: Opened the direct in-app Chat with Admin drawer.")
 
     # 3. Real Desktop Browser / URL / Search Open
     has_open_verb = bool(_OPEN_VERB_RE.search(low))

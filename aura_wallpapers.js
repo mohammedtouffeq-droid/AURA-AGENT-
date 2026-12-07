@@ -982,7 +982,7 @@
         setPreferredAudience(aud) { try { localStorage.setItem(AUDIENCE_KEY, String(aud || 'all')); } catch (_) {} },
 
         getSmartInitialWallpaperId() {
-            return 'modcar_01'; // BMW M4 Night Glow-Up (Road Drive + Msg Drift + 15s Headlight Blink!)
+            return 'space_rot_01'; // NASA Rotating Earth at Night (Universal Flagship First-Open Space Scene)
         },
 
         pickNextSmartWallpaperId(currentId, preferredCategory) {
@@ -994,7 +994,7 @@
             }
             const curIdx = pool.findIndex(w => w.id === currentId);
             if (curIdx >= 0) return pool[(curIdx + 1) % pool.length].id;
-            return pool[0] ? pool[0].id : 'modcar_01';
+            return pool[0] ? pool[0].id : 'space_rot_01';
         },
 
         // Triggered EVERY TIME user sends a message to AURA (or clicks Test Drift!)
@@ -1319,7 +1319,7 @@
         },
 
         getTierSignatureWallpaperId() {
-            return 'modcar_01';
+            return 'space_rot_01';
         },
     };
 

@@ -76,7 +76,7 @@ def test_planner_wallpaper_and_hinglish_desktop_commands():
     assert wp["matched"] is True
     assert len(wp["ui_actions"]) == 1
     assert wp["ui_actions"][0]["action"] == "set_wallpaper"
-    assert wp["ui_actions"][0]["wallpaper_id"] == "modcar_01"
+    assert wp["ui_actions"][0]["wallpaper_id"] == "space_rot_01"
     assert wp["os_actions"] == []
     assert "DO NOT output an HTML" in wp["brain_hint"]
 
@@ -232,7 +232,7 @@ def test_chat_endpoint_returns_ui_and_os_actions_without_noisy_citations(monkeyp
         )
         assert st1 == 200, raw1
         d1 = json.loads(raw1)
-        assert d1.get("ui_actions") and d1["ui_actions"][0]["wallpaper_id"] == "modcar_01"
+        assert d1.get("ui_actions") and d1["ui_actions"][0]["wallpaper_id"] == "space_rot_01"
         assert d1.get("citations") == []
 
         st2, raw2, _ = _http_call(
@@ -371,7 +371,7 @@ def test_frontend_v39_wiring_and_zero_pictographic_emojis():
     ):
         assert marker in idx, f"Missing v39 marker in index.html: {marker}"
 
-    assert "aura-core-shell-v39" in sw
+    assert "aura-core-shell-v40" in sw
 
     emoji_re = re.compile(r"[\U0001F300-\U0001FAFF]")
     assert not emoji_re.search(dos_py), "Pictographic emoji found in aura_desktop_os.py!"
