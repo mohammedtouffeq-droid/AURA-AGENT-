@@ -17,12 +17,34 @@ _WS_RE = re.compile(r"\s+")
 _STOP_WORDS = frozenset({
     "a", "an", "the", "and", "or", "but", "for", "with", "in", "on", "at", "to", "from", "of", "by",
     "is", "are", "was", "were", "be", "been", "being", "this", "that", "these", "those", "it", "its",
-    "me", "my", "our", "your", "you", "i", "we", "please", "can", "could", "would", "should", "will",
+    "me", "my", "our", "your", "you", "i", "we", "please", "plz", "pls", "can", "could", "would", "should", "will",
     "explain", "tell", "give", "show", "write", "list", "describe", "help", "make", "build", "create",
     "concise", "short", "brief", "detailed", "bullets", "bullet", "points", "sentences", "words",
     "steps", "summary", "summarize", "about", "what", "how", "why", "when", "where", "which", "who",
     "compare", "comparison", "difference", "between", "best", "top", "good", "using", "use", "into",
+    "bro", "broo", "brooo", "bhai", "bhaii", "yaar", "right", "now", "keep", "change", "one", "just",
 })
+
+_NON_SEARCH_GREETING_RE = re.compile(
+    r"^(?:yo+|hey+|hi+|hello+|hlo+|sup|wassup|gm|gn|good\s+(?:morning|afternoon|evening|night)|thanks?|thank\s+you|ok+|okay|cool|nice|done|bye)(?:\s+(?:bro+|bhai+|aura|man|buddy|dude))?[!.?\s]*$",
+    re.I,
+)
+_LOCAL_ACTION_NO_WEB_RE = re.compile(
+    r"\b(?:change\s+(?:your\s+|the\s+|my\s+)?wallpaper|best\s+wallpaper|next\s+wallpaper|open\s+(?:browser|chrome|edge|firefox|notepad|calculator|calc|vscode|vs\s*code|explorer|terminal|cmd|powershell|spotify|youtube|gmail|github|google|instagram|whatsapp|linkedin)|browser\s+kholo?|youtube\s+khol|take\s+a?\s*screenshot|screenshot\s+le|check\s+my\s+(?:cpu|ram|battery)|volume\s+(?:up|down)|mute\s+audio|minimize\s+all|connect\s+(?:my\s+)?(?:desktop|pc|laptop))\b",
+    re.I,
+)
+
+
+def should_run_web_search(prompt: str) -> bool:
+    """Prevents irrelevant web citations on casual greetings or direct local UI/OS automation commands."""
+    clean = _clean_text(prompt, 240)
+    if not clean or clean.startswith("/"):
+        return False
+    if _NON_SEARCH_GREETING_RE.match(clean):
+        return False
+    if _LOCAL_ACTION_NO_WEB_RE.search(clean):
+        return False
+    return len(distill_search_query(clean, max_terms=4)) >= 2
 
 
 def _clean_text(val: Any, cap: int = 240) -> str:
@@ -280,7 +302,27 @@ def build_council_instruction() -> str:
 
 def generate_smart_followups(prompt: str, reply: str = "", web_used: bool = False, council_used: bool = False) -> List[str]:
     """Produces 3 concise, context-relevant follow-up prompts for effortless conversational flow."""
-    low = (str(prompt or "") + " " + str(reply or "")[:500]).lower()
+    p_clean = _clean_text(prompt, 200)
+    p_low = p_clean.lower()
+    low = (p_low + " " + str(reply or "")[:500]).lower()
+    if _NON_SEARCH_GREETING_RE.match(p_clean):
+        return [
+            "Connect my desktop so AURA can open apps and browsers",
+            "Switch to the Cyan Binary Hacker live wallpaper",
+            "Build a responsive SaaS dashboard with live charts",
+        ]
+    if any(k in p_low for k in ("wallpaper", "backdrop", "theme")):
+        return [
+            "Switch wallpaper to NASA Rotating Earth in space",
+            "Switch wallpaper to Hooded Cyan Binary Hacker",
+            "Switch wallpaper to Giant Cliff Falling Waterfall",
+        ]
+    if any(k in p_low for k in ("open browser", "browser khol", "open youtube", "youtube khol", "open chrome", "open notepad", "open vs code", "open vscode", "open calculator", "screenshot", "desktop", "system info", "volume")) and not any(b in p_low for b in ("build ", "html", "css", "javascript", "react")):
+        return [
+            "Take a live screenshot of my desktop screen",
+            "Check my PC CPU, RAM, and workspace health",
+            "Open VS Code on my desktop",
+        ]
     if any(k in low for k in ("html", "css", "javascript", "react", "web app", "landing", "ui", "calculator", "dashboard", "```html")):
         return [
             "Make the layout responsive for mobile screens and refine contrast",

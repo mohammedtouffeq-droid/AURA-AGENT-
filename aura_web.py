@@ -88,6 +88,7 @@ import aura_db
 import aura_membership
 import aura_pro_studio
 import aura_research
+import aura_desktop_os
 from aura_agent_orchestrator import AGENT_ORCHESTRATOR
 from aura_brain import AuraBrain, _redact_secrets_in_text, verify_provider_api_key
 from aura_computer_use import COMPUTER_USE
@@ -1462,97 +1463,60 @@ class AuraWebHandler(BaseHTTPRequestHandler):
             from aura_brain import run_live_adversarial_trick_test
             self._send_json(run_live_adversarial_trick_test())
 
-        elif path == "/api/desktop/companion.py":
+        elif path in ("/api/desktop/companion.py", "/api/desktop/os_bridge.py", "/api/desktop/os_launcher.bat", "/api/desktop/os_launcher.sh"):
             user = self._get_auth_user()
             if not user:
                 self._send_json({"success": False, "error": "Authentication required"}, status=401)
                 return
             mem = self._resolve_membership(user)
-            if int(mem.get("rank", 0)) < 3 and not aura_membership.is_key_admin_user(user):
+            # Legacy /api/desktop/companion.py preserves historical tier gate; universal /api/desktop/os_bridge.py is FREE for ALL users!
+            if path == "/api/desktop/companion.py" and int(mem.get("rank", 0)) < 3 and not aura_membership.is_key_admin_user(user):
                 self._send_json({
                     "success": False,
                     "error": "Universal Laptop Automation Companion requires AURA Plus ($40), AURA Pro ($79), or AURA Ultra ($149).",
                     "required_rank": 3,
                 }, status=403)
                 return
+            if path == "/api/desktop/os_launcher.bat":
+                bat_src = aura_desktop_os.generate_windows_launcher_bat().encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/x-bat; charset=utf-8")
+                self.send_header("Content-Disposition", 'attachment; filename="Start_AURA_OS.bat"')
+                self.send_header("Content-Length", str(len(bat_src)))
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Connection", "close")
+                self._apply_security_and_cors_headers()
+                self.end_headers()
+                self.wfile.write(bat_src)
+                return
+            if path == "/api/desktop/os_launcher.sh":
+                sh_src = aura_desktop_os.generate_unix_launcher_sh().encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "text/x-shellscript; charset=utf-8")
+                self.send_header("Content-Disposition", 'attachment; filename="start_aura_os.sh"')
+                self.send_header("Content-Length", str(len(sh_src)))
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Connection", "close")
+                self._apply_security_and_cors_headers()
+                self.end_headers()
+                self.wfile.write(sh_src)
+                return
             uname_clean = str(user.get("username") or "member").strip().lower()
-            tier_name = str(mem.get("name") or "AURA Plus")
+            tier_name = str(mem.get("name") or "AURA Free")
             pair_tok = f"aura_pc_{secrets.token_hex(12)}"
-            script_src = (
-                "#!/usr/bin/env python3\n"
-                f'"""AURA Universal Laptop Automation Companion — Bound to @{uname_clean} ({tier_name})\n'
-                "Run: python aura_desktop_agent.py\n"
-                "Securely bridges https://aura-agent.xyz to YOUR laptop (127.0.0.1:5055 ONLY).\n"
-                '"""\n'
-                "import hmac, json, os, platform, subprocess, sys, webbrowser\n"
-                "from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer\n"
-                "from pathlib import Path\n\n"
-                f"PAIR_TOKEN = {pair_tok!r}\n"
-                f"OWNER_USER = {uname_clean!r}\n"
-                f"TIER_NAME = {tier_name!r}\n"
-                "ALLOWED_ORIGINS = {'https://aura-agent.xyz', 'https://www.aura-agent.xyz', 'http://127.0.0.1:5050', 'http://localhost:5050'}\n"
-                "WORK_ROOT = (Path.home() / 'AURA_Projects').resolve()\n"
-                "WORK_ROOT.mkdir(parents=True, exist_ok=True)\n\n"
-                "class AuraLaptopBridge(BaseHTTPRequestHandler):\n"
-                "    def _cors(self):\n"
-                "        orig = self.headers.get('Origin', '')\n"
-                "        if orig in ALLOWED_ORIGINS:\n"
-                "            self.send_header('Access-Control-Allow-Origin', orig)\n"
-                "            self.send_header('Access-Control-Allow-Headers', 'Content-Type, X-Aura-Bridge-Token')\n"
-                "            self.send_header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')\n"
-                "    def _json(self, obj, code=200):\n"
-                "        raw = json.dumps(obj).encode('utf-8')\n"
-                "        self.send_response(code); self.send_header('Content-Type', 'application/json')\n"
-                "        self.send_header('Content-Length', str(len(raw))); self._cors(); self.end_headers(); self.wfile.write(raw)\n"
-                "    def do_OPTIONS(self):\n"
-                "        self.send_response(204); self._cors(); self.end_headers()\n"
-                "    def do_GET(self):\n"
-                "        if self.path == '/health':\n"
-                "            return self._json({'ok': True, 'user': OWNER_USER, 'tier': TIER_NAME, 'os': platform.system(), 'host': platform.node(), 'work_root': str(WORK_ROOT)})\n"
-                "        self._json({'ok': False, 'error': 'Not found'}, 404)\n"
-                "    def do_POST(self):\n"
-                "        if not hmac.compare_digest(self.headers.get('X-Aura-Bridge-Token', ''), PAIR_TOKEN):\n"
-                "            return self._json({'ok': False, 'error': 'Invalid pairing token'}, 403)\n"
-                "        ln = int(self.headers.get('Content-Length') or 0)\n"
-                "        body = json.loads(self.rfile.read(ln).decode('utf-8') or '{}')\n"
-                "        if self.path == '/exec':\n"
-                "            cmd = str(body.get('command') or '').strip()\n"
-                "            cwd_p = Path(str(body.get('cwd') or WORK_ROOT)).resolve()\n"
-                "            try:\n"
-                "                cwd_p.relative_to(WORK_ROOT)\n"
-                "            except ValueError:\n"
-                "                return self._json({'ok': False, 'error': 'Blocked: cwd escapes WORK_ROOT'}, 403)\n"
-                "            p = subprocess.run(cmd, shell=True, cwd=str(cwd_p), capture_output=True, text=True, timeout=60)\n"
-                "            return self._json({'ok': p.returncode == 0, 'returncode': p.returncode, 'stdout': p.stdout[-8000:], 'stderr': p.stderr[-4000:]})\n"
-                "        if self.path == '/write_file':\n"
-                "            rel = str(body.get('path') or '').lstrip('/\\\\')\n"
-                "            target = (WORK_ROOT / rel).resolve()\n"
-                "            try:\n"
-                "                target.relative_to(WORK_ROOT)\n"
-                "            except ValueError:\n"
-                "                return self._json({'ok': False, 'error': 'Blocked: path traversal outside WORK_ROOT'}, 403)\n"
-                "            target.parent.mkdir(parents=True, exist_ok=True)\n"
-                "            target.write_text(str(body.get('content') or ''), encoding='utf-8')\n"
-                "            return self._json({'ok': True, 'saved': str(target)})\n"
-                "        if self.path == '/open_url':\n"
-                "            u = str(body.get('url') or 'https://aura-agent.xyz').strip()\n"
-                "            if not (u.startswith('https://') or u.startswith('http://127.0.0.1') or u.startswith('http://localhost')):\n"
-                "                return self._json({'ok': False, 'error': 'Blocked: unsafe URL scheme'}, 403)\n"
-                "            webbrowser.open(u)\n"
-                "            return self._json({'ok': True})\n"
-                "        self._json({'ok': False, 'error': 'Unknown action'}, 404)\n\n"
-                "if __name__ == '__main__':\n"
-                "    print(f'\\n=== AURA LAPTOP AUTOMATION BRIDGE ACTIVE ({platform.system()}) ===')\n"
-                "    print(f'Bound User : @{OWNER_USER} ({TIER_NAME})')\n"
-                "    print(f'Projects   : {WORK_ROOT}')\n"
-                "    print(f'Pair Token : {PAIR_TOKEN}')\n"
-                "    print('Listening  : http://127.0.0.1:5055 (CORS-locked to aura-agent.xyz)\\n')\n"
-                "    ThreadingHTTPServer(('127.0.0.1', 5055), AuraLaptopBridge).serve_forever()\n"
+            saved_perms = (user.get("settings") or {}).get("desktop_os_permissions")
+            script_src = aura_desktop_os.generate_universal_os_bridge_script(
+                username=uname_clean,
+                tier_name=tier_name,
+                pair_token=pair_tok,
+                permissions=saved_perms if isinstance(saved_perms, dict) else None,
             ).encode("utf-8")
+            dl_name = "aura_desktop_agent.py" if path == "/api/desktop/companion.py" else "aura_os_bridge.py"
             self.send_response(200)
             self.send_header("Content-Type", "text/x-python; charset=utf-8")
-            self.send_header("Content-Disposition", 'attachment; filename="aura_desktop_agent.py"')
+            self.send_header("Content-Disposition", f'attachment; filename="{dl_name}"')
             self.send_header("X-Aura-Bridge-Token", pair_tok)
+            self.send_header("Access-Control-Expose-Headers", "X-Aura-Bridge-Token")
             self.send_header("Content-Length", str(len(script_src)))
             self.send_header("Cache-Control", "no-store")
             self.send_header("Connection", "close")
@@ -2358,8 +2322,13 @@ class AuraWebHandler(BaseHTTPRequestHandler):
             )
             web_search_on = bool(body.get("web_search", False))
             council_on = bool(body.get("council_mode", False))
+            os_plan = aura_desktop_os.plan_desktop_and_ui_actions(prompt)
+            ui_actions = os_plan["ui_actions"]
+            os_actions = os_plan["os_actions"]
+            if os_plan["brain_hint"]:
+                brain.extra_system_instruction = ((brain.extra_system_instruction or "") + "\n\n" + os_plan["brain_hint"]).strip()
             citations: List[Dict[str, Any]] = []
-            if web_search_on and prompt and not prompt.startswith("/"):
+            if web_search_on and not os_plan["matched"] and aura_research.should_run_web_search(prompt):
                 citations = aura_research.live_web_search(prompt, max_results=5, timeout_s=3.0)
                 if citations:
                     web_block = aura_research.build_web_grounding_instruction(prompt, citations)
@@ -2392,6 +2361,8 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                 "resolved_language": resolved_lang,
                 "tools": tools_used,
                 "citations": citations,
+                "ui_actions": ui_actions,
+                "os_actions": os_actions,
                 "followups": followups,
                 "council_mode": council_on,
                 "device": device_ctx,
@@ -2481,8 +2452,13 @@ class AuraWebHandler(BaseHTTPRequestHandler):
             )
             web_search_on = bool(body.get("web_search", False))
             council_on = bool(body.get("council_mode", False))
+            os_plan = aura_desktop_os.plan_desktop_and_ui_actions(prompt)
+            ui_actions = os_plan["ui_actions"]
+            os_actions = os_plan["os_actions"]
+            if os_plan["brain_hint"]:
+                brain.extra_system_instruction = ((brain.extra_system_instruction or "") + "\n\n" + os_plan["brain_hint"]).strip()
             citations: List[Dict[str, Any]] = []
-            if web_search_on and prompt and not prompt.startswith("/"):
+            if web_search_on and not os_plan["matched"] and aura_research.should_run_web_search(prompt):
                 citations = aura_research.live_web_search(prompt, max_results=5, timeout_s=3.0)
                 if citations:
                     web_block = aura_research.build_web_grounding_instruction(prompt, citations)
@@ -2494,6 +2470,10 @@ class AuraWebHandler(BaseHTTPRequestHandler):
             tools_used = []
 
             try:
+                if ui_actions or os_actions:
+                    act_payload = json.dumps({"type": "actions", "ui_actions": ui_actions, "os_actions": os_actions})
+                    self.wfile.write(f"data: {act_payload}\n\n".encode("utf-8"))
+                    self.wfile.flush()
                 if citations:
                     cit_payload = json.dumps({"type": "citations", "citations": citations})
                     self.wfile.write(f"data: {cit_payload}\n\n".encode("utf-8"))
@@ -2547,6 +2527,8 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                             "reply": final_reply_text,
                             "tools": tools_used,
                             "citations": citations,
+                            "ui_actions": ui_actions,
+                            "os_actions": os_actions,
                             "followups": followups,
                             "council_mode": council_on,
                             "device": device_ctx,
@@ -2611,6 +2593,16 @@ class AuraWebHandler(BaseHTTPRequestHandler):
             lim = _clamp_int(body.get("max_results"), 5, 1, 8)
             cits = aura_research.live_web_search(q, max_results=lim, timeout_s=3.2)
             self._send_json({"success": True, "query": q, "citations": cits, "count": len(cits)})
+
+        # 5A2. UNIVERSAL DESKTOP OS ACTION PLANNER (FREE FOR ALL USERS)
+        elif path == "/api/desktop/plan":
+            user = self._get_auth_user(body)
+            if not user:
+                self._send_json({"success": False, "error": "Authentication required"}, status=401)
+                return
+            q = str(body.get("prompt") or "").strip()[:1000]
+            plan = aura_desktop_os.plan_desktop_and_ui_actions(q)
+            self._send_json({"ok": True, "success": True, **plan})
 
         # 5B. PERSONAL ENCRYPTED BYOK KEY VAULT (ATTACHS DIRECTLY TO BRAIN + ALL ENGINES)
         elif path in ("/api/user/keys", "/api/user/keys/delete"):

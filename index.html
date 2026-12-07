@@ -6483,6 +6483,276 @@
             color: #f8fafc;
         }
 
+        /* Clean Inline Math Formatting (v39) */
+        .aura-math {
+            font-family: Georgia, "Times New Roman", serif;
+            font-style: italic;
+            font-size: 1.02em;
+            color: #f3e8c8;
+            padding: 0 3px;
+            border-radius: 4px;
+            background: rgba(229, 193, 123, 0.08);
+        }
+
+        /* Universal Desktop OS Status Dot & In-Chat Guardrail Action Cards (v39) */
+        .dos-dot-off, .dos-dot-live {
+            width: 6px;
+            height: 6px;
+            border-radius: 999px;
+            display: inline-block;
+            flex-shrink: 0;
+        }
+        .dos-dot-off { background: #64748b; }
+        .dos-dot-live {
+            background: #34d399;
+            box-shadow: 0 0 8px rgba(52, 211, 153, 0.8);
+        }
+        .aura-ui-exec-pill {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin: 6px 0 8px;
+            padding: 8px 12px;
+            border-radius: 10px;
+            border: 1px solid rgba(52, 211, 153, 0.28);
+            background: rgba(16, 185, 129, 0.07);
+            font-size: 12px;
+            color: #d1fae5;
+        }
+        .aura-ui-exec-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .aura-desktop-os-card {
+            margin: 8px 0 10px;
+            padding: 12px 14px;
+            border-radius: 12px;
+            border: 1px solid rgba(229, 193, 123, 0.26);
+            background: linear-gradient(180deg, rgba(16, 20, 30, 0.94), rgba(10, 13, 20, 0.96));
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.36);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .aura-os-card-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .aura-os-card-title {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: #f8fafc;
+        }
+        .aura-os-risk {
+            font-family: var(--font-code);
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            padding: 2px 7px;
+            border-radius: 999px;
+            text-transform: uppercase;
+        }
+        .aura-os-risk.risk-low { background: rgba(52, 211, 153, 0.14); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, 0.3); }
+        .aura-os-risk.risk-medium { background: rgba(251, 191, 36, 0.14); color: #fcd34d; border: 1px solid rgba(251, 191, 36, 0.3); }
+        .aura-os-risk.risk-high { background: rgba(248, 113, 113, 0.14); color: #fca5a5; border: 1px solid rgba(248, 113, 113, 0.34); }
+        .aura-os-target {
+            font-family: var(--font-code);
+            font-size: 11.5px;
+            color: #cbd5e1;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 8px;
+            padding: 6px 9px;
+            word-break: break-all;
+        }
+        .aura-os-reason {
+            font-size: 11.5px;
+            color: #94a3b8;
+            line-height: 1.45;
+        }
+        .aura-os-btn-row {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            flex-wrap: wrap;
+        }
+        .aura-os-btn-allow, .aura-os-btn-deny, .aura-os-btn-ghost {
+            font-size: 11.5px;
+            font-weight: 600;
+            padding: 6px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+        }
+        .aura-os-btn-allow {
+            background: rgba(229, 193, 123, 0.16);
+            border: 1px solid rgba(229, 193, 123, 0.55);
+            color: #f8e4b6;
+        }
+        .aura-os-btn-allow:hover { background: rgba(229, 193, 123, 0.28); }
+        .aura-os-btn-deny {
+            background: rgba(248, 113, 113, 0.08);
+            border: 1px solid rgba(248, 113, 113, 0.28);
+            color: #fca5a5;
+        }
+        .aura-os-btn-deny:hover { background: rgba(248, 113, 113, 0.18); }
+        .aura-os-btn-ghost {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            color: #cbd5e1;
+        }
+        .aura-os-btn-ghost:hover { background: rgba(255, 255, 255, 0.09); color: #f8fafc; }
+        .aura-os-result-box {
+            font-family: var(--font-code);
+            font-size: 11px;
+            color: #93c5fd;
+            background: rgba(2, 6, 23, 0.65);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 8px;
+            padding: 8px 10px;
+            white-space: pre-wrap;
+            word-break: break-word;
+            max-height: 200px;
+            overflow: auto;
+            display: none;
+        }
+        .aura-os-shot-img {
+            max-width: 100%;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            margin-top: 6px;
+            display: block;
+        }
+
+        /* Universal Desktop OS Control & Permission Hub Modal (v39) */
+        .desktop-os-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(4, 6, 11, 0.78);
+            backdrop-filter: blur(10px);
+            z-index: 1220;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .desktop-os-backdrop.open { display: flex; }
+        .desktop-os-modal {
+            width: min(740px, 96vw);
+            max-height: 90vh;
+            background: #0b0e15;
+            border: 1px solid rgba(229, 193, 123, 0.26);
+            border-radius: 16px;
+            box-shadow: 0 32px 100px rgba(0, 0, 0, 0.85);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .desktop-os-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 15px 18px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            background: rgba(255, 255, 255, 0.02);
+        }
+        .desktop-os-body {
+            padding: 16px 18px 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        .dos-section {
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 12px;
+            padding: 13px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+        }
+        .dos-section-title {
+            font-size: 11px;
+            font-family: var(--font-code);
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: #e5c17b;
+            font-weight: 700;
+        }
+        .dos-perm-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 8px;
+        }
+        .dos-perm-card {
+            display: flex;
+            align-items: flex-start;
+            gap: 9px;
+            padding: 9px 10px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            background: rgba(255, 255, 255, 0.02);
+            cursor: pointer;
+            transition: border-color 0.15s, background 0.15s;
+        }
+        .dos-perm-card:hover {
+            border-color: rgba(229, 193, 123, 0.34);
+            background: rgba(229, 193, 123, 0.04);
+        }
+        .dos-perm-card input[type="checkbox"] {
+            margin-top: 2px;
+            accent-color: #e5c17b;
+            width: 15px;
+            height: 15px;
+            cursor: pointer;
+        }
+        .dos-perm-name {
+            font-size: 12px;
+            font-weight: 600;
+            color: #f1f5f9;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .dos-perm-desc {
+            font-size: 11px;
+            color: #94a3b8;
+            margin-top: 2px;
+            line-height: 1.4;
+        }
+        .dos-audit-list {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            max-height: 150px;
+            overflow-y: auto;
+            font-family: var(--font-code);
+            font-size: 11px;
+        }
+        .dos-audit-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 5px 8px;
+            border-radius: 6px;
+            background: rgba(2, 6, 23, 0.55);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            color: #cbd5e1;
+        }
+
         /* Cursor / Vercel Ctrl+K Command Palette */
         .cmdk-backdrop {
             display: none;
@@ -6675,9 +6945,9 @@
                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="2" y1="8" x2="22" y2="8"/><line x1="8" y1="21" x2="16" y2="21"/></svg>
                             <span>Browser</span>
                         </button>
-                        <button type="button" class="sb-tool-chip" id="btnHeaderStudio" style="display:none;" onclick="openModelSettings('workide'); closeMobileSidebar();" title="Universal Laptop Automation Bridge">
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-                            <span id="laptopBridgeHeaderTxt">Laptop</span>
+                        <button type="button" class="sb-tool-chip" id="btnHeaderStudio" style="display:inline-flex;" onclick="openAuraDesktopOsModal(); closeMobileSidebar();" title="AURA Universal Desktop OS Automation &amp; Permissions (Free for All Users)">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                            <span id="laptopBridgeHeaderTxt">Desktop OS</span>
                         </button>
                         <button type="button" class="sb-tool-chip" id="headerAdminBtn" style="display:none;" onclick="window.location.href='/admin'" title="Open Full-Page Owner Admin Command Center (/admin)">
                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#93c5fd" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
@@ -7101,6 +7371,11 @@
                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
                             <span style="font-size:11.5px;">Council</span>
                         </button>
+                        <button type="button" class="composer-pill-btn" id="btnComposerDesktopOS" onclick="openAuraDesktopOsModal()" title="Universal Desktop OS Control &amp; Permissions (Free for All Users · 127.0.0.1:5055)" style="gap:5px;">
+                            <span id="composerDesktopOsDot" class="dos-dot-off"></span>
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                            <span id="composerDesktopOsLabel" style="font-size:11.5px;">Desktop OS</span>
+                        </button>
                         <button type="button" class="composer-pill-btn" id="btnComposerRelentless" onclick="toggleComposerRelentlessPill()" title="Toggle Relentless Zero-Bug Auto-Verify Loop (Plus / Pro / Ultra)" style="display:none; font-size:11.5px; gap:4px;">
                             <span id="composerRelentlessDot" style="width:6px;height:6px;border-radius:999px;background:#34d399;display:inline-block;"></span>
                             <span id="composerRelentlessLabel">Auto-Verify</span>
@@ -7159,6 +7434,121 @@
             <div class="cmdk-foot">
                 <span>Arrows to navigate · Enter to run</span>
                 <span>AURA · LIBERTY</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- AURA Universal Desktop OS Automation & Permission Hub (v39 — Free for Every User) -->
+    <div id="auraDesktopOsModal" class="desktop-os-backdrop" role="dialog" aria-label="AURA Desktop OS Control and Permissions" onclick="if(event.target===this) closeAuraDesktopOsModal()">
+        <div class="desktop-os-modal">
+            <div class="desktop-os-head">
+                <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#e5c17b" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                    <div style="min-width:0;">
+                        <div style="font-size:14px;font-weight:700;color:#f8fafc;">AURA Desktop OS Automation</div>
+                        <div style="font-size:11px;color:#94a3b8;">Free for every user · Granular local permissions · Locked to <code>127.0.0.1:5055</code></div>
+                    </div>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+                    <span id="desktopOsModalStatus" style="font-family:var(--font-code);font-size:10.5px;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,0.06);color:#94a3b8;border:1px solid rgba(255,255,255,0.1);">Checking...</span>
+                    <button type="button" onclick="closeAuraDesktopOsModal()" aria-label="Close Desktop OS Hub" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:#cbd5e1;border-radius:8px;padding:4px 9px;font-size:11px;font-family:var(--font-code);cursor:pointer;">ESC</button>
+                </div>
+            </div>
+
+            <div class="desktop-os-body">
+                <div class="dos-section">
+                    <div class="dos-section-title">1. Connect Your PC (Windows · macOS · Linux — Zero Pip Dependencies)</div>
+                    <div style="font-size:12px;color:#cbd5e1;line-height:1.5;">
+                        Browsers isolate websites from your desktop for security. Download your personal signed bridge script once and run <code>python aura_os_bridge.py</code> so AURA can open browsers, launch apps, inspect telemetry, capture screens, and automate tasks right on your real screen.
+                    </div>
+                    <div class="aura-os-btn-row">
+                        <button type="button" class="aura-os-btn-allow" onclick="downloadAuraOsBridge('py')">Download aura_os_bridge.py</button>
+                        <button type="button" class="aura-os-btn-ghost" onclick="downloadAuraOsBridge('bat')">Windows Launcher (.bat)</button>
+                        <button type="button" class="aura-os-btn-ghost" onclick="downloadAuraOsBridge('sh')">Mac / Linux (.sh)</button>
+                        <button type="button" class="aura-os-btn-ghost" onclick="copyAuraOsRunCommand()">Copy Command</button>
+                        <button type="button" class="aura-os-btn-ghost" onclick="checkLocalLaptopBridgeStatus(true)">Re-Check</button>
+                    </div>
+                    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:2px;">
+                        <input id="desktopOsTokenInput" type="password" placeholder="Pair Token (auto-saved on download, or paste from terminal)" oninput="saveLocalLaptopBridgeToken(this.value)" style="flex:1;min-width:220px;height:33px;padding:0 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.12);background:rgba(2,6,23,0.65);color:#f8fafc;font-size:11.5px;font-family:var(--font-code);">
+                    </div>
+                    <div id="desktopOsModalNote" style="font-size:11.5px;font-family:var(--font-code);color:#6ee7b7;min-height:16px;"></div>
+                </div>
+
+                <div class="dos-section">
+                    <div class="dos-section-title">2. Explicit Desktop Permissions (Revoke Anytime)</div>
+                    <div class="dos-perm-grid">
+                        <label class="dos-perm-card">
+                            <input type="checkbox" data-os-perm="browser" onchange="onAuraDesktopPermChange()">
+                            <div>
+                                <div class="dos-perm-name">Browser &amp; Websites <span class="aura-os-risk risk-low">LOW</span></div>
+                                <div class="dos-perm-desc">Open HTTPS links, YouTube, Google Search, and web apps directly in your real desktop browser.</div>
+                            </div>
+                        </label>
+                        <label class="dos-perm-card">
+                            <input type="checkbox" data-os-perm="apps" onchange="onAuraDesktopPermChange()">
+                            <div>
+                                <div class="dos-perm-name">Safe Desktop Apps <span class="aura-os-risk risk-low">LOW</span></div>
+                                <div class="dos-perm-desc">Launch allowlisted apps: Chrome, Edge, VS Code, Notepad, Calculator, File Explorer, Terminal, Settings.</div>
+                            </div>
+                        </label>
+                        <label class="dos-perm-card">
+                            <input type="checkbox" data-os-perm="system" onchange="onAuraDesktopPermChange()">
+                            <div>
+                                <div class="dos-perm-name">System Telemetry <span class="aura-os-risk risk-low">LOW</span></div>
+                                <div class="dos-perm-desc">Read live OS, CPU cores, RAM, disk space, and workspace status from your PC.</div>
+                            </div>
+                        </label>
+                        <label class="dos-perm-card">
+                            <input type="checkbox" data-os-perm="files" onchange="onAuraDesktopPermChange()">
+                            <div>
+                                <div class="dos-perm-name">Workspace Files <span class="aura-os-risk risk-medium">MEDIUM</span></div>
+                                <div class="dos-perm-desc">Read and write code strictly inside <code>~/AURA_Projects</code> (sandboxed; system folders blocked).</div>
+                            </div>
+                        </label>
+                        <label class="dos-perm-card">
+                            <input type="checkbox" data-os-perm="screen" onchange="onAuraDesktopPermChange()">
+                            <div>
+                                <div class="dos-perm-name">Live Screen Capture <span class="aura-os-risk risk-medium">MEDIUM</span></div>
+                                <div class="dos-perm-desc">Capture live desktop screenshots locally when you ask AURA to see your screen.</div>
+                            </div>
+                        </label>
+                        <label class="dos-perm-card">
+                            <input type="checkbox" data-os-perm="input" onchange="onAuraDesktopPermChange()">
+                            <div>
+                                <div class="dos-perm-name">Keyboard &amp; Volume Input <span class="aura-os-risk risk-medium">MEDIUM</span></div>
+                                <div class="dos-perm-desc">Type requested text into the active window, adjust volume, or show desktop.</div>
+                            </div>
+                        </label>
+                        <label class="dos-perm-card">
+                            <input type="checkbox" data-os-perm="terminal" onchange="onAuraDesktopPermChange()">
+                            <div>
+                                <div class="dos-perm-name">Guarded Terminal <span class="aura-os-risk risk-high">HIGH</span></div>
+                                <div class="dos-perm-desc">Run commands inside <code>~/AURA_Projects</code> with destructive-command denylist + explicit approval.</div>
+                            </div>
+                        </label>
+                        <label class="dos-perm-card">
+                            <input type="checkbox" data-os-perm="auto_run_low_risk" onchange="onAuraDesktopPermChange()">
+                            <div>
+                                <div class="dos-perm-name">Auto-Run Safe Opens <span class="aura-os-risk risk-low">LOW</span></div>
+                                <div class="dos-perm-desc">Automatically execute LOW-risk browser opens and app launches from chat without an extra Allow click.</div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="dos-section">
+                    <div class="dos-section-title">3. Live Verification &amp; Audit Trail</div>
+                    <div class="aura-os-btn-row">
+                        <button type="button" class="aura-os-btn-ghost" onclick="runDesktopOsQuickTest('open_google')">Test: Open Google</button>
+                        <button type="button" class="aura-os-btn-ghost" onclick="runDesktopOsQuickTest('system_info')">Test: PC Telemetry</button>
+                        <button type="button" class="aura-os-btn-ghost" onclick="runDesktopOsQuickTest('screenshot')">Test: Capture Screen</button>
+                        <button type="button" class="aura-os-btn-ghost" onclick="refreshDesktopOsAuditLog()">Refresh Audit Log</button>
+                    </div>
+                    <div id="desktopOsQuickResult" class="aura-os-result-box"></div>
+                    <div id="desktopOsAuditList" class="dos-audit-list">
+                        <div style="color:#64748b;padding:4px 2px;">Connect your local bridge to inspect live desktop execution history.</div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -8496,22 +8886,22 @@
                     <div class="settings-tab-pane" id="settingsTab_workide">
                         <div class="settings-pane-head">
                             <div>
-                                <h3>Universal Laptop Automation &amp; Relentless Bug-Fix Agent</h3>
-                                <p>Let AURA safely automate ANY subscriber's Windows, macOS, or Linux laptop (create apps, run commands, fix bugs relentlessly until 0 errors) — strictly unlocked for Plus, Pro &amp; Ultra.</p>
+                                <h3>Universal Desktop OS Automation &amp; Relentless Bug-Fix Agent</h3>
+                                <p>Every AURA user (Free, Plus, Pro &amp; Ultra) can grant opt-in Desktop OS permissions via the local loopback bridge (<code>127.0.0.1:5055</code>). Relentless Zero-Bug multi-pass mode unlocks on Plus, Pro &amp; Ultra.</p>
                             </div>
                         </div>
 
                         <div class="settings-panel-card" style="border-color:rgba(56,189,248,0.38);">
                             <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-                                <div class="settings-card-eyebrow">1-Click Universal Laptop Companion Bridge</div>
+                                <div class="settings-card-eyebrow">1-Click Universal Desktop OS Bridge (Free for All Users)</div>
                                 <span id="laptopBridgeStatusBadge" style="font-family:var(--font-code);font-size:11px;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,0.06);color:#94a3b8;">Checking Local Bridge...</span>
                             </div>
-                            <p style="font-size:12px;color:#cbd5e1;margin:0;line-height:1.55;">Because cloud websites cannot directly touch your PC for browser security, paid subscribers (<strong>AURA Plus / Pro / Ultra</strong>) run this tiny zero-dependency local Python companion (<code>127.0.0.1:5055</code>, CORS-locked ONLY to <code>aura-agent.xyz</code>). Once running, AURA automates files, builds, tests, and apps right on your laptop with Ask-Permission guardrails!</p>
+                            <p style="font-size:12px;color:#cbd5e1;margin:0;line-height:1.55;">Because cloud websites cannot directly touch your PC for browser security, run this zero-dependency Python 3 bridge (<code>127.0.0.1:5055</code>, CORS-locked ONLY to <code>aura-agent.xyz</code>). Once running, AURA opens browsers, launches apps, captures screenshots, inspects telemetry, and syncs workspace code right on your screen with explicit user permissions!</p>
                             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
-                                <button type="button" class="settings-btn-primary" onclick="downloadAuraLaptopCompanion()">Download aura_desktop_agent.py</button>
-                                <button type="button" class="settings-btn-ghost" onclick="checkLocalLaptopBridgeStatus()">Re-Check Connection</button>
+                                <button type="button" class="settings-btn-primary" onclick="downloadAuraOsBridge('py')">Download aura_os_bridge.py</button>
+                                <button type="button" class="settings-btn-ghost" onclick="closeModelSettings(); openAuraDesktopOsModal();">Open Desktop Permissions Hub</button>
+                                <button type="button" class="settings-btn-ghost" onclick="checkLocalLaptopBridgeStatus(true)">Re-Check Connection</button>
                                 <button type="button" class="settings-btn-ghost" onclick="testAuraLaptopBridgeFromSettings()">Test Bridge</button>
-                                <button type="button" class="settings-btn-ghost" onclick="closeModelSettings(); openApexStudio();">Open Engineering Studio</button>
                             </div>
                             <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap;">
                                 <input id="laptopBridgeTokenInput" type="password" placeholder="Pair Token (auto-saved on download, or paste from terminal aura_pc_...)" oninput="saveLocalLaptopBridgeToken(this.value)" style="flex:1;min-width:220px;margin:0;height:32px;font-size:11.5px;font-family:var(--font-code);">
@@ -12984,6 +13374,9 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                     let streamFinished = false;
                     let receivedCitations = [];
                     let receivedFollowups = [];
+                    let receivedUiActions = [];
+                    let receivedOsActions = [];
+                    let _turnActionsHandled = false;
                     let metaEngine = '';
                     let metaKeySource = '';
 
@@ -13007,6 +13400,13 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                                     if (eventData.type === 'citations' && Array.isArray(eventData.citations)) {
                                         receivedCitations = eventData.citations;
                                         if (typeof renderTurnCitations === 'function') renderTurnCitations(turnData, receivedCitations);
+                                    } else if (eventData.type === 'actions') {
+                                        receivedUiActions = Array.isArray(eventData.ui_actions) ? eventData.ui_actions : [];
+                                        receivedOsActions = Array.isArray(eventData.os_actions) ? eventData.os_actions : [];
+                                        if (!_turnActionsHandled && typeof handleAuraTurnActions === 'function') {
+                                            _turnActionsHandled = true;
+                                            handleAuraTurnActions(turnData, receivedUiActions, receivedOsActions);
+                                        }
                                     } else if (eventData.type === 'tool') {
                                         const badge = document.createElement('div');
                                         badge.className = 'tool-badge-pill';
@@ -13035,6 +13435,12 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                                             if (typeof renderTurnCitations === 'function') renderTurnCitations(turnData, receivedCitations);
                                         }
                                         if (Array.isArray(eventData.followups)) receivedFollowups = eventData.followups;
+                                        if (!_turnActionsHandled && ((Array.isArray(eventData.ui_actions) && eventData.ui_actions.length) || (Array.isArray(eventData.os_actions) && eventData.os_actions.length))) {
+                                            _turnActionsHandled = true;
+                                            if (typeof handleAuraTurnActions === 'function') {
+                                                handleAuraTurnActions(turnData, eventData.ui_actions || [], eventData.os_actions || []);
+                                            }
+                                        }
                                         metaEngine = eventData.cloud_engine || '';
                                         metaKeySource = eventData.key_source || '';
                                         turnData.bubble.innerHTML = renderMarkdown(accumulatedMarkdown);
@@ -13121,6 +13527,9 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                                 }
                             });
                         }
+                        if (((Array.isArray(data.ui_actions) && data.ui_actions.length) || (Array.isArray(data.os_actions) && data.os_actions.length)) && typeof handleAuraTurnActions === 'function') {
+                            handleAuraTurnActions(turnData, data.ui_actions || [], data.os_actions || []);
+                        }
                         turnData.bubble.innerHTML = renderMarkdown(rep);
                         if (typeof hydrateInlineVisualCards === 'function') hydrateInlineVisualCards(turnData.bubble);
                         if (typeof maybeAutoOpenArtifact === 'function') maybeAutoOpenArtifact(rep);
@@ -13160,6 +13569,9 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                             turnData.thinking.style.display = 'none';
                             if (Array.isArray(retryData.citations) && retryData.citations.length && typeof renderTurnCitations === 'function') {
                                 renderTurnCitations(turnData, retryData.citations);
+                            }
+                            if (((Array.isArray(retryData.ui_actions) && retryData.ui_actions.length) || (Array.isArray(retryData.os_actions) && retryData.os_actions.length)) && typeof handleAuraTurnActions === 'function') {
+                                handleAuraTurnActions(turnData, retryData.ui_actions || [], retryData.os_actions || []);
                             }
                             turnData.bubble.innerHTML = renderMarkdown(retryData.reply);
                             if (typeof hydrateInlineVisualCards === 'function') hydrateInlineVisualCards(turnData.bubble);
@@ -13906,6 +14318,25 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
 
             html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
             html = html.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+
+            // 6b. Render clean inline LaTeX math ($N$, $(N+1)$, $O(U \times N)$) without breaking prices ($40, $1,500)
+            html = html.replace(/\$(?!\d)(?![\s$])([^$\n]{1,64})(?<!\s)\$/g, (m, expr) => {
+                if (!/[A-Za-z]/.test(expr)) return m;
+                const pretty = expr
+                    .replace(/\\times\b/g, '&times;')
+                    .replace(/\\cdot\b/g, '&middot;')
+                    .replace(/\\le\b/g, '&le;')
+                    .replace(/\\ge\b/g, '&ge;')
+                    .replace(/\\neq\b/g, '&ne;')
+                    .replace(/\\approx\b/g, '&approx;')
+                    .replace(/\\pm\b/g, '&plusmn;')
+                    .replace(/\\infty\b/g, '&infin;')
+                    .replace(/\\rightarrow\b|\\to\b/g, '&rarr;')
+                    .replace(/\\log\b/g, 'log')
+                    .replace(/\s+/g, ' ')
+                    .trim();
+                return `<span class="aura-math">${pretty}</span>`;
+            });
 
             html = html.replace(/^\* (.*$)/gim, '<li>$1</li>');
             html = html.replace(/^- (.*$)/gim, '<li>$1</li>');
@@ -17081,7 +17512,7 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
             const brwBtn = document.getElementById('btnHeaderLiveWorkspace');
             const lapBtn = document.getElementById('btnHeaderStudio');
             if (upgFreeBtn) upgFreeBtn.style.display = (rank < 3) ? 'inline-flex' : 'none';
-            if (lapBtn) lapBtn.style.display = (rank >= 3) ? 'inline-flex' : 'none';
+            if (lapBtn) lapBtn.style.display = 'inline-flex';
             if (brwBtn) brwBtn.style.display = (rank >= 4) ? 'inline-flex' : 'none';
             if (ultBtn) ultBtn.style.display = (rank >= 5) ? 'inline-flex' : 'none';
             if (typeof syncComposerRelentlessPill === 'function') syncComposerRelentlessPill();
@@ -17095,15 +17526,15 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                     ribActs.innerHTML = `<button type="button" class="tier-ribbon-btn" onclick="if(window.AuraUltra100) window.AuraUltra100.open()">100 Ultra Powers</button>` +
                         `<button type="button" class="tier-ribbon-btn" onclick="toggleAgentWorkspace('browser')">Using Browser</button>` +
                         `<button type="button" class="tier-ribbon-btn" onclick="toggleAgentWorkspace('computer')">Screen Control</button>` +
-                        `<button type="button" class="tier-ribbon-btn" onclick="openModelSettings('workide')">Laptop Agent</button>`;
+                        `<button type="button" class="tier-ribbon-btn" onclick="openAuraDesktopOsModal()">Desktop OS</button>`;
                 } else if (rank >= 4) {
                     ribLbl.textContent = `AURA PRO EXECUTIVE · 5-PASS ZERO-BUG ENGINE · 6 VOX VOICES · LIVE BROWSER`;
                     ribActs.innerHTML = `<button type="button" class="tier-ribbon-btn" onclick="toggleAgentWorkspace('browser')">Using Browser</button>` +
                         `<button type="button" class="tier-ribbon-btn" onclick="openModelSettings('voice')">6 VOX Voices</button>` +
-                        `<button type="button" class="tier-ribbon-btn" onclick="openModelSettings('workide')">Laptop Agent</button>`;
+                        `<button type="button" class="tier-ribbon-btn" onclick="openAuraDesktopOsModal()">Desktop OS</button>`;
                 } else {
-                    ribLbl.textContent = `AURA PLUS ATELIER · 3-PASS ZERO-BUG ENGINE · +40% BRAIN · LAPTOP AGENT`;
-                    ribActs.innerHTML = `<button type="button" class="tier-ribbon-btn" onclick="openModelSettings('workide')">Laptop Agent</button>` +
+                    ribLbl.textContent = `AURA PLUS ATELIER · 3-PASS ZERO-BUG ENGINE · +40% BRAIN · DESKTOP OS`;
+                    ribActs.innerHTML = `<button type="button" class="tier-ribbon-btn" onclick="openAuraDesktopOsModal()">Desktop OS</button>` +
                         `<button type="button" class="tier-ribbon-btn" onclick="openModelSettings('appearance')">Plus 4K Wallpapers</button>`;
                 }
             }
@@ -17521,7 +17952,412 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
         }
 
         function saveLocalLaptopBridgeToken(val) {
-            try { localStorage.setItem('aura_laptop_bridge_token', String(val || '').trim()); } catch (_) {}
+            const clean = String(val || '').trim();
+            try { localStorage.setItem('aura_laptop_bridge_token', clean); } catch (_) {}
+            const a = document.getElementById('laptopBridgeTokenInput');
+            const b = document.getElementById('desktopOsTokenInput');
+            if (a && a.value !== clean) a.value = clean;
+            if (b && b.value !== clean) b.value = clean;
+        }
+
+        const AURA_DEFAULT_OS_PERMS = {
+            browser: true,
+            apps: true,
+            system: true,
+            files: true,
+            screen: false,
+            input: false,
+            terminal: false,
+            auto_run_low_risk: false
+        };
+
+        function getAuraDesktopOsPermissions() {
+            const out = Object.assign({}, AURA_DEFAULT_OS_PERMS);
+            try {
+                const saved = JSON.parse(localStorage.getItem('aura_desktop_os_perms_v1') || '{}');
+                if (saved && typeof saved === 'object') {
+                    Object.keys(out).forEach(k => {
+                        if (k in saved) out[k] = Boolean(saved[k]);
+                    });
+                }
+            } catch (_) {}
+            return out;
+        }
+
+        function saveAuraDesktopOsPermissions(perms) {
+            const clean = Object.assign({}, AURA_DEFAULT_OS_PERMS);
+            Object.keys(clean).forEach(k => {
+                if (perms && k in perms) clean[k] = Boolean(perms[k]);
+            });
+            try { localStorage.setItem('aura_desktop_os_perms_v1', JSON.stringify(clean)); } catch (_) {}
+            document.querySelectorAll('#auraDesktopOsModal input[data-os-perm]').forEach(cb => {
+                const k = cb.getAttribute('data-os-perm');
+                if (k && k in clean) cb.checked = Boolean(clean[k]);
+            });
+            return clean;
+        }
+
+        async function syncDesktopOsPermissionsToBridge(perms) {
+            const tok = (document.getElementById('desktopOsTokenInput')?.value || document.getElementById('laptopBridgeTokenInput')?.value || localStorage.getItem('aura_laptop_bridge_token') || '').trim();
+            if (!tok || !window._auraLocalLaptopBridge) return null;
+            try {
+                const res = await fetch('http://127.0.0.1:5055/permissions', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-Aura-Bridge-Token': tok },
+                    body: JSON.stringify({ permissions: perms })
+                });
+                const data = await res.json().catch(() => null);
+                if (res.ok && data && data.ok) {
+                    if (window._auraLocalLaptopBridge) window._auraLocalLaptopBridge.permissions = data.permissions;
+                    return data;
+                }
+            } catch (_) {}
+            return null;
+        }
+
+        async function onAuraDesktopPermChange() {
+            const perms = getAuraDesktopOsPermissions();
+            document.querySelectorAll('#auraDesktopOsModal input[data-os-perm]').forEach(cb => {
+                const k = cb.getAttribute('data-os-perm');
+                if (k) perms[k] = Boolean(cb.checked);
+            });
+            const saved = saveAuraDesktopOsPermissions(perms);
+            const note = document.getElementById('desktopOsModalNote');
+            const synced = await syncDesktopOsPermissionsToBridge(saved);
+            if (note) {
+                note.style.color = '#6ee7b7';
+                note.textContent = synced ? 'Permissions synced live to 127.0.0.1:5055.' : 'Permissions saved locally (will sync automatically when bridge connects).';
+            }
+        }
+
+        function openAuraDesktopOsModal() {
+            const bd = document.getElementById('auraDesktopOsModal');
+            if (!bd) return;
+            const tok = (localStorage.getItem('aura_laptop_bridge_token') || '').trim();
+            const tokInp = document.getElementById('desktopOsTokenInput');
+            if (tokInp) tokInp.value = tok;
+            saveAuraDesktopOsPermissions(getAuraDesktopOsPermissions());
+            bd.classList.add('open');
+            checkLocalLaptopBridgeStatus(true);
+        }
+
+        function closeAuraDesktopOsModal() {
+            const bd = document.getElementById('auraDesktopOsModal');
+            if (bd) bd.classList.remove('open');
+        }
+
+        function copyAuraOsRunCommand() {
+            const cmd = 'python aura_os_bridge.py';
+            const note = document.getElementById('desktopOsModalNote');
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(cmd).then(() => {
+                    if (note) { note.style.color = '#6ee7b7'; note.textContent = 'Copied command: python aura_os_bridge.py'; }
+                }).catch(() => {});
+            }
+        }
+
+        async function downloadAuraOsBridge(kind) {
+            const k = kind || 'py';
+            const note = document.getElementById('desktopOsModalNote') || document.getElementById('laptopCompanionNote');
+            const note2 = document.getElementById('laptopCompanionNote');
+            const setMsg = (txt, color) => {
+                if (note) { note.style.color = color; note.textContent = txt; }
+                if (note2 && note2 !== note) { note2.style.color = color; note2.textContent = txt; }
+            };
+            const urlMap = {
+                py: ['/api/desktop/os_bridge.py', 'aura_os_bridge.py'],
+                bat: ['/api/desktop/os_launcher.bat', 'Start_AURA_OS.bat'],
+                sh: ['/api/desktop/os_launcher.sh', 'start_aura_os.sh']
+            };
+            const picked = urlMap[k] || urlMap.py;
+            setMsg(`Preparing ${picked[1]}...`, '#93c5fd');
+            try {
+                const res = await apiFetch(picked[0], { method: 'GET' });
+                if (!res.ok) {
+                    const err = await safeParseJson(res);
+                    setMsg((err && err.error) || 'Please sign in to AURA first to generate your personal bridge.', '#fca5a5');
+                    return;
+                }
+                const pairTok = res.headers.get('X-Aura-Bridge-Token') || '';
+                if (pairTok) saveLocalLaptopBridgeToken(pairTok);
+                const blob = await res.blob();
+                const objUrl = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = objUrl;
+                a.download = picked[1];
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(objUrl), 1500);
+                if (k === 'py') {
+                    setMsg('Downloaded aura_os_bridge.py and saved your Pair Token! Run `python aura_os_bridge.py` on your PC, then click Re-Check.', '#6ee7b7');
+                } else {
+                    setMsg(`Downloaded ${picked[1]}! Place it next to aura_os_bridge.py and double-click to launch.`, '#6ee7b7');
+                }
+            } catch (e) {
+                setMsg((e && e.message) || 'Download failed.', '#fca5a5');
+            }
+        }
+
+        async function refreshDesktopOsAuditLog() {
+            const listEl = document.getElementById('desktopOsAuditList');
+            if (!listEl) return;
+            const tok = (document.getElementById('desktopOsTokenInput')?.value || localStorage.getItem('aura_laptop_bridge_token') || '').trim();
+            if (!window._auraLocalLaptopBridge || !tok) {
+                listEl.innerHTML = '<div style="color:#64748b;padding:4px 2px;">Connect your local bridge and Pair Token to view live execution history.</div>';
+                return;
+            }
+            try {
+                const res = await fetch('http://127.0.0.1:5055/audit', {
+                    headers: { 'X-Aura-Bridge-Token': tok }
+                });
+                const data = await res.json().catch(() => null);
+                if (!res.ok || !data || !data.ok) {
+                    listEl.innerHTML = `<div style="color:#fca5a5;padding:4px 2px;">${escapeHtml((data && data.error) || 'Could not read audit log.')}</div>`;
+                    return;
+                }
+                const items = Array.isArray(data.audit) ? data.audit : [];
+                if (!items.length) {
+                    listEl.innerHTML = '<div style="color:#64748b;padding:4px 2px;">No desktop actions executed yet in this bridge session.</div>';
+                    return;
+                }
+                listEl.innerHTML = items.slice(0, 15).map(it => (
+                    `<div class="dos-audit-row">` +
+                    `<span><strong>${escapeHtml(it.action || '')}</strong> · ${escapeHtml(it.target || '')}</span>` +
+                    `<span style="color:${it.ok ? '#6ee7b7' : '#fca5a5'};flex-shrink:0;">${escapeHtml(it.ts || '')} · ${it.ok ? 'OK' : 'BLOCKED'}</span>` +
+                    `</div>`
+                )).join('');
+            } catch (_) {
+                listEl.innerHTML = '<div style="color:#64748b;padding:4px 2px;">Bridge offline on 127.0.0.1:5055.</div>';
+            }
+        }
+
+        async function runDesktopOsQuickTest(kind) {
+            const box = document.getElementById('desktopOsQuickResult');
+            if (box) { box.style.display = 'block'; box.style.color = '#93c5fd'; box.textContent = 'Running live test on 127.0.0.1:5055...'; }
+            const tok = (document.getElementById('desktopOsTokenInput')?.value || localStorage.getItem('aura_laptop_bridge_token') || '').trim();
+            if (!tok) {
+                if (box) { box.style.color = '#fca5a5'; box.textContent = 'Download aura_os_bridge.py first so your Pair Token is generated.'; }
+                return;
+            }
+            const map = {
+                open_google: ['/open_url', { url: 'https://www.google.com' }],
+                system_info: ['/system_info', {}],
+                screenshot: ['/screenshot', {}]
+            };
+            const spec = map[kind];
+            if (!spec) return;
+            try {
+                const res = await fetch('http://127.0.0.1:5055' + spec[0], {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-Aura-Bridge-Token': tok },
+                    body: JSON.stringify(spec[1])
+                });
+                const data = await res.json().catch(() => ({ ok: false, error: 'Bridge JSON error' }));
+                if (!box) return;
+                if (!res.ok || !data.ok) {
+                    box.style.color = '#fca5a5';
+                    box.textContent = data.error || `HTTP ${res.status}`;
+                } else if (kind === 'screenshot' && data.image_base64) {
+                    box.style.color = '#6ee7b7';
+                    box.innerHTML = `<div>Captured Live Desktop Screen (${escapeHtml(data.note || 'PNG')})</div>` +
+                        `<img class="aura-os-shot-img" src="data:image/png;base64,${data.image_base64}" alt="Live Desktop Screenshot">`;
+                } else if (kind === 'system_info' && data.info) {
+                    const inf = data.info;
+                    box.style.color = '#6ee7b7';
+                    box.textContent = `OS: ${inf.os} ${inf.release} (${inf.machine}) | Host: ${inf.host} | Cores: ${inf.cpu_cores} | Disk Free: ${inf.disk_free_gb}/${inf.disk_total_gb} GB` +
+                        (inf.ram_total_gb ? ` | RAM: ${inf.ram_used_pct}% of ${inf.ram_total_gb} GB` : '') +
+                        `\nWorkspace: ${inf.work_root}`;
+                } else {
+                    box.style.color = '#6ee7b7';
+                    box.textContent = `Executed cleanly: ${data.opened || data.message || 'OK'}`;
+                }
+                refreshDesktopOsAuditLog();
+            } catch (_) {
+                if (box) { box.style.color = '#fca5a5'; box.textContent = 'Bridge not reachable on 127.0.0.1:5055. Run `python aura_os_bridge.py` on your PC first.'; }
+            }
+        }
+
+        async function executeAuraOsAction(action, cardEl, autoEnableCategory) {
+            if (!action || !cardEl) return;
+            const resBox = cardEl.querySelector('.aura-os-result-box');
+            const setOut = (txt, color, isHtml) => {
+                if (!resBox) return;
+                resBox.style.display = 'block';
+                resBox.style.color = color || '#93c5fd';
+                if (isHtml) resBox.innerHTML = txt;
+                else resBox.textContent = txt;
+            };
+            const tok = (document.getElementById('desktopOsTokenInput')?.value || document.getElementById('laptopBridgeTokenInput')?.value || localStorage.getItem('aura_laptop_bridge_token') || '').trim();
+            if (!tok) {
+                setOut('Desktop OS Bridge is not connected yet. Click "Connect Desktop OS" to download & run aura_os_bridge.py (free for all users).', '#fcd34d', false);
+                return;
+            }
+            if (autoEnableCategory && action.category) {
+                const p = getAuraDesktopOsPermissions();
+                p[action.category] = true;
+                saveAuraDesktopOsPermissions(p);
+                await syncDesktopOsPermissionsToBridge(p);
+            }
+            setOut(`Executing ${action.title} on 127.0.0.1:5055...`, '#93c5fd', false);
+            try {
+                const res = await fetch('http://127.0.0.1:5055' + action.endpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-Aura-Bridge-Token': tok },
+                    body: JSON.stringify(action.payload || {})
+                });
+                const data = await res.json().catch(() => ({ ok: false, error: 'Bridge JSON error' }));
+                if (!res.ok || !data.ok) {
+                    setOut(data.error || `Blocked or failed (HTTP ${res.status})`, '#fca5a5', false);
+                    return;
+                }
+                if (action.kind === 'screenshot' && data.image_base64) {
+                    setOut(
+                        `<div>Captured Live Desktop Screen (${escapeHtml(data.note || 'PNG')})</div>` +
+                        `<img class="aura-os-shot-img" src="data:image/png;base64,${data.image_base64}" alt="Desktop Screenshot">`,
+                        '#6ee7b7',
+                        true
+                    );
+                } else if (action.kind === 'system_info' && data.info) {
+                    const inf = data.info;
+                    setOut(
+                        `OS: ${inf.os} ${inf.release} (${inf.machine}) | Host: ${inf.host} | CPU Cores: ${inf.cpu_cores} | Disk Free: ${inf.disk_free_gb}/${inf.disk_total_gb} GB` +
+                        (inf.ram_total_gb ? ` | RAM Used: ${inf.ram_used_pct}% of ${inf.ram_total_gb} GB` : '') +
+                        `\nWorkspace: ${inf.work_root}`,
+                        '#6ee7b7',
+                        false
+                    );
+                } else if (action.kind === 'exec_command') {
+                    const outText = [data.stdout || '', data.stderr ? ('STDERR:\n' + data.stderr) : ''].filter(Boolean).join('\n').trim() || `Exit code ${data.returncode}`;
+                    setOut(outText, '#6ee7b7', false);
+                } else {
+                    setOut(`Done on desktop: ${data.opened || data.message || action.target}`, '#6ee7b7', false);
+                }
+                const btnRow = cardEl.querySelector('.aura-os-btn-row');
+                if (btnRow) {
+                    const allowBtn = btnRow.querySelector('.aura-os-btn-allow');
+                    if (allowBtn) allowBtn.textContent = 'Run Again';
+                }
+            } catch (_) {
+                setOut('Local bridge not running on 127.0.0.1:5055. Click "Connect Desktop OS" to start aura_os_bridge.py.', '#fca5a5', false);
+            }
+        }
+
+        function handleAuraTurnActions(turnData, uiActions, osActions) {
+            if (!turnData || !turnData.toolsContainer) return;
+            const uList = Array.isArray(uiActions) ? uiActions : [];
+            const oList = Array.isArray(osActions) ? osActions : [];
+
+            uList.forEach(act => {
+                if (!act || !act.action) return;
+                if (act.action === 'set_wallpaper' && act.wallpaper_id && typeof applyCuratedWallpaper === 'function') {
+                    applyCuratedWallpaper(act.wallpaper_id);
+                    const pill = document.createElement('div');
+                    pill.className = 'aura-ui-exec-pill';
+                    pill.innerHTML =
+                        `<span><strong>Live Wallpaper Active:</strong> ${escapeHtml(act.label || act.wallpaper_id)}</span>` +
+                        `<span class="aura-ui-exec-actions">` +
+                        `<button type="button" class="aura-os-btn-ghost" onclick="cycleNextWallpaper()">Next</button>` +
+                        `<button type="button" class="aura-os-btn-ghost" onclick="openModelSettings('appearance')">71 Worlds</button>` +
+                        `</span>`;
+                    turnData.toolsContainer.appendChild(pill);
+                } else if (act.action === 'cycle_wallpaper' && typeof cycleNextWallpaper === 'function') {
+                    cycleNextWallpaper();
+                    const pill = document.createElement('div');
+                    pill.className = 'aura-ui-exec-pill';
+                    pill.innerHTML =
+                        `<span><strong>Switched AURA Living Wallpaper</strong> to the next curated world.</span>` +
+                        `<span class="aura-ui-exec-actions">` +
+                        `<button type="button" class="aura-os-btn-ghost" onclick="cycleNextWallpaper()">Next</button>` +
+                        `<button type="button" class="aura-os-btn-ghost" onclick="openModelSettings('appearance')">71 Worlds</button>` +
+                        `</span>`;
+                    turnData.toolsContainer.appendChild(pill);
+                } else if (act.action === 'open_desktop_os_modal') {
+                    openAuraDesktopOsModal();
+                }
+            });
+
+            const perms = getAuraDesktopOsPermissions();
+            const isBridgeLive = Boolean(window._auraLocalLaptopBridge);
+
+            oList.forEach(act => {
+                if (!act || !act.endpoint) return;
+                const risk = String(act.risk || 'LOW').toUpperCase();
+                const riskCls = risk === 'HIGH' ? 'risk-high' : (risk === 'MEDIUM' ? 'risk-medium' : 'risk-low');
+                const cat = String(act.category || 'browser');
+                const permGranted = Boolean(perms[cat]);
+
+                const card = document.createElement('div');
+                card.className = 'aura-desktop-os-card';
+                card.innerHTML =
+                    `<div class="aura-os-card-head">` +
+                        `<span class="aura-os-card-title">` +
+                            `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#e5c17b" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>` +
+                            `<span>${escapeHtml(act.title || 'Desktop Action')}</span>` +
+                        `</span>` +
+                        `<span class="aura-os-risk ${riskCls}">${escapeHtml(risk)} RISK · ${escapeHtml(cat)}</span>` +
+                    `</div>` +
+                    `<div class="aura-os-target">${escapeHtml(act.target || act.endpoint)}</div>` +
+                    `<div class="aura-os-reason">${escapeHtml(act.reason || 'Executes on your desktop only with your permission.')}</div>` +
+                    `<div class="aura-os-btn-row"></div>` +
+                    `<div class="aura-os-result-box"></div>`;
+
+                const btnRow = card.querySelector('.aura-os-btn-row');
+                if (isBridgeLive) {
+                    const allowBtn = document.createElement('button');
+                    allowBtn.type = 'button';
+                    allowBtn.className = 'aura-os-btn-allow';
+                    allowBtn.textContent = permGranted ? 'Allow & Run on Desktop' : `Enable ${cat} & Run`;
+                    allowBtn.addEventListener('click', () => executeAuraOsAction(act, card, !permGranted));
+                    btnRow.appendChild(allowBtn);
+                } else {
+                    const connBtn = document.createElement('button');
+                    connBtn.type = 'button';
+                    connBtn.className = 'aura-os-btn-allow';
+                    connBtn.textContent = 'Connect Desktop OS (Free)';
+                    connBtn.addEventListener('click', () => openAuraDesktopOsModal());
+                    btnRow.appendChild(connBtn);
+
+                    const retryBtn = document.createElement('button');
+                    retryBtn.type = 'button';
+                    retryBtn.className = 'aura-os-btn-ghost';
+                    retryBtn.textContent = 'Run on Local Bridge';
+                    retryBtn.addEventListener('click', async () => {
+                        await checkLocalLaptopBridgeStatus(false);
+                        executeAuraOsAction(act, card, !permGranted);
+                    });
+                    btnRow.appendChild(retryBtn);
+                }
+
+                if (act.fallback_url && /^https?:\/\//i.test(act.fallback_url)) {
+                    const tabBtn = document.createElement('button');
+                    tabBtn.type = 'button';
+                    tabBtn.className = 'aura-os-btn-ghost';
+                    tabBtn.textContent = 'Open in Browser Tab';
+                    tabBtn.addEventListener('click', () => {
+                        window.open(act.fallback_url, '_blank', 'noopener,noreferrer');
+                    });
+                    btnRow.appendChild(tabBtn);
+                }
+
+                const denyBtn = document.createElement('button');
+                denyBtn.type = 'button';
+                denyBtn.className = 'aura-os-btn-deny';
+                denyBtn.textContent = 'Deny';
+                denyBtn.addEventListener('click', () => {
+                    const rb = card.querySelector('.aura-os-result-box');
+                    if (rb) { rb.style.display = 'block'; rb.style.color = '#94a3b8'; rb.textContent = 'Denied by user. Nothing was executed on your desktop.'; }
+                    btnRow.style.display = 'none';
+                });
+                btnRow.appendChild(denyBtn);
+
+                turnData.toolsContainer.appendChild(card);
+
+                // Opt-in Zero-Friction Auto-Run for LOW-risk Browser / App / System opens when user explicitly enabled auto_run_low_risk
+                if (isBridgeLive && permGranted && risk === 'LOW' && perms.auto_run_low_risk) {
+                    executeAuraOsAction(act, card, false);
+                }
+            });
         }
 
         function openVerifiedPreviewHtml(fallbackUrl) {
@@ -17611,9 +18447,12 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
             }
         }
 
-        async function checkLocalLaptopBridgeStatus() {
+        async function checkLocalLaptopBridgeStatus(syncPerms) {
             const badge = document.getElementById('laptopBridgeStatusBadge');
             const hdrTxt = document.getElementById('laptopBridgeHeaderTxt');
+            const compDot = document.getElementById('composerDesktopOsDot');
+            const compLbl = document.getElementById('composerDesktopOsLabel');
+            const modBadge = document.getElementById('desktopOsModalStatus');
             try {
                 const ac = typeof AbortController !== 'undefined' ? new AbortController() : null;
                 const t = ac ? setTimeout(() => ac.abort(), 1200) : null;
@@ -17622,47 +18461,33 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                 const data = await res.json();
                 if (res.ok && data && data.ok) {
                     window._auraLocalLaptopBridge = data;
-                    if (badge) { badge.style.color = '#6ee7b7'; badge.textContent = `● Connected: ${data.os} (${data.host})`; }
-                    if (hdrTxt) hdrTxt.textContent = '● Laptop Live';
-                    return;
+                    if (data.permissions && typeof saveAuraDesktopOsPermissions === 'function') {
+                        if (syncPerms) {
+                            await syncDesktopOsPermissionsToBridge(getAuraDesktopOsPermissions());
+                        } else {
+                            saveAuraDesktopOsPermissions(data.permissions);
+                        }
+                    }
+                    if (badge) { badge.style.color = '#6ee7b7'; badge.textContent = `Connected: ${data.os} (${data.host})`; }
+                    if (modBadge) { modBadge.style.color = '#6ee7b7'; modBadge.style.borderColor = 'rgba(52,211,153,0.4)'; modBadge.textContent = `LIVE · ${data.os} (${data.host})`; }
+                    if (hdrTxt) hdrTxt.textContent = 'Desktop Live';
+                    if (compDot) compDot.className = 'dos-dot-live';
+                    if (compLbl) compLbl.textContent = 'Desktop Live';
+                    if (typeof refreshDesktopOsAuditLog === 'function') refreshDesktopOsAuditLog();
+                    return true;
                 }
             } catch (_) {}
             window._auraLocalLaptopBridge = null;
             if (badge) { badge.style.color = '#94a3b8'; badge.textContent = 'Not Running Locally'; }
-            if (hdrTxt) hdrTxt.textContent = 'Laptop Agent';
+            if (modBadge) { modBadge.style.color = '#94a3b8'; modBadge.style.borderColor = 'rgba(255,255,255,0.12)'; modBadge.textContent = 'Offline (Local Bridge Not Started)'; }
+            if (hdrTxt) hdrTxt.textContent = 'Desktop OS';
+            if (compDot) compDot.className = 'dos-dot-off';
+            if (compLbl) compLbl.textContent = 'Desktop OS';
+            return false;
         }
 
         async function downloadAuraLaptopCompanion() {
-            const note = document.getElementById('laptopCompanionNote');
-            const rank = Number((activeMembershipState && activeMembershipState.rank) || 0);
-            if (rank < 3) {
-                if (note) { note.style.color = '#fca5a5'; note.textContent = 'Upgrade to AURA Plus ($40), Pro ($79), or Ultra ($149) to download the Universal Laptop Automation Companion.'; }
-                switchSettingsTab('membership');
-                return;
-            }
-            if (note) { note.style.color = '#93c5fd'; note.textContent = 'Generating your signed personal aura_desktop_agent.py...'; }
-            try {
-                const res = await apiFetch('/api/desktop/companion.py', { method: 'GET' });
-                if (!res.ok) {
-                    const err = await safeParseJson(res);
-                    if (note) { note.style.color = '#fca5a5'; note.textContent = (err && err.error) || 'Download requires an active Plus/Pro/Ultra subscription.'; }
-                    return;
-                }
-                const pairTok = res.headers.get('X-Aura-Bridge-Token') || '';
-                if (pairTok) try { localStorage.setItem('aura_laptop_bridge_token', pairTok); } catch (_) {}
-                const blob = await res.blob();
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = 'aura_desktop_agent.py';
-                document.body.appendChild(a);
-                a.click();
-                a.remove();
-                setTimeout(() => URL.revokeObjectURL(url), 1500);
-                if (note) { note.style.color = '#6ee7b7'; note.textContent = '✓ Downloaded aura_desktop_agent.py! Run `python aura_desktop_agent.py` on your PC, then click Re-Check Connection.'; }
-            } catch (e) {
-                if (note) { note.style.color = '#fca5a5'; note.textContent = e.message || 'Download failed.'; }
-            }
+            return downloadAuraOsBridge('py');
         }
 
         function updateWorkIdeSettingFromUI() {
@@ -21496,6 +22321,7 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
         function _buildCommandPaletteItems() {
             const items = [
                 { title: 'New Chat Thread', cat: 'Workspace', run: () => createNewChatSession() },
+                { title: 'Open Desktop OS Automation & Permissions Hub (Free)', cat: 'Desktop OS', run: () => openAuraDesktopOsModal() },
                 { title: window._auraWebSearchEnabled ? 'Disable Live Web Search Citations' : 'Enable Live Web Search Citations', cat: 'Research', run: () => toggleComposerWebSearch() },
                 { title: window._auraCouncilModeEnabled ? 'Disable Liberty Council Synthesis' : 'Enable Liberty Council 4-Lens Synthesis', cat: 'Reasoning', run: () => toggleComposerCouncilMode() },
                 { title: 'Connect Personal API Key (Gemini / Groq / OpenRouter)', cat: 'BYOK Vault', run: () => openNotificationsDrawer('byok') },
@@ -21601,14 +22427,20 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                     if (bd && bd.classList.contains('open')) closeAuraCommandPalette();
                     else openAuraCommandPalette();
                 } else if (e.key === 'Escape') {
+                    const dos = document.getElementById('auraDesktopOsModal');
                     const bd = document.getElementById('auraCmdPaletteBackdrop');
-                    if (bd && bd.classList.contains('open')) {
+                    if (dos && dos.classList.contains('open')) {
+                        closeAuraDesktopOsModal();
+                    } else if (bd && bd.classList.contains('open')) {
                         closeAuraCommandPalette();
                     } else if (isSending) {
                         stopActiveGeneration();
                     }
                 }
             });
+            setTimeout(() => {
+                if (typeof checkLocalLaptopBridgeStatus === 'function') checkLocalLaptopBridgeStatus(false);
+            }, 900);
         })();
     </script>
 </body>
