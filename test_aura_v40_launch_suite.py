@@ -299,6 +299,25 @@ def test_profile_byok_5day_lock_plugins_and_admin_chat_e2e(monkeypatch):
         assert st_uget == 200
         u_msgs = json.loads(raw_uget)["messages"]
         assert len(u_msgs) == 2 and u_msgs[-1]["sender"] == "admin" and "Activated AURA Plus" in u_msgs[-1]["message"]
+
+        # 3E. v41 Safe PWA Desktop App PNG icons + Admin CSRF check + Clean casual time follow-ups
+        conn_png = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+        conn_png.request("GET", "/api/pwa/icon-192.png")
+        r_png = conn_png.getresponse()
+        png_data = r_png.read()
+        conn_png.close()
+        assert r_png.status == 200 and png_data.startswith(b"\x89PNG\r\n\x1a\n")
+
+        import aura_research
+        fups_time = aura_research.generate_smart_followups("bhai indian time ?", "India mein abhi 11:34 AM hai. Kisi code mein help chahiye?")
+        assert len(fups_time) == 3
+        assert not any("unit tests" in f.lower() for f in fups_time)
+
+        adm_html = (ROOT / "admin.html").read_text(encoding="utf-8")
+        assert "X-CSRF-Token" in adm_html and "sessionStorage.getItem('aura_auth_token')" in adm_html
+        idx_html = (ROOT / "index.html").read_text(encoding="utf-8")
+        assert "Install AURA Desktop App" in idx_html
+        assert "Download aura_os_bridge.py" not in idx_html
     finally:
         for u in (u1, u2):
             try:

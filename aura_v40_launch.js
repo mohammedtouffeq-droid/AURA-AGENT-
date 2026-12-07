@@ -978,6 +978,137 @@ html[data-aura-theme="white"] #auraWallpaperCanvas {
         }
     });
 
+    // -----------------------------------------------------------------------
+    // 5. OFFICIAL 100% SAFE STANDALONE DESKTOP APP INSTALLER (ZERO CODE EXPOSED)
+    // -----------------------------------------------------------------------
+    global._auraDeferredInstallPrompt = null;
+    global.addEventListener('beforeinstallprompt', function (ev) {
+        ev.preventDefault();
+        global._auraDeferredInstallPrompt = ev;
+        const st = document.getElementById('desktopOsModalStatus');
+        if (st) st.textContent = 'Ready for 1-Click Install';
+    });
+    global.addEventListener('appinstalled', function () {
+        global._auraDeferredInstallPrompt = null;
+        const st = document.getElementById('desktopOsModalStatus');
+        const note = document.getElementById('desktopOsModalNote');
+        if (st) st.textContent = 'Installed on Desktop';
+        if (note) note.textContent = 'AURA Desktop App is installed! Double-click the AURA icon on your Desktop or Start Menu anytime.';
+    });
+
+    async function installDesktopApp() {
+        const note = document.getElementById('desktopOsModalNote');
+        const note2 = document.getElementById('laptopCompanionNote');
+        const setMsg = function (msg) {
+            if (note) note.textContent = msg;
+            if (note2) note2.textContent = msg;
+        };
+        if (global.matchMedia && global.matchMedia('(display-mode: standalone)').matches) {
+            setMsg('You are already running the official installed AURA Desktop App!');
+            return;
+        }
+        if (global._auraDeferredInstallPrompt) {
+            try {
+                global._auraDeferredInstallPrompt.prompt();
+                const choice = await global._auraDeferredInstallPrompt.userChoice;
+                if (choice && choice.outcome === 'accepted') {
+                    setMsg('Installing AURA onto your Desktop & Start Menu... Double-click the AURA icon anytime!');
+                } else {
+                    setMsg('Install cancelled. You can click Install AURA Desktop App anytime.');
+                }
+                global._auraDeferredInstallPrompt = null;
+                return;
+            } catch (_) {}
+        }
+        const isMac = /mac/i.test(navigator.platform || '');
+        const isMobile = /android|iphone|ipad/i.test(navigator.userAgent || '');
+        if (isMobile) {
+            setMsg('On phone: Tap Browser Menu -> "Add to Home Screen" for mobile app, OR tap "Copy Laptop Link" to install on your PC/Laptop.');
+        } else if (isMac) {
+            setMsg('In Chrome/Edge: click the Install icon on the right side of the address bar (or File -> Add to Dock in Safari) to place AURA on your Desktop.');
+        } else {
+            setMsg('In Chrome/Edge: click the Install App icon on the right side of the address bar (or Menu -> Cast, save, and share -> Install AURA) to place the official AURA icon directly on your Desktop!');
+        }
+    }
+
+    function copyLaptopInstallLink() {
+        const link = 'https://www.aura-agent.xyz/?install=desktop';
+        const note = document.getElementById('desktopOsModalNote');
+        const note2 = document.getElementById('laptopCompanionNote');
+        const done = function () {
+            const msg = 'Copied laptop install link: ' + link + ' — Open it in Chrome/Edge on your PC and click Install!';
+            if (note) note.textContent = msg;
+            if (note2) note2.textContent = msg;
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(link).then(done).catch(done);
+        } else {
+            done();
+        }
+    }
+
+    async function shareLaptopInstallLink() {
+        const link = 'https://www.aura-agent.xyz/?install=desktop';
+        if (navigator.share) {
+            try {
+                await navigator.share({
+                    title: 'Install AURA Desktop App',
+                    text: 'Open this link on your laptop or PC browser to install the official 100% safe AURA Desktop App:',
+                    url: link,
+                });
+                return;
+            } catch (_) {}
+        }
+        copyLaptopInstallLink();
+    }
+
+    function runSafeDeviceInfo(outId) {
+        const box = document.getElementById(outId || 'desktopOsQuickResult');
+        if (!box) return;
+        box.style.display = 'block';
+        const cores = navigator.hardwareConcurrency || 'N/A';
+        const ram = navigator.deviceMemory ? (navigator.deviceMemory + ' GB+') : 'Standard';
+        const mode = (global.matchMedia && global.matchMedia('(display-mode: standalone)').matches) ? 'Installed Standalone Desktop App' : 'Web Workspace';
+        box.textContent = `Mode: ${mode}\nPlatform: ${navigator.platform || 'Desktop'}\nCPU Threads: ${cores} | Memory Tier: ${ram}\nDisplay: ${screen.width}x${screen.height} (${window.devicePixelRatio || 1}x)\nSecurity: 100% Sandboxed HTTPS · Zero Local Scripts`;
+    }
+
+    async function runSafeBrowserScreenCapture(outId) {
+        const box = document.getElementById(outId || 'desktopOsQuickResult');
+        if (!box) return;
+        box.style.display = 'block';
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+            box.textContent = 'Browser screen capture is not supported in this browser.';
+            return;
+        }
+        box.textContent = 'Choose the window or screen you want to capture...';
+        try {
+            const stream = await navigator.mediaDevices.getDisplayMedia({ video: { cursor: 'always' }, audio: false });
+            const video = document.createElement('video');
+            video.srcObject = stream;
+            await video.play();
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.min(1280, video.videoWidth || 1280);
+            canvas.height = Math.round(canvas.width * ((video.videoHeight || 720) / (video.videoWidth || 1280)));
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            stream.getTracks().forEach(t => t.stop());
+            const dataUrl = canvas.toDataURL('image/png');
+            box.innerHTML = `<div>Captured Safely via Browser Permission (${canvas.width}x${canvas.height} — zero local scripts)</div><img class="aura-os-shot-img" src="${dataUrl}" alt="Captured Screen">`;
+        } catch (err) {
+            box.textContent = 'Screen capture cancelled by user.';
+        }
+    }
+
+    // Auto-open Desktop App Installer when arriving via Phone -> Laptop transfer link (?install=desktop)
+    try {
+        const params = new URLSearchParams(global.location.search || '');
+        if (params.get('install') === 'desktop') {
+            setTimeout(function () {
+                if (typeof global.openAuraDesktopOsModal === 'function') global.openAuraDesktopOsModal();
+            }, 900);
+        }
+    } catch (_) {}
+
     global.AuraV40 = {
         onAuthReady: onAuthReady,
         openOnboarding: openOnboarding,
@@ -1006,6 +1137,11 @@ html[data-aura-theme="white"] #auraWallpaperCanvas {
         sendAdminChat: sendAdminChat,
         saveKeyFromInput: saveKeyFromInput,
         openByokRequiredModal: openByokRequiredModal,
+        installDesktopApp: installDesktopApp,
+        copyLaptopInstallLink: copyLaptopInstallLink,
+        shareLaptopInstallLink: shareLaptopInstallLink,
+        runSafeDeviceInfo: runSafeDeviceInfo,
+        runSafeBrowserScreenCapture: runSafeBrowserScreenCapture,
     };
 
     // Global alias so legacy/inline onclick buttons work cleanly

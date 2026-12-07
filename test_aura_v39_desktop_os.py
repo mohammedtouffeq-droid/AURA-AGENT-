@@ -165,33 +165,22 @@ def test_free_user_desktop_os_endpoints_and_legacy_gate():
         st_anon, _, _ = _http_call(port, "GET", "/api/desktop/os_bridge.py", token=None)
         assert st_anon == 401
 
-        # Universal v39 Desktop OS Bridge is FREE for EVERY authenticated user!
-        st_py, script, hdrs = _http_call(port, "GET", "/api/desktop/os_bridge.py", token=token)
-        assert st_py == 200
-        tok = hdrs.get("x-aura-bridge-token") or ""
-        assert tok.startswith("aura_pc_")
-        assert "AuraLaptopBridge" in script
-        assert "127.0.0.1" in script
-        assert "hmac.compare_digest" in script
-        assert "BLOCKED_CMD_PATTERNS" in script
-        assert "WORK_ROOT" in script
-        assert f"OWNER_USER = {uname!r}" in script
-        # Must compile cleanly as valid Python 3!
-        compile(script, "aura_os_bridge.py", "exec")
+        # Zero-source-code protection (v41): public/non-owner users CANNOT download raw .py/.bat/.sh files!
+        st_py, _, _ = _http_call(port, "GET", "/api/desktop/os_bridge.py", token=token)
+        assert st_py == 403
+        st_bat, _, _ = _http_call(port, "GET", "/api/desktop/os_launcher.bat", token=token)
+        assert st_bat == 403
+        st_sh, _, _ = _http_call(port, "GET", "/api/desktop/os_launcher.sh", token=token)
+        assert st_sh == 403
 
-        st_bat, bat_txt, _ = _http_call(port, "GET", "/api/desktop/os_launcher.bat", token=token)
-        assert st_bat == 200 and "aura_os_bridge.py" in bat_txt
-
-        st_sh, sh_txt, _ = _http_call(port, "GET", "/api/desktop/os_launcher.sh", token=token)
-        assert st_sh == 200 and "aura_os_bridge.py" in sh_txt
-
+        # /api/desktop/plan remains FREE for all signed-in users (safe browser/URI actions, zero code downloads)
         st_plan, plan_raw, _ = _http_call(port, "POST", "/api/desktop/plan", body={"prompt": "bhai youtube khol de"}, token=token)
         assert st_plan == 200
         plan_data = json.loads(plan_raw)
         assert plan_data["ok"] is True
         assert plan_data["os_actions"][0]["payload"]["url"] == "https://www.youtube.com"
 
-        # Legacy paid endpoint still respects rank >= 3 (no regression on existing suite)
+        # Legacy paid endpoint still blocks regular free users
         st_legacy, _, _ = _http_call(port, "GET", "/api/desktop/companion.py", token=token)
         assert st_legacy == 403
     finally:
@@ -371,7 +360,7 @@ def test_frontend_v39_wiring_and_zero_pictographic_emojis():
     ):
         assert marker in idx, f"Missing v39 marker in index.html: {marker}"
 
-    assert "aura-core-shell-v40" in sw
+    assert "aura-core-shell-v41" in sw
 
     emoji_re = re.compile(r"[\U0001F300-\U0001FAFF]")
     assert not emoji_re.search(dos_py), "Pictographic emoji found in aura_desktop_os.py!"

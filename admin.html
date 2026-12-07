@@ -629,8 +629,9 @@ textarea { resize: vertical; min-height: 76px; line-height: 1.5; }
 
 <script>
 const VAULT_STORAGE_KEY = 'aura_admin_vault_token_v1';
-let authToken = localStorage.getItem('aura_auth_token') || localStorage.getItem('aura_token') || '';
-let vaultToken = sessionStorage.getItem(VAULT_STORAGE_KEY) || '';
+let authToken = sessionStorage.getItem('aura_auth_token') || localStorage.getItem('aura_auth_token') || localStorage.getItem('aura_token') || '';
+let csrfToken = '';
+let vaultToken = sessionStorage.getItem(VAULT_STORAGE_KEY) || sessionStorage.getItem('aura_admin_vault_token') || '';
 let currentUser = null;
 
 function esc(s) {
@@ -643,6 +644,7 @@ function fmtTs(ts) {
 function hdrs(extra) {
   const h = { 'Content-Type': 'application/json' };
   if (authToken) h['Authorization'] = 'Bearer ' + authToken;
+  if (csrfToken) h['X-CSRF-Token'] = csrfToken;
   if (vaultToken) h['X-Admin-Vault-Token'] = vaultToken;
   return Object.assign(h, extra || {});
 }
@@ -662,6 +664,9 @@ function setGateMsg(msg, isErr = true) {
 
 async function boot() {
   const me = await api('/api/auth/me');
+  if (me.ok && me.data && me.data.csrf_token) {
+    csrfToken = me.data.csrf_token;
+  }
   if (me.ok && me.data && me.data.authenticated && me.data.is_key_admin) {
     currentUser = me.data.user;
     document.getElementById('gateSignedUser').textContent = '@' + (currentUser.username || 'ig.ahmed.irl') + ' authenticated';
@@ -673,6 +678,7 @@ async function boot() {
       }
       vaultToken = '';
       sessionStorage.removeItem(VAULT_STORAGE_KEY);
+      sessionStorage.removeItem('aura_admin_vault_token');
     }
     document.getElementById('gateLoginSection').style.display = 'none';
     document.getElementById('gateVaultSection').style.display = 'flex';
@@ -693,7 +699,11 @@ async function gateSignIn() {
   const r = await api('/api/auth/login', { method: 'POST', body: JSON.stringify({ username, password }) });
   if (!r.ok || !r.data.success) return setGateMsg(r.data.error || 'Sign-in failed.');
   authToken = r.data.token || '';
-  if (authToken) localStorage.setItem('aura_auth_token', authToken);
+  if (r.data.csrf_token) csrfToken = r.data.csrf_token;
+  if (authToken) {
+    try { sessionStorage.setItem('aura_auth_token', authToken); } catch (_) {}
+    try { localStorage.setItem('aura_auth_token', authToken); } catch (_) {}
+  }
   await boot();
 }
 
@@ -701,10 +711,15 @@ async function gateUnlockVault() {
   setGateMsg('');
   const password = document.getElementById('gateVaultPass').value;
   if (!password) return setGateMsg('Enter the Admin Vault password.');
+  if (!csrfToken && !authToken) {
+    const me = await api('/api/auth/me');
+    if (me.ok && me.data && me.data.csrf_token) csrfToken = me.data.csrf_token;
+  }
   const r = await api('/api/admin/keys/unlock', { method: 'POST', body: JSON.stringify({ password }) });
-  if (!r.ok || !r.data.success) return setGateMsg(r.data.error || 'Vault unlock failed.');
+  if (!r.ok || !r.data.success) return setGateMsg(r.data.error || ('Vault unlock failed (HTTP ' + r.status + ').'));
   vaultToken = r.data.admin_vault_token || '';
-  sessionStorage.setItem(VAULT_STORAGE_KEY, vaultToken);
+  try { sessionStorage.setItem(VAULT_STORAGE_KEY, vaultToken); } catch (_) {}
+  try { sessionStorage.setItem('aura_admin_vault_token', vaultToken); } catch (_) {}
   const ov = await api('/api/admin/overview');
   enterShell(ov.data || {});
 }

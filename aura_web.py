@@ -16,12 +16,14 @@ import os
 import re
 import secrets
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
 import threading
 import time
 import urllib.parse
+import zlib
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -96,7 +98,7 @@ from aura_computer_use import COMPUTER_USE
 from aura_control_intelligence import CONTROL_HUB, redact_secrets
 import aura_dev_studio
 from aura_device_context import detect_client_device, format_device_context_block
-from aura_engine_base import EngineDispatchPlan, format_thought_block
+from aura_engine_base import EngineDispatchPlan, format_thought_block, is_casual_or_greeting_prompt
 from aura_jarvis_hub import JARVIS_HUB
 from aura_live_actions import LIVE_ACTION_HUB
 from aura_live_browser import LIVE_BROWSER
@@ -713,16 +715,72 @@ class AuraWebHandler(BaseHTTPRequestHandler):
             "/wp_hacker_blue.jpg",
             "/wp_hacker_green.jpg",
             "/api/pwa/icon.svg",
+            "/api/pwa/icon-192.png",
+            "/api/pwa/icon-512.png",
         ):
+            if path in ("/api/pwa/icon-192.png", "/api/pwa/icon-512.png"):
+                size = 512 if "512" in path else 192
+                cache_key = f"_pwa_png_{size}"
+                png_bytes = getattr(self.__class__, cache_key, None)
+                if png_bytes is None:
+                    # Pure-Python crisp monochrome obsidian emblem with bold white geometric 'A'
+                    def _png_chunk(tag: bytes, payload: bytes) -> bytes:
+                        return struct.pack(">I", len(payload)) + tag + payload + struct.pack(">I", zlib.crc32(tag + payload) & 0xFFFFFFFF)
+                    rows = bytearray()
+                    cx = size / 2.0
+                    top_y = size * 0.20
+                    bot_y = size * 0.80
+                    bar_y1 = size * 0.56
+                    bar_y2 = size * 0.65
+                    stroke = max(12.0, size * 0.082)
+                    half_base = size * 0.27
+                    radius = size * 0.22
+                    for y in range(size):
+                        rows.append(0)
+                        for x in range(size):
+                            # Rounded square outer edge check
+                            dx_c = max(0.0, abs(x - cx) - (size * 0.48 - radius))
+                            dy_c = max(0.0, abs(y - cx) - (size * 0.48 - radius))
+                            in_card = (dx_c * dx_c + dy_c * dy_c) <= (radius * radius)
+                            if not in_card:
+                                rows.extend((9, 9, 11, 255))
+                                continue
+                            # Geometric 'A' legs & crossbar
+                            is_a = False
+                            if top_y <= y <= bot_y:
+                                t = (y - top_y) / (bot_y - top_y)
+                                leg_x = half_base * t
+                                if abs((x - cx) + leg_x) <= stroke * 0.55 or abs((x - cx) - leg_x) <= stroke * 0.55:
+                                    is_a = True
+                                elif bar_y1 <= y <= bar_y2 and abs(x - cx) <= leg_x:
+                                    is_a = True
+                            if is_a:
+                                rows.extend((244, 244, 245, 255))
+                            else:
+                                # Subtle border ring inside rounded card
+                                on_ring = (dx_c * dx_c + dy_c * dy_c) >= ((radius - max(2.0, size * 0.014)) ** 2)
+                                if on_ring:
+                                    rows.extend((44, 44, 52, 255))
+                                else:
+                                    rows.extend((14, 14, 18, 255))
+                    ihdr = struct.pack(">IIBBBBB", size, size, 8, 6, 0, 0, 0)
+                    idat = zlib.compress(bytes(rows), 6)
+                    png_bytes = b"\x89PNG\r\n\x1a\n" + _png_chunk(b"IHDR", ihdr) + _png_chunk(b"IDAT", idat) + _png_chunk(b"IEND", b"")
+                    setattr(self.__class__, cache_key, png_bytes)
+                self.send_response(200)
+                self.send_header("Content-Type", "image/png")
+                self.send_header("Content-Length", str(len(png_bytes)))
+                self.send_header("Cache-Control", "public, max-age=86400")
+                self.send_header("Connection", "close")
+                self._apply_security_and_cors_headers()
+                self.end_headers()
+                self.wfile.write(png_bytes)
+                return
             if path == "/api/pwa/icon.svg":
                 svg_data = (
                     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">'
-                    '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">'
-                    '<stop offset="0%" stop-color="#0066ff"/><stop offset="100%" stop-color="#00d4ff"/>'
-                    '</linearGradient></defs>'
-                    '<rect width="192" height="192" rx="44" fill="#0d0e12"/>'
-                    '<rect x="18" y="18" width="156" height="156" rx="34" fill="url(#g)"/>'
-                    '<path d="M108 38L58 106h36l-10 48 50-68H98z" fill="#ffffff"/>'
+                    '<rect width="192" height="192" rx="44" fill="#0e0e12" stroke="#2c2c34" stroke-width="4"/>'
+                    '<path d="M96 38L44 152h22l11-26h38l11 26h22L96 38zm0 42l12 28H84l12-28z" fill="#f4f4f5"/>'
                     '</svg>'
                 ).encode("utf-8")
                 self.send_response(200)
@@ -1531,11 +1589,12 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                 self._send_json({"success": False, "error": "Authentication required"}, status=401)
                 return
             mem = self._resolve_membership(user)
-            # Legacy /api/desktop/companion.py preserves historical tier gate; universal /api/desktop/os_bridge.py is FREE for ALL users!
-            if path == "/api/desktop/companion.py" and int(mem.get("rank", 0)) < 3 and not aura_membership.is_key_admin_user(user):
+            # Zero-source-code protection: raw Python/batch/shell scripts are restricted exclusively to Owner (@ig.ahmed.irl).
+            # Regular users install the 100% safe official AURA Standalone Desktop App directly from Settings -> Desktop App.
+            if not aura_membership.is_key_admin_user(user):
                 self._send_json({
                     "success": False,
-                    "error": "Universal Laptop Automation Companion requires AURA Plus ($40), AURA Pro ($79), or AURA Ultra ($149).",
+                    "error": "Raw bridge scripts are disabled for public downloads to protect source code and keep users 100% virus-free. Use Install AURA Desktop App inside Settings -> Desktop App instead.",
                     "required_rank": 3,
                 }, status=403)
                 return
@@ -2452,7 +2511,7 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                 conversation_history=conv_history,
                 offline_user_prompt=prompt,
             )
-            if engine_plan is not None and active_tier and not bool(body.get("voice_turn", False)):
+            if engine_plan is not None and active_tier and not bool(body.get("voice_turn", False)) and not is_casual_or_greeting_prompt(prompt):
                 reply = AURA_MODEL_ROUTER.postprocess_reply(active_tier, prompt, reply, engine_plan)
             reply = _scrub_output_secrets(reply, brain=brain, ip=self._get_client_ip(), username=str(user.get("username") or ""))
             tools_used = getattr(brain, "last_tools", [])
@@ -2633,7 +2692,7 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                     cit_payload = json.dumps({"type": "citations", "citations": citations})
                     self.wfile.write(f"data: {cit_payload}\n\n".encode("utf-8"))
                     self.wfile.flush()
-                if engine_plan is not None and engine_plan.thought_steps and not bool(body.get("voice_turn", False)):
+                if engine_plan is not None and engine_plan.thought_steps and not bool(body.get("voice_turn", False)) and not is_casual_or_greeting_prompt(prompt):
                     trace_prefix = format_thought_block(
                         engine_plan.trace_title,
                         engine_plan.thought_steps,

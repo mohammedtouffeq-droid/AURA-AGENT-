@@ -304,12 +304,19 @@ def generate_smart_followups(prompt: str, reply: str = "", web_used: bool = Fals
     """Produces 3 concise, context-relevant follow-up prompts for effortless conversational flow."""
     p_clean = _clean_text(prompt, 200)
     p_low = p_clean.lower()
-    low = (p_low + " " + str(reply or "")[:500]).lower()
+    r_low = str(reply or "")[:600].lower()
+    has_code_block = "```" in str(reply or "")
     if _NON_SEARCH_GREETING_RE.match(p_clean):
         return [
-            "Connect my desktop so AURA can open apps and browsers",
-            "Switch to the Cyan Binary Hacker live wallpaper",
+            "Open Universal Plugins Hub to connect Email, GitHub, or Weather",
+            "Switch to the NASA Rotating Earth or Binary Hacker live wallpaper",
             "Build a responsive SaaS dashboard with live charts",
+        ]
+    if any(k in p_low for k in ("time", "waqt", "baje", "date", "aaj kya", "indian time", "ist", "utc", "clock")):
+        return [
+            "Check live weather in Hyderabad using the Weather plugin",
+            "Create a focused 3-hour study or build schedule starting now",
+            "Open the Universal Plugins Hub to connect live tools",
         ]
     if any(k in p_low for k in ("wallpaper", "backdrop", "theme")):
         return [
@@ -319,29 +326,29 @@ def generate_smart_followups(prompt: str, reply: str = "", web_used: bool = Fals
         ]
     if any(k in p_low for k in ("open browser", "browser khol", "open youtube", "youtube khol", "open chrome", "open notepad", "open vs code", "open vscode", "open calculator", "screenshot", "desktop", "system info", "volume")) and not any(b in p_low for b in ("build ", "html", "css", "javascript", "react")):
         return [
-            "Take a live screenshot of my desktop screen",
-            "Check my PC CPU, RAM, and workspace health",
-            "Open VS Code on my desktop",
+            "Install the AURA Standalone Desktop App on this PC",
+            "Open the Universal Plugins Hub to connect real tools",
+            "Switch my workspace theme between Obsidian Black and Alabaster White",
         ]
-    if any(k in low for k in ("html", "css", "javascript", "react", "web app", "landing", "ui", "calculator", "dashboard", "```html")):
+    if any(k in p_low for k in ("html", "css", "javascript", "react", "web app", "landing", "ui", "calculator", "dashboard")) or "```html" in r_low:
         return [
             "Make the layout responsive for mobile screens and refine contrast",
             "Add keyboard shortcuts and localStorage state persistence",
             "Audit this code for XSS, edge cases, and performance bottlenecks",
         ]
-    if any(k in low for k in ("upi", "scam", "phish", "security", "hack", "vuln", "auth", "encrypt", "jwt", "sql")):
+    if any(k in p_low for k in ("upi", "scam", "phish", "security", "hack", "vuln", "auth", "encrypt", "jwt", "sql")):
         return [
             "List the top 3 concrete attack vectors and how to test each one",
             "Write automated security unit tests covering these edge cases",
             "Design a zero-trust incident checklist if this endpoint is targeted",
         ]
-    if any(k in low for k in ("python", "fastapi", "sqlite", "postgres", "api", "backend", "function", "bug", "error", "code", "```python")):
+    if has_code_block or any(k in p_low for k in ("python", "fastapi", "sqlite", "postgres", "api", "backend", "function", "bug", "error", "debug", "code", "script", "refactor", "test")):
         return [
             "Write clean unit tests covering boundary and failure cases",
             "Optimize latency and memory footprint for low-RAM machines",
             "Show how to deploy this cleanly with zero-downtime health checks",
         ]
-    if any(k in low for k in ("compare", "benchmark", "vs", "architecture", "database", "scale", "startup", "product")):
+    if any(k in p_low for k in ("compare", "benchmark", "vs", "architecture", "database", "scale", "startup", "product")):
         return [
             "Turn this comparison into a concrete decision matrix for a 1-person team",
             "What breaks first at 10,000 daily active users and how do we prevent it?",
@@ -360,7 +367,7 @@ def generate_smart_followups(prompt: str, reply: str = "", web_used: bool = Fals
             "Trim the scope down to what ships cleanest in 24 hours",
         ]
     return [
-        "Walk me through a concrete working implementation",
-        "What are the sharpest edge cases or tradeoffs to watch out for?",
-        "Summarize the key takeaways into a 3-step checklist",
+        "Walk me through the next practical step",
+        "Connect a live plugin (Email, GitHub, Weather, or any API)",
+        "Switch workspace theme or living wallpaper",
     ]
