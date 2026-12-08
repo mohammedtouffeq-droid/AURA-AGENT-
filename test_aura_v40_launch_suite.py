@@ -328,6 +328,8 @@ def test_profile_byok_5day_lock_plugins_and_admin_chat_e2e(monkeypatch):
         assert "Mohammed Ahmed" not in v43_js
         assert "mohammedtouffeq" not in v43_js.lower()
         assert "e.g. 17" not in v43_js
+        assert "auraV44CreditBadge" in idx_html
+        assert "updateCreditMeter" in v43_js
     finally:
         for u in (u1, u2):
             try:
@@ -341,5 +343,108 @@ def test_profile_byok_5day_lock_plugins_and_admin_chat_e2e(monkeypatch):
             conn.close()
         except Exception:
             pass
+        srv.shutdown()
+        srv.server_close()
+
+
+# ---------------------------------------------------------------------------
+# 4. v44 Compute-Weighted Shared Credit Pool, Anti-Abuse IP Guard & Owner Exemption
+# ---------------------------------------------------------------------------
+def test_v44_compute_weighted_shared_credits_and_owner_exemption(monkeypatch):
+    aura_db.reset_shared_ip_credit_ledger()
+    # 1. Complexity weighting: bigger/heavier Q consumes proportionally more credits
+    c_small = aura_db.estimate_task_credit_cost("hi")
+    c_med = aura_db.estimate_task_credit_cost("Explain how photosynthesis works in plants with simple bullet points for my biology exam tomorrow morning.")
+    c_heavy = aura_db.estimate_task_credit_cost(
+        "Build a full stack e-commerce website with authentication, database schema, payment flow, and unit tests.",
+        model_tier="aura-2.6",
+        web_search=True,
+        council_mode=True,
+        attachments_count=2,
+    )
+    assert c_small["cost"] == 1
+    assert c_med["cost"] > c_small["cost"]
+    assert c_heavy["cost"] >= 14 and c_heavy["cost"] > c_med["cost"]
+
+    # 2. Server-side enforcement on /api/chat: exhausting 100 shared credits locks user until BYOK
+    srv, port = _start_server()
+    u_heavy = f"v44_u_{secrets.token_hex(4)}"
+    u_alt = f"v44_alt_{secrets.token_hex(4)}"
+    try:
+        reg = aura_db.register_user(u_heavy, "QuotaPass#2026")
+        reg_alt = aura_db.register_user(u_alt, "QuotaPass#2026")
+        assert reg["success"] and reg_alt["success"]
+        tok = reg["token"]
+
+        monkeypatch.setattr(aura_brain.AuraBrain, "think_and_act", lambda self, *a, **k: "Done cleanly.")
+
+        # Small Q deducts 1 credit from 100 -> 99 remaining
+        st1, raw1, _ = _req(port, "POST", "/api/chat", body={"prompt": "hi"}, token=tok)
+        assert st1 == 200, raw1
+        d1 = json.loads(raw1)
+        assert d1["credit_charge"]["cost"] == 1
+        assert d1["trial"]["credits"]["remaining"] == 99
+
+        # Heavy Q deducts >= 6 credits (more than small Q!)
+        st2, raw2, _ = _req(
+            port,
+            "POST",
+            "/api/chat",
+            body={"prompt": "Build a full stack web app with database schema and unit tests", "council_mode": True},
+            token=tok,
+        )
+        assert st2 == 200, raw2
+        d2 = json.loads(raw2)
+        assert d2["credit_charge"]["cost"] >= 10
+        assert d2["trial"]["credits"]["remaining"] <= 89
+
+        # Exhaust total shared pool (100/100) -> HTTP 403 byok_quota_exhausted!
+        urow = aura_db.get_user_by_username(u_heavy)
+        st_d = dict(urow.get("settings") or {})
+        st_d["shared_credits"] = {"used_total": 100, "daily_used": 10, "day_key": aura_db._utc_day_key()}
+        aura_db.save_user_settings(urow["id"], st_d)
+
+        st_blk, raw_blk, _ = _req(port, "POST", "/api/chat", body={"prompt": "hello"}, token=tok)
+        assert st_blk == 403, raw_blk
+        blk = json.loads(raw_blk)
+        assert blk["error"] == "byok_quota_exhausted"
+        assert blk["byok_required"] is True
+        assert "aistudio.google.com" in blk["reply"]
+
+        # Connecting personal free key IMMEDIATELY unlocks unlimited access!
+        fake_key = "gsk_" + secrets.token_hex(24)
+        st_k, _, _ = _req(port, "POST", "/api/user/keys", body={"provider": "groq", "api_key": fake_key}, token=tok)
+        assert st_k == 200
+        st_ok, raw_ok, _ = _req(port, "POST", "/api/chat", body={"prompt": "now unlimited"}, token=tok)
+        assert st_ok == 200, raw_ok
+        assert json.loads(raw_ok)["trial"]["credits"]["unlimited"] is True
+
+        # 3. Anti-secret-multi-account IP guard + 100% Owner (@ig.ahmed.irl) exemption
+        alt_user = aura_db.get_user_by_username(u_alt)
+        ok_burn, err_burn, _ = aura_db.consume_shared_credits(
+            alt_user,
+            aura_db.SHARED_IP_DAILY_CREDIT_CAP,
+            client_ip="203.0.113.55",
+            enforce_precheck=False,
+        )
+        assert ok_burn and not err_burn
+        # Brand new account from SAME external IP is blocked by byok_ip_abuse_guard!
+        fresh_ip_user = {"id": None, "username": "sneaky_alt_99", "settings": {}}
+        ok_ip, err_ip, _ = aura_db.consume_shared_credits(fresh_ip_user, 2, client_ip="203.0.113.55")
+        assert ok_ip is False and err_ip == "byok_ip_abuse_guard"
+
+        # Owner (@ig.ahmed.irl) on THAT SAME IP is 100% EXEMPT & UNLIMITED!
+        owner_fake = {"id": None, "username": "ig.ahmed.irl", "settings": {}}
+        ok_own, err_own, t_own = aura_db.consume_shared_credits(owner_fake, 25, client_ip="203.0.113.55")
+        assert ok_own is True and err_own == ""
+        assert t_own["credits"]["unlimited"] is True
+        assert t_own["credits"]["unlimited_reason"] == "owner"
+    finally:
+        aura_db.reset_shared_ip_credit_ledger()
+        for u in (u_heavy, u_alt):
+            try:
+                aura_db.admin_delete_user(u)
+            except Exception:
+                pass
         srv.shutdown()
         srv.server_close()

@@ -6968,6 +6968,10 @@
                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#e5c17b" stroke-width="2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
                             <span>API Keys</span>
                         </button>
+                        <button type="button" class="sb-tool-chip" id="auraV44CreditBadge" onclick="if(window.AuraV40) AuraV40.openByokRequiredModal(); closeMobileSidebar();" title="Shared Compute Credits — Bigger tasks use more credits. Attach your free personal API key for unlimited use.">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                            <span id="auraV44CreditTxt">Credits</span>
+                        </button>
                         <button type="button" class="sb-tool-chip" onclick="openModelSettings('appearance'); closeMobileSidebar();" title="150+ Viral &amp; NASA Live Wallpapers">
                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
                             <span>Wallpapers</span>
@@ -13314,9 +13318,14 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                     const errBody = await safeParseJson(res);
                     turnData.thinking.style.display = 'none';
                     if (errBody && errBody.byok_required) {
-                        const bMsg = errBody.message || errBody.reply || 'Your 5-day shared trial has ended. Add your free personal Google AI Studio or Groq API key to continue.';
+                        const bMsg = errBody.message || errBody.reply || 'Your shared compute limit has been reached. Add your free personal Google AI Studio or Groq API key to continue.';
+                        const bHeading = (errBody.error === 'byok_quota_exhausted')
+                            ? 'Shared Compute Credits Exhausted — Connect Your Free Personal Key'
+                            : ((errBody.error === 'byok_ip_abuse_guard')
+                                ? 'Shared Network Pool Limit Reached — Connect Your Free Personal Key'
+                                : '5-Day Shared Trial Completed — Connect Your Free Personal Key');
                         turnData.bubble.innerHTML = `<div style="border:1px solid rgba(255,255,255,0.2); background:rgba(255,255,255,0.04); border-radius:11px; padding:13px 15px; color:#f4f4f5; font-size:13px;">` +
-                            `<div style="font-weight:700; margin-bottom:5px;">5-Day Shared Trial Completed — Connect Your Free Personal Key</div>` +
+                            `<div style="font-weight:700; margin-bottom:5px;">${bHeading}</div>` +
                             `<div style="color:#d4d4d8; margin-bottom:10px; line-height:1.5;">${escapeHtml(bMsg)}</div>` +
                             `<div style="display:flex; gap:8px; flex-wrap:wrap;">` +
                                 `<button type="button" class="v40-btn-pri" onclick="if(window.AuraV40) AuraV40.openByokRequiredModal()">Paste Free API Key Now</button>` +
@@ -13450,6 +13459,9 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                                         }
                                         if ((eventData.membership || eventData.quota) && typeof applyMembershipStateUI === 'function') {
                                             applyMembershipStateUI(eventData.membership, eventData.quota);
+                                        }
+                                        if (window.AuraV40 && eventData.trial && typeof window.AuraV40.updateCreditMeter === 'function') {
+                                            window.AuraV40.updateCreditMeter(eventData.trial, eventData.credit_charge);
                                         }
                                         // Non-destructive merge: NEVER drop prior chats on cold serverless containers
                                         if (eventData.user_vault) {
@@ -22473,6 +22485,6 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
             }, 900);
         })();
     </script>
-    <script src="/aura_v40_launch.js?v=43"></script>
+    <script src="/aura_v40_launch.js?v=44"></script>
 </body>
 </html>

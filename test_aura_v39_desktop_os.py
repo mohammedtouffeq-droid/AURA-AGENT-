@@ -360,7 +360,7 @@ def test_frontend_v39_wiring_and_zero_pictographic_emojis():
     ):
         assert marker in idx, f"Missing v39 marker in index.html: {marker}"
 
-    assert "aura-core-shell-v43" in sw
+    assert "aura-core-shell-v44" in sw
 
     emoji_re = re.compile(r"[\U0001F300-\U0001FAFF]")
     assert not emoji_re.search(dos_py), "Pictographic emoji found in aura_desktop_os.py!"

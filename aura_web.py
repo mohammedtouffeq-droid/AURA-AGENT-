@@ -212,6 +212,101 @@ def _build_user_byok_status(user: Dict[str, Any], envelope_header: str = "", mem
     }
 
 
+def _enforce_shared_compute_quota(
+    handler: Any,
+    user: Dict[str, Any],
+    prompt: str,
+    body: Dict[str, Any],
+    membership: Dict[str, Any],
+    has_personal_key: bool,
+    *,
+    attachments_count: int = 0,
+    force_swarm: bool = False,
+) -> Tuple[bool, int, Dict[str, Any]]:
+    """
+    Server-side compute-weighted shared-key quota + anti-abuse guard.
+    - Owner (@ig.ahmed.irl) and users with personal BYOK keys are 100% exempt.
+    - Bigger prompts & heavier modes (Web Search, Council, Arena 2x, Swarm 4x,
+      AURA 2.6, Attachments) deduct proportionally more shared credits.
+    - Blocks exhausted accounts AND multi-account IP abuse with byok_required=True.
+    """
+    if prompt.startswith("/"):
+        trial_now = aura_db.evaluate_byok_trial_status(user, membership=membership, has_personal_key=has_personal_key)
+        return True, 200, {"trial": trial_now, "credit_charge": {"cost": 0, "tier_label": "Command", "breakdown": []}}
+
+    rank = int(membership.get("rank") or 0)
+    est = aura_db.estimate_task_credit_cost(
+        prompt,
+        model_tier=str(body.get("aura_model") or body.get("model") or ""),
+        web_search=bool(body.get("web_search", False)) and aura_research.should_run_web_search(prompt),
+        council_mode=bool(body.get("council_mode", False)),
+        arena_mode=bool(body.get("arena_mode", False)) and rank >= 3,
+        swarm_mode=bool(force_swarm or (bool(body.get("swarm_mode", False)) and rank >= 5)),
+        attachments_count=attachments_count,
+    )
+    client_ip = handler._get_client_ip()
+    allowed, err_code, updated_trial = aura_db.consume_shared_credits(
+        user,
+        est["cost"],
+        client_ip=client_ip,
+        membership=membership,
+        has_personal_key=has_personal_key,
+        tier_label=est["tier_label"],
+    )
+    if allowed:
+        return True, 200, {"trial": updated_trial, "credit_charge": est}
+
+    creds = updated_trial.get("credits") or {}
+    if err_code == "byok_ip_abuse_guard":
+        aura_db.record_security_event(
+            "shared_key_abuse_blocked",
+            "high",
+            client_ip,
+            str(user.get("username") or ""),
+            f"Shared-pool daily IP cap ({aura_db.SHARED_IP_DAILY_CREDIT_CAP} credits) exceeded.",
+        )
+        msg = (
+            "Shared free-pool daily network limit reached (anti-abuse guard). "
+            "Connect your own free personal Google AI Studio (https://aistudio.google.com/app/apikey) "
+            "or Groq (https://console.groq.com/keys) API key in API Keys to continue immediately — 100% free forever."
+        )
+        status_code = 403
+    elif err_code == "byok_quota_exhausted":
+        msg = (
+            f"Your shared compute credit pool is used up ({creds.get('used_total', 0)}/{creds.get('total_limit', 100)} credits — "
+            f"heavier questions and coding tasks use more credits). Connect your own $0 free personal "
+            f"Google AI Studio (https://aistudio.google.com/app/apikey) or Groq (https://console.groq.com/keys) "
+            f"API key in API Keys for unlimited access forever."
+        )
+        status_code = 403
+    elif err_code == "byok_daily_credits_exhausted":
+        msg = (
+            f"Today's shared compute credit limit is reached ({creds.get('daily_used', 0)}/{creds.get('daily_cap', 35)} credits today). "
+            f"Paste your own free personal Google AI Studio (https://aistudio.google.com/app/apikey) "
+            f"or Groq (https://console.groq.com/keys) API key in API Keys to unlock unlimited compute instantly."
+        )
+        status_code = 429
+    else:
+        err_code = "byok_trial_expired"
+        msg = (
+            "Your 5-day AURA shared-key free trial has ended. Connect your own free personal "
+            "Google AI Studio (https://aistudio.google.com/app/apikey) or Groq (https://console.groq.com/keys) "
+            "API key in API Keys to continue chatting — 100% free forever, encrypted exclusively to your account."
+        )
+        status_code = 403
+
+    return False, status_code, {
+        "success": False,
+        "error": err_code,
+        "byok_required": True,
+        "trial": updated_trial,
+        "credit_charge": est,
+        "reply": msg,
+        "message": msg,
+        "membership": membership,
+    }
+
+
 def _prepare_chat_dispatch(
     user_id: int,
     prompt: str,
@@ -2402,21 +2497,20 @@ class AuraWebHandler(BaseHTTPRequestHandler):
             byok = str(self.headers.get("X-Gemini-Key") or body.get("user_gemini_key") or "").strip()
             byok_status_pre = _build_user_byok_status(user, envelope_header=env_hdr, membership=membership)
             has_any_personal_key = bool(byok_status_pre.get("has_any_personal_key") or byok)
-            trial_gate = aura_db.evaluate_byok_trial_status(user, membership=membership, has_personal_key=has_any_personal_key)
-            if trial_gate.get("locked") and not prompt.startswith("/"):
-                self._send_json({
-                    "success": False,
-                    "error": "byok_trial_expired",
-                    "byok_required": True,
-                    "trial": trial_gate,
-                    "reply": (
-                        "Your 5-day AURA shared-key free trial has ended. Connect your own free personal "
-                        "Google AI Studio (https://aistudio.google.com/app/apikey) or Groq (https://console.groq.com/keys) "
-                        "API key in API Keys to continue chatting — 100% free forever, encrypted exclusively to your account."
-                    ),
-                    "membership": membership,
-                }, status=403)
+            sc_ok, sc_status, sc_info = _enforce_shared_compute_quota(
+                self,
+                user,
+                prompt,
+                body,
+                membership,
+                has_any_personal_key,
+                attachments_count=len(attachments),
+            )
+            if not sc_ok:
+                self._send_json(sc_info, status=sc_status)
                 return
+            trial_gate = sc_info["trial"]
+            credit_charge = sc_info["credit_charge"]
 
             quota_ok, quota_status = aura_membership.check_and_consume_chat_quota(user, prompt, membership)
             if not quota_ok:
@@ -2432,7 +2526,7 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                     "membership": membership,
                 }, status=429)
                 return
-            if (not trial_gate.get("exempt")) and (not prompt.startswith("/")) and int(quota_status.get("used") or 0) > aura_db.BYOK_TRIAL_SHARED_DAILY_CAP:
+            if (not trial_gate.get("time_exempt")) and (not prompt.startswith("/")) and int(quota_status.get("used") or 0) > aura_db.BYOK_TRIAL_SHARED_DAILY_CAP:
                 self._send_json({
                     "success": False,
                     "error": "shared_trial_daily_cap",
@@ -2534,6 +2628,13 @@ class AuraWebHandler(BaseHTTPRequestHandler):
             raw_ce = getattr(brain, "last_cloud_provider", "")
             raw_ec = getattr(brain, "last_cloud_error_code", None)
             raw_ks = getattr(brain, "last_key_source", "shared")
+            trial_after = aura_db.record_shared_output_surcharge(
+                user,
+                reply,
+                client_ip=self._get_client_ip(),
+                membership=membership,
+                has_personal_key=has_any_personal_key,
+            )
             followups = aura_research.generate_smart_followups(prompt, reply, web_used=bool(citations), council_used=council_on)
             self._send_json({
                 "reply": reply,
@@ -2553,6 +2654,8 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                 "key_source": raw_ks if isinstance(raw_ks, str) else "shared",
                 "membership": membership,
                 "quota": quota_status,
+                "trial": trial_after,
+                "credit_charge": credit_charge,
                 "status": "completed",
                 "user_vault": aura_db.export_user_vault(user_id),
             })
@@ -2586,21 +2689,20 @@ class AuraWebHandler(BaseHTTPRequestHandler):
             byok = str(self.headers.get("X-Gemini-Key") or body.get("user_gemini_key") or "").strip()
             byok_status_pre = _build_user_byok_status(user, envelope_header=env_hdr, membership=membership)
             has_any_personal_key = bool(byok_status_pre.get("has_any_personal_key") or byok)
-            trial_gate = aura_db.evaluate_byok_trial_status(user, membership=membership, has_personal_key=has_any_personal_key)
-            if trial_gate.get("locked") and not prompt.startswith("/"):
-                self._send_json({
-                    "success": False,
-                    "error": "byok_trial_expired",
-                    "byok_required": True,
-                    "trial": trial_gate,
-                    "message": (
-                        "Your 5-day AURA shared-key free trial has ended. Add your free personal Google AI Studio "
-                        "(https://aistudio.google.com/app/apikey) or Groq (https://console.groq.com/keys) API key "
-                        "to continue chatting — encrypted privately to your account."
-                    ),
-                    "membership": membership,
-                }, status=403)
+            sc_ok, sc_status, sc_info = _enforce_shared_compute_quota(
+                self,
+                user,
+                prompt,
+                body,
+                membership,
+                has_any_personal_key,
+                attachments_count=len(attachments),
+            )
+            if not sc_ok:
+                self._send_json(sc_info, status=sc_status)
                 return
+            trial_gate = sc_info["trial"]
+            credit_charge = sc_info["credit_charge"]
 
             quota_ok, quota_status = aura_membership.check_and_consume_chat_quota(user, prompt, membership)
             if not quota_ok:
@@ -2615,7 +2717,7 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                     "membership": membership,
                 }, status=429)
                 return
-            if (not trial_gate.get("exempt")) and (not prompt.startswith("/")) and int(quota_status.get("used") or 0) > aura_db.BYOK_TRIAL_SHARED_DAILY_CAP:
+            if (not trial_gate.get("time_exempt")) and (not prompt.startswith("/")) and int(quota_status.get("used") or 0) > aura_db.BYOK_TRIAL_SHARED_DAILY_CAP:
                 self._send_json({
                     "success": False,
                     "error": "shared_trial_daily_cap",
@@ -2761,6 +2863,13 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                         raw_ce = getattr(brain, "last_cloud_provider", "")
                         raw_ec = getattr(brain, "last_cloud_error_code", None)
                         raw_ks = getattr(brain, "last_key_source", "shared")
+                        trial_after = aura_db.record_shared_output_surcharge(
+                            user,
+                            final_reply_text,
+                            client_ip=req_ip,
+                            membership=membership,
+                            has_personal_key=has_any_personal_key,
+                        )
                         followups = aura_research.generate_smart_followups(prompt, final_reply_text, web_used=bool(citations), council_used=council_on)
                         payload = json.dumps({
                             "type": "done",
@@ -2780,6 +2889,8 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                             "threads": fresh_threads,
                             "membership": membership,
                             "quota": quota_status,
+                            "trial": trial_after,
+                            "credit_charge": credit_charge,
                             "user_vault": fresh_vault,
                         })
                         self.wfile.write(f"data: {payload}\n\n".encode("utf-8"))
@@ -4290,6 +4401,23 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                 return
 
             mem = self._resolve_membership(user, body)
+            env_hdr_auto = str(self.headers.get("X-Aura-Byok-Vault") or body.get("byok_envelope") or "").strip()
+            byok_auto = str(self.headers.get("X-Gemini-Key") or body.get("user_gemini_key") or "").strip()
+            byok_st_auto = _build_user_byok_status(user, envelope_header=env_hdr_auto, membership=mem)
+            has_pk_auto = bool(byok_st_auto.get("has_any_personal_key") or byok_auto)
+            sc_ok_auto, sc_st_auto, sc_info_auto = _enforce_shared_compute_quota(
+                self,
+                user,
+                goal,
+                body,
+                mem,
+                has_pk_auto,
+                force_swarm=True,
+            )
+            if not sc_ok_auto:
+                self._send_json(sc_info_auto, status=sc_st_auto)
+                return
+
             quota_ok, quota_status = aura_membership.check_and_consume_chat_quota(user, goal, mem)
             if not quota_ok:
                 self._send_json({"success": False, "error": f"Daily quota reached ({quota_status['used']}/{quota_status['limit']}).", "quota": quota_status}, status=429)
@@ -4426,6 +4554,23 @@ class AuraWebHandler(BaseHTTPRequestHandler):
             thread_id = str(body.get("thread_id") or "default")[:64]
             if not goal:
                 self._send_json({"success": False, "error": "Please provide an order or task goal."}, status=400)
+                return
+
+            env_hdr_auto = str(self.headers.get("X-Aura-Byok-Vault") or body.get("byok_envelope") or "").strip()
+            byok_auto = str(self.headers.get("X-Gemini-Key") or body.get("user_gemini_key") or "").strip()
+            byok_st_auto = _build_user_byok_status(user, envelope_header=env_hdr_auto, membership=mem)
+            has_pk_auto = bool(byok_st_auto.get("has_any_personal_key") or byok_auto)
+            sc_ok_auto, sc_st_auto, sc_info_auto = _enforce_shared_compute_quota(
+                self,
+                user,
+                goal,
+                body,
+                mem,
+                has_pk_auto,
+                force_swarm=True,
+            )
+            if not sc_ok_auto:
+                self._send_json(sc_info_auto, status=sc_st_auto)
                 return
 
             quota_ok, quota_status = aura_membership.check_and_consume_chat_quota(user, goal, mem)

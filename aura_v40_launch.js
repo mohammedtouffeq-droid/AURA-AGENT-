@@ -1218,14 +1218,47 @@ html[data-aura-theme="white"] .v43-btn-back { border-color: rgba(0,0,0,0.18); }
         if (r.data.byok_envelope) {
             try { localStorage.setItem('aura_byok_vault_envelope', r.data.byok_envelope); } catch (_) {}
         }
-        if (r.data.trial) _v40Trial = r.data.trial;
+        if (r.data.trial) {
+            _v40Trial = r.data.trial;
+            updateCreditMeter(_v40Trial);
+        }
         if (inp) inp.value = '';
         if (note) note.textContent = `Encrypted & active (${provider.toUpperCase()}). Your account is unlocked forever with zero trial lock.`;
         return true;
     }
 
+    function updateCreditMeter(trial, creditCharge) {
+        if (trial) _v40Trial = trial;
+        const t = _v40Trial;
+        const badge = document.getElementById('auraV44CreditBadge');
+        const txt = document.getElementById('auraV44CreditTxt');
+        if (!badge || !txt || !t) return;
+        const cr = t.credits || {};
+        if (cr.unlimited) {
+            const isOwner = cr.unlimited_reason === 'owner' || t.exempt_reason === 'owner';
+            txt.textContent = isOwner ? 'Owner · Unlimited' : 'Personal Key · ∞';
+            badge.title = isOwner
+                ? 'Owner (@ig.ahmed.irl): 100% unlimited shared & personal compute.'
+                : 'Your own encrypted personal API key is active — unlimited compute at $0 cost.';
+            badge.style.borderColor = 'rgba(255,255,255,0.22)';
+            return;
+        }
+        const rem = typeof cr.remaining === 'number' ? cr.remaining : 0;
+        const tot = typeof cr.total_limit === 'number' ? cr.total_limit : 100;
+        const dRem = typeof cr.daily_remaining === 'number' ? cr.daily_remaining : 0;
+        const dCap = typeof cr.daily_cap === 'number' ? cr.daily_cap : 35;
+        const days = typeof t.days_left === 'number' ? t.days_left : 5;
+        const lastInfo = (creditCharge && creditCharge.cost)
+            ? ` · Last turn: -${creditCharge.cost} cr (${creditCharge.tier_label || 'Q'})`
+            : '';
+        txt.textContent = `Credits: ${rem}/${tot}`;
+        badge.title = `Shared Compute Pool: ${rem}/${tot} total · Today left: ${dRem}/${dCap} · Trial: ${days}d left${lastInfo}. Bigger questions use more credits. Click to attach your own $0 free API key for unlimited use.`;
+        badge.style.borderColor = rem <= 15 ? 'rgba(255,255,255,0.58)' : 'rgba(255,255,255,0.16)';
+    }
+
     function openByokRequiredModal(trial, message) {
         injectStyles();
+        if (trial) updateCreditMeter(trial);
         let el = document.getElementById(BYOK_GATE_ID);
         if (!el) {
             el = document.createElement('div');
@@ -1235,17 +1268,23 @@ html[data-aura-theme="white"] .v43-btn-back { border-color: rgba(0,0,0,0.18); }
             el.setAttribute('aria-label', 'Add Your Free Personal API Key');
             document.body.appendChild(el);
         }
+        const t = trial || _v40Trial || {};
+        const cr = t.credits || {};
+        const isCreditCap = (t.lock_reason === 'byok_quota_exhausted') || Boolean(cr.exhausted) || (typeof cr.remaining === 'number' && cr.remaining <= 0);
+        const modalSub = isCreditCap
+            ? `Shared compute credits used (${cr.used_total || cr.total_limit || 100}/${cr.total_limit || 100}) — connect your $0 free personal key for unlimited access forever.`
+            : 'Connect your $0 free personal Google AI Studio or Groq key in 30 seconds to unlock unlimited AURA compute forever.';
         el.innerHTML =
             `<div class="v40-modal" style="width:min(580px,95vw);">` +
                 `<div class="v40-head">` +
                     `<div>` +
                         `<div class="v40-title">Connect Your Free Personal API Key</div>` +
-                        `<div class="v40-sub">Your 5-day shared trial ended — add your $0 free key in 30 seconds to keep using AURA forever.</div>` +
+                        `<div class="v40-sub">${esc(modalSub)}</div>` +
                     `</div>` +
                     `<button type="button" class="v40-btn-ghost" style="height:30px;padding:0 11px;font-size:11px;" onclick="document.getElementById('${BYOK_GATE_ID}').classList.remove('open')">Close</button>` +
                 `</div>` +
                 `<div class="v40-body">` +
-                    `<div class="v40-card" style="font-size:13px;line-height:1.58;">${esc(message || 'Your 5-day shared free trial has ended. Paste your own free Google AI Studio or Groq API key below — encrypted privately to your account only.')}</div>` +
+                    `<div class="v40-card" style="font-size:13px;line-height:1.58;">${esc(message || 'Your shared compute allowance has reached its limit (heavier prompts, web research, and coding tasks use more credits). Paste your own free Google AI Studio or Groq API key below — encrypted privately to your account only.')}</div>` +
                     `<div style="display:flex;gap:8px;flex-wrap:wrap;">` +
                         `<a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="v40-btn-pri">Get Free Google AI Studio Key ↗</a>` +
                         `<a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer" class="v40-btn-ghost">Get Free Groq Key ↗</a>` +
@@ -1396,6 +1435,7 @@ html[data-aura-theme="white"] .v43-btn-back { border-color: rgba(0,0,0,0.18); }
         }
         const savedTheme = _v40Profile.theme || localStorage.getItem('aura_v40_theme') || 'obsidian';
         applyFullAppTheme(savedTheme);
+        if (_v40Trial) updateCreditMeter(_v40Trial);
     }
 
     injectStyles();
@@ -1455,6 +1495,7 @@ html[data-aura-theme="white"] .v43-btn-back { border-color: rgba(0,0,0,0.18); }
         prefillAdminChat: function (t) { const i = document.getElementById('v40AdminChatInput'); if (i) { i.value = t; i.focus(); } },
         sendAdminChat: sendAdminChat,
         saveKeyFromInput: saveKeyFromInput,
+        updateCreditMeter: updateCreditMeter,
         openByokRequiredModal: openByokRequiredModal,
         installDesktopApp: installDesktopApp,
         copyLaptopInstallLink: copyLaptopInstallLink,

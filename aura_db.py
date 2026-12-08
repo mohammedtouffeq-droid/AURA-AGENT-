@@ -21,6 +21,7 @@ import os
 import secrets
 import sqlite3
 import tempfile
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -3590,12 +3591,170 @@ def get_byok_adoption_stats() -> Dict[str, Any]:
 
 
 # ---------------------------------------------------------------------------
-# V40 LAUNCH SUITE: USER PROFILE, 5-DAY BYOK TRIAL LOCK & ADMIN DIRECT CHAT
+# V40–V44 LAUNCH SUITE: USER PROFILE, COMPUTE-WEIGHTED SHARED CREDITS & ADMIN CHAT
 # ---------------------------------------------------------------------------
 BYOK_FREE_TRIAL_DAYS = 5
 BYOK_FREE_TRIAL_SECONDS = BYOK_FREE_TRIAL_DAYS * 24 * 60 * 60
 BYOK_TRIAL_SHARED_DAILY_CAP = 15
+SHARED_CREDIT_POOL_FREE = 100
+SHARED_CREDIT_DAILY_FREE = 35
+SHARED_CREDIT_POOL_BY_RANK = {
+    0: SHARED_CREDIT_POOL_FREE,
+    1: SHARED_CREDIT_POOL_FREE,
+    2: SHARED_CREDIT_POOL_FREE,
+    3: 350,   # AURA Plus without personal key
+    4: 700,   # AURA Pro without personal key
+    5: 1500,  # AURA Ultra without personal key
+}
+SHARED_CREDIT_DAILY_BY_RANK = {
+    0: SHARED_CREDIT_DAILY_FREE,
+    1: SHARED_CREDIT_DAILY_FREE,
+    2: SHARED_CREDIT_DAILY_FREE,
+    3: 120,
+    4: 240,
+    5: 500,
+}
+SHARED_IP_DAILY_CREDIT_CAP = 140  # Anti-secret-multi-account IP guard per UTC day (Owner exempt)
+_SHARED_IP_LEDGER_LOCK = threading.Lock()
+_SHARED_IP_DAILY_LEDGER: Dict[str, Dict[str, Any]] = {}
 ALLOWED_THEMES = ("obsidian", "white", "blue", "graphite", "emerald", "champagne")
+
+_HEAVY_TASK_KEYWORDS = (
+    "build a ", "create a ", "full stack", "fullstack", "full app", "complete app",
+    "write a complete", "write code", "refactor", "debug this", "architecture",
+    "system design", "database schema", "game engine", "website", "landing page",
+    "unit tests", "test suite", "algorithm", "essay", "research report",
+    "business plan", "comprehensive", "step by step guide", "full project",
+    "bana de", "pura code", "poora code", "poora app", "pura app", "website bana",
+)
+
+
+def _utc_day_key(now_ts: Optional[float] = None) -> str:
+    ts = float(now_ts if now_ts is not None else time.time())
+    return datetime.datetime.fromtimestamp(ts, tz=datetime.timezone.utc).strftime("%Y-%m-%d")
+
+
+def _is_loopback_ip(ip: str) -> bool:
+    s = str(ip or "").strip().lower()
+    return s in ("", "127.0.0.1", "::1", "localhost")
+
+
+def reset_shared_ip_credit_ledger() -> None:
+    """Test helper to clear the in-memory per-IP anti-abuse ledger."""
+    with _SHARED_IP_LEDGER_LOCK:
+        _SHARED_IP_DAILY_LEDGER.clear()
+
+
+def estimate_task_credit_cost(
+    prompt: str,
+    *,
+    model_tier: str = "",
+    web_search: bool = False,
+    council_mode: bool = False,
+    arena_mode: bool = False,
+    swarm_mode: bool = False,
+    attachments_count: int = 0,
+    plugin_used: bool = False,
+) -> Dict[str, Any]:
+    """
+    Calculates dynamic compute-weighted shared credit cost (1..25 credits):
+    Bigger / heavier questions & modes consume proportionally more shared quota.
+    """
+    txt = str(prompt or "").strip()
+    low = txt.lower()
+    char_len = len(txt)
+    has_code_block = ("```" in txt) or (txt.count("\n") >= 6)
+    has_heavy_kw = any(k in low for k in _HEAVY_TASK_KEYWORDS)
+
+    breakdown: List[str] = []
+    if char_len > 650 or has_code_block or has_heavy_kw:
+        base = 6
+        tier_label = "Heavy Work"
+    elif char_len > 260:
+        base = 4
+        tier_label = "Deep Q"
+    elif char_len > 70:
+        base = 2
+        tier_label = "Standard Q"
+    else:
+        base = 1
+        tier_label = "Quick Q"
+    breakdown.append(f"{tier_label}:{base}")
+
+    cost = base
+    att_n = max(0, int(attachments_count or 0))
+    if att_n > 0:
+        att_cost = min(6, att_n * 2)
+        cost += att_cost
+        breakdown.append(f"Attachments:+{att_cost}")
+    if web_search:
+        cost += 3
+        breakdown.append("Web:+3")
+    if plugin_used:
+        cost += 2
+        breakdown.append("Plugin:+2")
+    if council_mode:
+        cost += 5
+        breakdown.append("Council:+5")
+    if arena_mode:
+        cost += 6
+        breakdown.append("Arena2x:+6")
+    if swarm_mode:
+        cost += 10
+        breakdown.append("Swarm4x:+10")
+    if str(model_tier or "").strip().lower() in ("aura-2.6", "flagship", "ultra"):
+        cost += 2
+        breakdown.append("AURA2.6:+2")
+
+    cost = max(1, min(25, int(cost)))
+    if cost >= 12:
+        tier_label = "Flagship Compute"
+    elif cost >= 6:
+        tier_label = "Heavy Work"
+    return {"cost": cost, "tier_label": tier_label, "breakdown": breakdown}
+
+
+def _read_shared_credit_state(
+    user: Optional[Dict[str, Any]],
+    *,
+    membership: Optional[Dict[str, Any]] = None,
+    has_personal_key: bool = False,
+    now_ts: Optional[float] = None,
+) -> Dict[str, Any]:
+    now = float(now_ts if now_ts is not None else time.time())
+    uname = str((user or {}).get("username") or "").strip().lower()
+    rank = int((membership or {}).get("rank") or 0)
+    is_owner = (uname == "ig.ahmed.irl") or bool((membership or {}).get("is_owner_auto"))
+    unlimited = bool(is_owner or has_personal_key)
+
+    total_limit = int(SHARED_CREDIT_POOL_BY_RANK.get(rank, SHARED_CREDIT_POOL_FREE))
+    daily_cap = int(SHARED_CREDIT_DAILY_BY_RANK.get(rank, SHARED_CREDIT_DAILY_FREE))
+    day_key = _utc_day_key(now)
+
+    settings = (user or {}).get("settings") if isinstance((user or {}).get("settings"), dict) else {}
+    sc = settings.get("shared_credits") if isinstance(settings.get("shared_credits"), dict) else {}
+    used_total = max(0, int(sc.get("used_total") or 0))
+    daily_used = max(0, int(sc.get("daily_used") or 0)) if str(sc.get("day_key") or "") == day_key else 0
+    last_cost = max(0, int(sc.get("last_cost") or 0))
+    last_tier = str(sc.get("last_tier") or "")
+
+    remaining_total = max(0, total_limit - used_total)
+    remaining_daily = max(0, daily_cap - daily_used)
+    return {
+        "unlimited": unlimited,
+        "unlimited_reason": "owner" if is_owner else ("personal_key" if has_personal_key else ""),
+        "total_limit": total_limit,
+        "used_total": used_total,
+        "remaining": None if unlimited else remaining_total,
+        "daily_cap": daily_cap,
+        "daily_used": daily_used,
+        "daily_remaining": None if unlimited else remaining_daily,
+        "day_key": day_key,
+        "last_cost": last_cost,
+        "last_tier": last_tier,
+        "exhausted": (not unlimited) and (remaining_total <= 0),
+        "daily_exhausted": (not unlimited) and (remaining_daily <= 0),
+    }
 
 
 def _parse_created_timestamp(val: Any) -> float:
@@ -3698,12 +3857,16 @@ def evaluate_byok_trial_status(
     now_ts: Optional[float] = None,
 ) -> Dict[str, Any]:
     """
-    Enforces the 5-day shared-key free trial strictly per user:
-    - Owner (@ig.ahmed.irl), active paid subscribers (rank >= 3), and users who
-      connected their own free Google AI Studio / Groq / OpenRouter key are NEVER locked.
-    - Free users without a personal key get 5 days (120h) on the shared free pool
-      (capped safely at 15 chats/day to protect owner free tier); after 5 days,
-      ONLY that user is prompted to paste their own free personal key.
+    Enforces BOTH the 5-day shared-key free trial AND the compute-weighted shared
+    credit pool strictly per user (server-side only):
+    - Owner (@ig.ahmed.irl) and users who connected their own free Google AI Studio /
+      Groq / OpenRouter personal key are 100% UNLIMITED and NEVER locked.
+    - Free users without a personal key get 5 days (120h) AND 100 weighted shared
+      credits (35/day max) — bigger questions/tasks consume more credits; whichever
+      limit runs out first locks ONLY that user until they attach their own $0 key.
+    - Paid users without a personal key are never time-locked, but still have a
+      generous anti-abuse shared ceiling (Plus 350 / Pro 700 / Ultra 1500) so no
+      automated script can secretly drain the owner's shared key.
     """
     now = float(now_ts if now_ts is not None else time.time())
     uname = str((user or {}).get("username") or "").strip().lower()
@@ -3723,8 +3886,21 @@ def evaluate_byok_trial_status(
     days_left = int((remaining_sec + 86399) // 86400) if remaining_sec > 0 else 0
     hours_left = int((remaining_sec + 3599) // 3600) if remaining_sec > 0 else 0
 
-    exempt = bool(is_owner or is_paid or has_personal_key)
-    locked = (not exempt) and (remaining_sec <= 0)
+    credits = _read_shared_credit_state(
+        user,
+        membership=membership,
+        has_personal_key=has_personal_key,
+        now_ts=now,
+    )
+    time_exempt = bool(is_owner or is_paid or has_personal_key)
+    credit_exempt = bool(is_owner or has_personal_key)
+    time_locked = (not time_exempt) and (remaining_sec <= 0)
+    credit_locked = (not credit_exempt) and bool(credits.get("exhausted"))
+    locked = bool(time_locked or credit_locked)
+    lock_reason = (
+        "byok_trial_expired" if time_locked
+        else ("byok_quota_exhausted" if credit_locked else "")
+    )
     return {
         "trial_days": BYOK_FREE_TRIAL_DAYS,
         "started_at": started_at,
@@ -3733,13 +3909,140 @@ def evaluate_byok_trial_status(
         "days_left": days_left,
         "hours_left": hours_left,
         "has_personal_key": bool(has_personal_key),
-        "exempt": exempt,
-        "exempt_reason": "owner" if is_owner else ("paid_plan" if is_paid else ("personal_key" if has_personal_key else "")),
+        "exempt": bool(is_owner or has_personal_key),
+        "time_exempt": time_exempt,
+        "exempt_reason": "owner" if is_owner else ("personal_key" if has_personal_key else ("paid_plan" if is_paid else "")),
         "locked": locked,
+        "lock_reason": lock_reason,
         "shared_daily_cap": BYOK_TRIAL_SHARED_DAILY_CAP,
+        "credits": credits,
         "google_ai_studio_url": "https://aistudio.google.com/app/apikey",
         "groq_console_url": "https://console.groq.com/keys",
     }
+
+
+def consume_shared_credits(
+    user: Optional[Dict[str, Any]],
+    cost: int,
+    *,
+    client_ip: str = "",
+    membership: Optional[Dict[str, Any]] = None,
+    has_personal_key: bool = False,
+    tier_label: str = "",
+    enforce_precheck: bool = True,
+    now_ts: Optional[float] = None,
+) -> Tuple[bool, str, Dict[str, Any]]:
+    """
+    Atomically verifies & deducts weighted shared-key compute credits.
+    Returns (allowed, error_code, updated_trial_status).
+    - Owner (@ig.ahmed.irl) and personal-BYOK users ALWAYS pass with 0 deduction.
+    - Enforces total pool, daily cap, 5-day window, and per-IP anti-multi-account cap.
+    """
+    now = float(now_ts if now_ts is not None else time.time())
+    trial = evaluate_byok_trial_status(
+        user,
+        membership=membership,
+        has_personal_key=has_personal_key,
+        now_ts=now,
+    )
+    credits = trial["credits"]
+    if credits.get("unlimited"):
+        return True, "", trial
+
+    spend = max(1, int(cost or 1))
+    if enforce_precheck:
+        if trial.get("locked"):
+            return False, str(trial.get("lock_reason") or "byok_trial_expired"), trial
+        if int(credits.get("remaining") or 0) <= 0:
+            return False, "byok_quota_exhausted", trial
+        if int(credits.get("daily_remaining") or 0) <= 0:
+            return False, "byok_daily_credits_exhausted", trial
+
+        # Anti-secret-multi-account IP guard (real external IPs only; Owner already returned above)
+        ip_clean = str(client_ip or "").strip()
+        day_key = credits["day_key"]
+        if not _is_loopback_ip(ip_clean):
+            with _SHARED_IP_LEDGER_LOCK:
+                entry = _SHARED_IP_DAILY_LEDGER.get(ip_clean)
+                if not entry or entry.get("day") != day_key:
+                    entry = {"day": day_key, "used": 0, "users": set()}
+                    _SHARED_IP_DAILY_LEDGER[ip_clean] = entry
+                if int(entry["used"]) >= SHARED_IP_DAILY_CREDIT_CAP:
+                    return False, "byok_ip_abuse_guard", trial
+
+    # Deduct credits from user's persistent settings
+    if isinstance(user, dict):
+        settings = dict(user.get("settings") or {})
+        sc = dict(settings.get("shared_credits") or {}) if isinstance(settings.get("shared_credits"), dict) else {}
+        day_key = credits["day_key"]
+        prev_day = str(sc.get("day_key") or "")
+        prev_daily = max(0, int(sc.get("daily_used") or 0)) if prev_day == day_key else 0
+        sc["used_total"] = max(0, int(sc.get("used_total") or 0)) + spend
+        sc["daily_used"] = prev_daily + spend
+        sc["day_key"] = day_key
+        sc["last_cost"] = spend
+        sc["last_tier"] = str(tier_label or sc.get("last_tier") or "Standard Q")[:40]
+        sc["updated_at"] = int(now)
+        settings["shared_credits"] = sc
+        if "trial_started_at" not in settings:
+            settings["trial_started_at"] = _parse_created_timestamp(user.get("created_at"))
+        user["settings"] = settings
+        if user.get("id") is not None:
+            try:
+                save_user_settings(int(user["id"]), settings)
+            except (TypeError, ValueError):
+                pass
+
+    # Record IP usage for non-loopback requests
+    ip_clean = str(client_ip or "").strip()
+    if not _is_loopback_ip(ip_clean):
+        day_key = credits["day_key"]
+        with _SHARED_IP_LEDGER_LOCK:
+            entry = _SHARED_IP_DAILY_LEDGER.get(ip_clean)
+            if not entry or entry.get("day") != day_key:
+                entry = {"day": day_key, "used": 0, "users": set()}
+                _SHARED_IP_DAILY_LEDGER[ip_clean] = entry
+            entry["used"] = int(entry["used"]) + spend
+            uname = str((user or {}).get("username") or "").strip().lower()
+            if uname:
+                entry["users"].add(uname)
+
+    updated = evaluate_byok_trial_status(
+        user,
+        membership=membership,
+        has_personal_key=has_personal_key,
+        now_ts=now,
+    )
+    return True, "", updated
+
+
+def record_shared_output_surcharge(
+    user: Optional[Dict[str, Any]],
+    reply_text: str,
+    *,
+    client_ip: str = "",
+    membership: Optional[Dict[str, Any]] = None,
+    has_personal_key: bool = False,
+) -> Dict[str, Any]:
+    """
+    Applies post-generation output-size surcharge when the AI produces massive
+    multi-file / long-form code on the shared key pool (>2200 chars: +2, >4500 chars: +4).
+    Never blocks the already-completed reply; accurately updates balance for the next turn.
+    """
+    n_chars = len(str(reply_text or ""))
+    extra = 4 if n_chars > 4500 else (2 if n_chars > 2200 else 0)
+    if extra <= 0:
+        return evaluate_byok_trial_status(user, membership=membership, has_personal_key=has_personal_key)
+    _, _, updated = consume_shared_credits(
+        user,
+        extra,
+        client_ip=client_ip,
+        membership=membership,
+        has_personal_key=has_personal_key,
+        tier_label="Large Output",
+        enforce_precheck=False,
+    )
+    return updated
 
 
 def send_admin_chat_message(username: str, sender: str, message: str) -> Dict[str, Any]:
