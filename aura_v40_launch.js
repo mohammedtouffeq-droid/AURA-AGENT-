@@ -26,6 +26,23 @@
     let _v40ObStep = 1;
     let _v40ObSelectedTheme = 'obsidian';
     let _v40ObSelectedWall = 'space_rot_01';
+    let _v40ObPreLoginMode = false;
+    const PRELOGIN_DRAFT_KEY = 'aura_v42_prelogin_draft';
+    const PRELOGIN_DONE_KEY = 'aura_v42_prelogin_done';
+    const PRELOGIN_TEMP_KEY_SS = 'aura_v42_temp_api_key_ss';
+
+    function loadPreLoginDraft() {
+        try {
+            const raw = JSON.parse(localStorage.getItem(PRELOGIN_DRAFT_KEY) || '{}');
+            return (raw && typeof raw === 'object') ? raw : {};
+        } catch (_) { return {}; }
+    }
+
+    function savePreLoginDraft(patch) {
+        const cur = Object.assign(loadPreLoginDraft(), patch || {});
+        try { localStorage.setItem(PRELOGIN_DRAFT_KEY, JSON.stringify(cur)); } catch (_) {}
+        return cur;
+    }
 
     const THEMES_LIST = [
         { id: 'obsidian', name: 'Obsidian Black', desc: 'Pure dark monochrome flagship', swatch: '#09090b', fg: '#f4f4f5' },
@@ -356,7 +373,7 @@ html[data-aura-theme="white"] #auraWallpaperCanvas {
                         `<div class="v40-title" id="v40ObTitle">Welcome to AURA</div>` +
                         `<div class="v40-sub" id="v40ObSub">Personalize your workspace in 60 seconds.</div>` +
                     `</div>` +
-                    `<button type="button" class="v40-btn-ghost" style="height:30px;padding:0 10px;font-size:11px;" onclick="AuraV40.closeOnboarding(true)">Skip</button>` +
+                    `<button type="button" id="v40ObTopSkipBtn" class="v40-btn-ghost" style="height:30px;padding:0 10px;font-size:11px;" onclick="AuraV40.closeOnboarding(true)">Already have an account? Log In</button>` +
                 `</div>` +
                 `<div class="v40-steps-bar" id="v40ObBar">` +
                     `<div class="v40-step-pill" data-s="1"></div>` +
@@ -387,12 +404,14 @@ html[data-aura-theme="white"] #auraWallpaperCanvas {
             el.classList.toggle('done', Number(el.getAttribute('data-s')) <= _v40ObStep);
         });
         backBtn.style.visibility = _v40ObStep > 1 ? 'visible' : 'hidden';
-        nextBtn.textContent = _v40ObStep === 5 ? 'Enter AURA Workspace' : 'Continue';
+        const skipBtn = document.getElementById('v40ObTopSkipBtn');
+        if (skipBtn) skipBtn.textContent = _v40ObPreLoginMode ? 'Already have an account? Log In' : 'Close';
+        nextBtn.textContent = _v40ObStep === 5 ? (_v40ObPreLoginMode ? 'Continue to Create Account / Log In' : 'Finish & Enter AURA') : 'Continue';
 
-        const p = _v40Profile || {};
+        const p = Object.assign({}, loadPreLoginDraft(), _v40Profile || {});
         if (_v40ObStep === 1) {
-            title.textContent = 'Step 1 of 5 — Your Personal Profile';
-            sub.textContent = 'Your name appears on your home greeting (Good morning, Name). Your email enables AURA updates & digests.';
+            title.textContent = 'Step 1 of 5 — Tell AURA About You';
+            sub.textContent = 'Your name appears on your Home greeting (Good morning, Name). Your email enables AURA updates & news alerts.';
             body.innerHTML =
                 `<div class="v40-grid-2">` +
                     `<div><label class="v40-lbl" for="v40InpName">Full Name (Shown on Home Page)</label>` +
@@ -406,11 +425,51 @@ html[data-aura-theme="white"] #auraWallpaperCanvas {
                 `</div>` +
                 `<label class="v40-card" style="flex-direction:row;align-items:center;gap:10px;cursor:pointer;">` +
                     `<input id="v40InpEmailOpt" type="checkbox" ${p.email_updates_opt_in !== false ? 'checked' : ''} style="width:16px;height:16px;accent-color:#ffffff;">` +
-                    `<span style="font-size:12.5px;">Receive AURA product updates, new plugins, and daily digest notifications on email.</span>` +
+                    `<span style="font-size:12.5px;">Receive AURA product updates, new plugins, and daily news briefings on email.</span>` +
                 `</label>`;
         } else if (_v40ObStep === 2) {
-            title.textContent = 'Step 2 of 5 — Choose Your App Theme';
-            sub.textContent = 'Pick a monochrome theme (Black, White, Midnight Blue, Graphite, Forest, Charcoal). You can switch anytime in Settings.';
+            title.textContent = 'Step 2 of 5 — Set Up Your Starting Wallpaper';
+            sub.textContent = 'Starts on NASA Rotating Earth (never forced on cars). Tap any world below to preview live right now.';
+            body.innerHTML = `<div class="v40-grid-3">` + STARTER_WALLPAPERS.map(w => (
+                `<button type="button" class="v40-card selectable ${_v40ObSelectedWall === w.id ? 'selected' : ''}" onclick="AuraV40.pickObWall('${w.id}')">` +
+                    `<div style="font-size:13px;font-weight:700;">${esc(w.name)}</div>` +
+                    `<div style="font-size:11.5px;opacity:0.68;">${esc(w.sub)}</div>` +
+                    `<span class="v40-badge" style="align-self:flex-start;">${_v40ObSelectedWall === w.id ? 'SELECTED' : 'PREVIEW'}</span>` +
+                `</button>`
+            )).join('') + `</div>`;
+        } else if (_v40ObStep === 3) {
+            const tr = _v40Trial || {};
+            const daysTxt = tr.exempt ? 'Personal Key or Managed Plan Active' : `${tr.days_left || 5}-Day Free Trial Timer`;
+            title.textContent = 'Step 3 of 5 — Free Personal API Key (5-Day Free Trial)';
+            sub.textContent = 'Use AURA free for 5 days on our shared key. Within 5 days, add your own 100% free Google AI Studio or Groq key so AURA answers forever.';
+            const hasStagedKey = Boolean(sessionStorage.getItem(PRELOGIN_TEMP_KEY_SS));
+            body.innerHTML =
+                `<div class="v40-card">` +
+                    `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">` +
+                        `<strong style="font-size:13px;">Zero-Trust Per-Account Encrypted Key Vault</strong>` +
+                        `<span class="v40-badge live">${esc(daysTxt)}</span>` +
+                    `</div>` +
+                    `<div style="font-size:12.5px;line-height:1.62;opacity:0.88;">` +
+                        `<strong>1.</strong> Open either official free-tier link below (always $0 free tier, no credit card required).<br>` +
+                        `<strong>2.</strong> Click <strong>Create API Key</strong> and copy your key.<br>` +
+                        `<strong>3.</strong> Paste it below — encrypted strictly to YOUR account only (zero leaks, never shared with any other user, zero Google exposure warnings). After 5 days, AURA pauses answers ONLY for accounts that have not added a personal key.` +
+                    `</div>` +
+                    `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">` +
+                        `<a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="v40-btn-pri">Get Free Google AI Studio Key ↗</a>` +
+                        `<a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer" class="v40-btn-ghost">Get Free Groq Key ↗</a>` +
+                    `</div>` +
+                `</div>` +
+                `<div class="v40-card">` +
+                    `<label class="v40-lbl" for="v40ObKeyInput">Paste Your Free Google AI Studio (AIza...) or Groq (gsk_...) Key (Optional Now — Required After Day 5)</label>` +
+                    `<div style="display:flex;gap:8px;flex-wrap:wrap;">` +
+                        `<input id="v40ObKeyInput" class="v40-input" type="password" autocomplete="off" placeholder="${hasStagedKey ? 'Key staged securely — will encrypt on sign in' : 'AIza... or gsk_...'}" style="flex:1;min-width:220px;">` +
+                        `<button type="button" class="v40-btn-pri" onclick="AuraV40.saveKeyFromInput('v40ObKeyInput','v40ObKeyNote')">Encrypt &amp; Save Key</button>` +
+                    `</div>` +
+                    `<div id="v40ObKeyNote" style="font-size:11.5px;font-family:var(--font-code,monospace);opacity:0.8;min-height:16px;">${hasStagedKey ? 'Your free key is staged securely and will be encrypted into your vault immediately after sign-in.' : 'Or press Continue to start your 5-day free trial right away.'}</div>` +
+                `</div>`;
+        } else if (_v40ObStep === 4) {
+            title.textContent = 'Step 4 of 5 — Choose Your App Theme';
+            sub.textContent = 'Pick your workspace color (Black, White, Midnight Blue, Graphite, Forest, Charcoal). Changeable anytime in Settings -> Appearance.';
             body.innerHTML = `<div class="v40-grid-3">` + THEMES_LIST.map(t => (
                 `<button type="button" class="v40-card selectable ${_v40ObSelectedTheme === t.id ? 'selected' : ''}" onclick="AuraV40.pickObTheme('${t.id}')">` +
                     `<div style="display:flex;align-items:center;justify-content:space-between;">` +
@@ -421,55 +480,16 @@ html[data-aura-theme="white"] #auraWallpaperCanvas {
                     `<div style="font-size:11.5px;opacity:0.68;">${esc(t.desc)}</div>` +
                 `</button>`
             )).join('') + `</div>`;
-        } else if (_v40ObStep === 3) {
-            title.textContent = 'Step 3 of 5 — Choose Your Starting Wallpaper';
-            sub.textContent = 'Default starts on NASA Rotating Earth (never forced on cars). Click any world to preview live right now.';
-            body.innerHTML = `<div class="v40-grid-3">` + STARTER_WALLPAPERS.map(w => (
-                `<button type="button" class="v40-card selectable ${_v40ObSelectedWall === w.id ? 'selected' : ''}" onclick="AuraV40.pickObWall('${w.id}')">` +
-                    `<div style="font-size:13px;font-weight:700;">${esc(w.name)}</div>` +
-                    `<div style="font-size:11.5px;opacity:0.68;">${esc(w.sub)}</div>` +
-                    `<span class="v40-badge" style="align-self:flex-start;">${_v40ObSelectedWall === w.id ? 'SELECTED' : 'PREVIEW'}</span>` +
-                `</button>`
-            )).join('') + `</div>`;
-        } else if (_v40ObStep === 4) {
-            const tr = _v40Trial || {};
-            const daysTxt = tr.exempt ? 'Personal Key or Managed Plan Active' : `${tr.days_left || 5} days remaining on free shared trial`;
-            title.textContent = 'Step 4 of 5 — Free Personal API Key (5-Day Trial)';
-            sub.textContent = 'Every new user gets 5 free days on AURA shared keys. Connect your own 100% free key anytime so AURA stays free forever for you.';
-            body.innerHTML =
-                `<div class="v40-card">` +
-                    `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">` +
-                        `<strong style="font-size:13px;">Zero-Trust Private Key Vault</strong>` +
-                        `<span class="v40-badge live">${esc(daysTxt)}</span>` +
-                    `</div>` +
-                    `<div style="font-size:12.5px;line-height:1.6;opacity:0.86;">` +
-                        `1. Open one of the official free-tier links below (always $0 free tier, no credit card needed).<br>` +
-                        `2. Click <strong>Create API Key</strong> and copy it.<br>` +
-                        `3. Paste it below. Your key is encrypted with per-account authenticated encryption — strictly isolated to YOUR account, never shared with anyone, never printed in logs or browser code.` +
-                    `</div>` +
-                    `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">` +
-                        `<a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="v40-btn-pri">Get Free Google AI Studio Key ↗</a>` +
-                        `<a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer" class="v40-btn-ghost">Get Free Groq Key ↗</a>` +
-                    `</div>` +
-                `</div>` +
-                `<div class="v40-card">` +
-                    `<label class="v40-lbl" for="v40ObKeyInput">Paste Your Free Google AI Studio (AIza...) or Groq (gsk_...) Key (Optional Today — Required After Day 5)</label>` +
-                    `<div style="display:flex;gap:8px;flex-wrap:wrap;">` +
-                        `<input id="v40ObKeyInput" class="v40-input" type="password" autocomplete="off" placeholder="AIza... or gsk_..." style="flex:1;min-width:220px;">` +
-                        `<button type="button" class="v40-btn-pri" onclick="AuraV40.saveKeyFromInput('v40ObKeyInput','v40ObKeyNote')">Encrypt &amp; Save Key</button>` +
-                    `</div>` +
-                    `<div id="v40ObKeyNote" style="font-size:11.5px;font-family:var(--font-code,monospace);opacity:0.8;min-height:16px;">You can also skip today and add it anytime within 5 days under Sidebar -> API Keys.</div>` +
-                `</div>`;
         } else {
-            title.textContent = 'Step 5 of 5 — Quick Workspace Guide';
-            sub.textContent = 'Here is where everything lives inside AURA. You can reopen this guide anytime via Ctrl+K or Sidebar.';
+            title.textContent = 'Step 5 of 5 — Workspace Instruction Guide';
+            sub.textContent = 'Quick map of where everything is inside AURA before you enter.';
             body.innerHTML =
                 `<div class="v40-grid-2">` +
-                    `<div class="v40-card"><strong>1. Chat Box &amp; Engines</strong><div style="font-size:12px;opacity:0.76;line-height:1.5;">Bottom composer lets you switch AURA 2.0 / 2.3 / 2.6, toggle Live Web Citations, Liberty Council, Voice Call (VOX), and upload files.</div></div>` +
-                    `<div class="v40-card"><strong>2. Universal Real Plugins</strong><div style="font-size:12px;opacity:0.76;line-height:1.5;">Click <strong>Plugins</strong> in the sidebar or composer to plug Gmail/Email, GitHub, Discord, Slack, Telegram, Notion, Weather, RSS, or ANY custom HTTPS API.</div></div>` +
-                    `<div class="v40-card"><strong>3. Desktop OS Control (Free)</strong><div style="font-size:12px;opacity:0.76;line-height:1.5;">Click <strong>Desktop OS</strong> to connect your Windows/macOS/Linux PC (127.0.0.1:5055) with granular opt-in permissions so AURA opens browsers &amp; apps live.</div></div>` +
-                    `<div class="v40-card"><strong>4. Wallpapers &amp; Themes</strong><div style="font-size:12px;opacity:0.76;line-height:1.5;">Sidebar -> <strong>Wallpapers</strong> or <strong>Settings -> Appearance</strong> gives 71 living worlds + Black, White, Blue, Graphite, Forest &amp; Charcoal themes.</div></div>` +
-                    `<div class="v40-card"><strong>5. Personal API Keys</strong><div style="font-size:12px;opacity:0.76;line-height:1.5;">Sidebar -> <strong>API Keys</strong> shows your 5-day trial timer and encrypted personal key vault (Google AI Studio &amp; Groq free links).</div></div>` +
+                    `<div class="v40-card"><strong>1. Chat Box &amp; Flagship Modes</strong><div style="font-size:12px;opacity:0.76;line-height:1.5;">Bottom bar switches AURA 2.0 / 2.3 / 2.6, Live Web Citations, Council, <strong>Arena 2x</strong> (Plus+), <strong>Swarm 4x</strong> (Ultra), and VOX Live Voice.</div></div>` +
+                    `<div class="v40-card"><strong>2. Universal Real Plugins</strong><div style="font-size:12px;opacity:0.76;line-height:1.5;">Click <strong>Plugins</strong> in the sidebar or chat bar to connect real Gmail/Email, GitHub, Discord, Slack, Telegram, Notion, Weather, RSS, or ANY custom HTTPS API.</div></div>` +
+                    `<div class="v40-card"><strong>3. Official Desktop App (100% Safe)</strong><div style="font-size:12px;opacity:0.76;line-height:1.5;">Click <strong>Desktop App</strong> (or Settings -> Desktop App) to place the verified standalone AURA icon straight on your Desktop — zero code files downloaded.</div></div>` +
+                    `<div class="v40-card"><strong>4. Living Wallpapers &amp; Themes</strong><div style="font-size:12px;opacity:0.76;line-height:1.5;">Sidebar -> <strong>Wallpapers</strong> or <strong>Settings -> Appearance</strong> gives NASA Space + 71 living worlds and Black, White, Blue, Graphite, Forest &amp; Charcoal themes.</div></div>` +
+                    `<div class="v40-card"><strong>5. Free Personal API Keys (5-Day Timer)</strong><div style="font-size:12px;opacity:0.76;line-height:1.5;">Sidebar -> <strong>API Keys</strong> tracks your 5-day trial and stores your free Google AI Studio / Groq key with per-account authenticated encryption.</div></div>` +
                     `<div class="v40-card"><strong>6. Direct Chat with Admin</strong><div style="font-size:12px;opacity:0.76;line-height:1.5;">Click <strong>Chat with Admin</strong> anytime in the sidebar or Subscriptions to message the AURA team privately inside the app.</div></div>` +
                 `</div>`;
         }
@@ -486,6 +506,22 @@ html[data-aura-theme="white"] #auraWallpaperCanvas {
             dob: (document.getElementById('v40InpDob')?.value || '').trim(),
             email_updates_opt_in: Boolean(document.getElementById('v40InpEmailOpt')?.checked),
         };
+        if (payload.email && (!payload.email.includes('@') || !payload.email.split('@').pop().includes('.'))) {
+            if (statusEl) statusEl.textContent = 'Please enter a valid email address (or leave blank).';
+            return false;
+        }
+        if (payload.age) {
+            const ageNum = Number(payload.age);
+            if (!Number.isFinite(ageNum) || ageNum < 7 || ageNum > 120) {
+                if (statusEl) statusEl.textContent = 'Age must be between 7 and 120.';
+                return false;
+            }
+        }
+        savePreLoginDraft(payload);
+        if (_v40ObPreLoginMode || !global.currentUser) {
+            if (statusEl) statusEl.textContent = '';
+            return true;
+        }
         const r = await apiCall('/api/user/profile', 'POST', payload);
         if (!r.ok || !r.data.success) {
             if (statusEl) statusEl.textContent = (r.data && r.data.error) || 'Please check your inputs.';
@@ -506,8 +542,11 @@ html[data-aura-theme="white"] #auraWallpaperCanvas {
             const ok = await saveProfileStep1();
             if (!ok) return;
         }
-        if (_v40ObStep === 2 && delta > 0) {
-            await apiCall('/api/user/profile', 'POST', { theme: _v40ObSelectedTheme });
+        if (_v40ObStep === 4 && delta > 0) {
+            savePreLoginDraft({ theme: _v40ObSelectedTheme });
+            if (!_v40ObPreLoginMode && global.currentUser) {
+                await apiCall('/api/user/profile', 'POST', { theme: _v40ObSelectedTheme });
+            }
         }
         const next = _v40ObStep + delta;
         if (next < 1) return;
@@ -522,9 +561,56 @@ html[data-aura-theme="white"] #auraWallpaperCanvas {
     async function closeOnboarding(skipped) {
         const bd = document.getElementById(ONBOARD_ID);
         if (bd) bd.classList.remove('open');
-        try { localStorage.setItem('aura_v40_onboard_done', '1'); } catch (_) {}
+        try {
+            localStorage.setItem('aura_v40_onboard_done', '1');
+            localStorage.setItem(PRELOGIN_DONE_KEY, '1');
+        } catch (_) {}
+        savePreLoginDraft({ theme: _v40ObSelectedTheme, wallpaper: _v40ObSelectedWall, onboarding_completed: true });
+        if (_v40ObPreLoginMode || !global.currentUser) {
+            _v40ObPreLoginMode = false;
+            const authOv = document.getElementById('authOverlay');
+            if (authOv) authOv.style.display = 'flex';
+            if (!skipped && typeof global.switchAuthTab === 'function') {
+                global.switchAuthTab('register');
+            }
+            return;
+        }
         await apiCall('/api/user/profile', 'POST', { onboarding_completed: true, theme: _v40ObSelectedTheme });
         if (_v40Profile) _v40Profile.onboarding_completed = true;
+    }
+
+    async function syncPreLoginDraftAfterAuth() {
+        const draft = loadPreLoginDraft();
+        const hasDraft = Boolean(draft && (draft.display_name || draft.email || draft.age || draft.dob || draft.theme));
+        if (hasDraft) {
+            const r = await apiCall('/api/user/profile', 'POST', Object.assign({}, draft, { onboarding_completed: true }));
+            if (r.ok && r.data && r.data.profile) {
+                _v40Profile = r.data.profile;
+                if (global.currentUser && _v40Profile.display_name) {
+                    global.currentUser.display_name = _v40Profile.display_name;
+                }
+                if (_v40Profile.theme) applyFullAppTheme(_v40Profile.theme);
+            }
+            try { localStorage.removeItem(PRELOGIN_DRAFT_KEY); } catch (_) {}
+        }
+        let stagedKey = '';
+        try { stagedKey = (sessionStorage.getItem(PRELOGIN_TEMP_KEY_SS) || '').trim(); } catch (_) {}
+        if (stagedKey) {
+            const prov = stagedKey.startsWith('gsk_') ? 'groq' : (stagedKey.startsWith('sk-or-') ? 'openrouter' : 'gemini');
+            const kr = await apiCall('/api/user/keys', 'POST', { provider: prov, api_key: stagedKey, preferred_provider: prov });
+            if (kr.ok && kr.data && kr.data.byok_envelope) {
+                try { localStorage.setItem('aura_byok_vault_envelope', kr.data.byok_envelope); } catch (_) {}
+            }
+            try { sessionStorage.removeItem(PRELOGIN_TEMP_KEY_SS); } catch (_) {}
+        }
+    }
+
+    function maybeOpenPreLoginOnboarding() {
+        try {
+            if (localStorage.getItem(PRELOGIN_DONE_KEY) === '1') return false;
+        } catch (_) {}
+        openOnboarding(1, { preLogin: true });
+        return true;
     }
 
     // -----------------------------------------------------------------------
@@ -865,6 +951,13 @@ html[data-aura-theme="white"] #auraWallpaperCanvas {
             if (note) note.textContent = 'Paste a valid Google AI Studio (AIza...) or Groq (gsk_...) key first.';
             return false;
         }
+        // If user is in Pre-Login setup, stage strictly in volatile sessionStorage (never localStorage) until sign-in encrypts it!
+        if (_v40ObPreLoginMode || !global.currentUser) {
+            try { sessionStorage.setItem(PRELOGIN_TEMP_KEY_SS, rawKey); } catch (_) {}
+            if (inp) inp.value = '';
+            if (note) note.textContent = 'Key staged securely in session memory — it will be encrypted into your private vault the moment you sign up or log in.';
+            return true;
+        }
         const provider = rawKey.startsWith('gsk_') ? 'groq' : (rawKey.startsWith('sk-or-') ? 'openrouter' : 'gemini');
         if (note) note.textContent = 'Encrypting & saving strictly to your private account vault...';
         const r = await apiCall('/api/user/keys', 'POST', { provider: provider, api_key: rawKey, preferred_provider: provider });
@@ -947,16 +1040,16 @@ html[data-aura-theme="white"] #auraWallpaperCanvas {
         applyFullAppTheme(savedTheme);
         updateTrialBadgeUI();
 
-        const isOwner = Boolean(authData.is_key_admin);
         const alreadyLocal = localStorage.getItem('aura_v40_onboard_done') === '1';
-        if (!_v40Profile.onboarding_completed && !alreadyLocal && !isOwner) {
-            setTimeout(() => openOnboarding(1), 500);
+        if (!_v40Profile.onboarding_completed && !alreadyLocal) {
+            setTimeout(() => openOnboarding(1, { preLogin: false }), 500);
         }
     }
 
-    function openOnboarding(startStep) {
+    function openOnboarding(startStep, opts) {
         injectStyles();
         ensureOnboardingModal();
+        _v40ObPreLoginMode = Boolean((opts && opts.preLogin) || !global.currentUser);
         _v40ObStep = Number(startStep || 1);
         renderOnboardingStep();
         document.getElementById(ONBOARD_ID).classList.add('open');
@@ -1112,6 +1205,8 @@ html[data-aura-theme="white"] #auraWallpaperCanvas {
     global.AuraV40 = {
         onAuthReady: onAuthReady,
         openOnboarding: openOnboarding,
+        maybeOpenPreLoginOnboarding: maybeOpenPreLoginOnboarding,
+        syncPreLoginDraftAfterAuth: syncPreLoginDraftAfterAuth,
         openTour: function () { openOnboarding(5); },
         closeOnboarding: closeOnboarding,
         obStep: obStep,

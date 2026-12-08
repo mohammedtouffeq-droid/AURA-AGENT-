@@ -2475,6 +2475,7 @@ class AuraWebHandler(BaseHTTPRequestHandler):
             )
             web_search_on = bool(body.get("web_search", False))
             council_on = bool(body.get("council_mode", False))
+            arena_on = bool(body.get("arena_mode", False)) and int(membership.get("rank") or 0) >= 3
             swarm_on = bool(body.get("swarm_mode", False)) and int(membership.get("rank") or 0) >= 5
             os_plan = aura_desktop_os.plan_desktop_and_ui_actions(prompt)
             ui_actions = os_plan["ui_actions"]
@@ -2493,6 +2494,18 @@ class AuraWebHandler(BaseHTTPRequestHandler):
             if council_on and prompt and not prompt.startswith("/"):
                 council_block = aura_research.build_council_instruction()
                 brain.extra_system_instruction = ((brain.extra_system_instruction or "") + "\n\n" + council_block).strip()
+            if arena_on and prompt and not prompt.startswith("/"):
+                arena_block = (
+                    "[AURA PLUS+ DUAL-ENGINE ARENA 2X COMPARE MODE]\n"
+                    "Present TWO genuinely distinct competing solutions side by side:\n"
+                    "### Solution A — Speed & Simplicity\n"
+                    "(Fastest, cleanest minimal implementation)\n"
+                    "### Solution B — Production Scale & Resilience\n"
+                    "(Hardened, scalable architecture for high load)\n"
+                    "### Arena Verdict\n"
+                    "(Clear 2-line recommendation on which to pick and why. Zero decorative emojis.)"
+                )
+                brain.extra_system_instruction = ((brain.extra_system_instruction or "") + "\n\n" + arena_block).strip()
             if swarm_on and prompt and not prompt.startswith("/"):
                 swarm_block = (
                     "[AURA ULTRA 4-AGENT SWARM SYNTHESIS]\n"
@@ -2652,6 +2665,7 @@ class AuraWebHandler(BaseHTTPRequestHandler):
             )
             web_search_on = bool(body.get("web_search", False))
             council_on = bool(body.get("council_mode", False))
+            arena_on = bool(body.get("arena_mode", False)) and int(membership.get("rank") or 0) >= 3
             swarm_on = bool(body.get("swarm_mode", False)) and int(membership.get("rank") or 0) >= 5
             os_plan = aura_desktop_os.plan_desktop_and_ui_actions(prompt)
             ui_actions = os_plan["ui_actions"]
@@ -2670,6 +2684,18 @@ class AuraWebHandler(BaseHTTPRequestHandler):
             if council_on and prompt and not prompt.startswith("/"):
                 council_block = aura_research.build_council_instruction()
                 brain.extra_system_instruction = ((brain.extra_system_instruction or "") + "\n\n" + council_block).strip()
+            if arena_on and prompt and not prompt.startswith("/"):
+                arena_block = (
+                    "[AURA PLUS+ DUAL-ENGINE ARENA 2X COMPARE MODE]\n"
+                    "Present TWO genuinely distinct competing solutions side by side:\n"
+                    "### Solution A — Speed & Simplicity\n"
+                    "(Fastest, cleanest minimal implementation)\n"
+                    "### Solution B — Production Scale & Resilience\n"
+                    "(Hardened, scalable architecture for high load)\n"
+                    "### Arena Verdict\n"
+                    "(Clear 2-line recommendation on which to pick and why. Zero decorative emojis.)"
+                )
+                brain.extra_system_instruction = ((brain.extra_system_instruction or "") + "\n\n" + arena_block).strip()
             if swarm_on and prompt and not prompt.startswith("/"):
                 swarm_block = (
                     "[AURA ULTRA 4-AGENT SWARM SYNTHESIS]\n"
