@@ -318,10 +318,16 @@ def test_profile_byok_5day_lock_plugins_and_admin_chat_e2e(monkeypatch):
         idx_html = (ROOT / "index.html").read_text(encoding="utf-8")
         assert "Install AURA Desktop App" in idx_html
         assert "Download aura_os_bridge.py" not in idx_html
-        assert "maybeOpenPreLoginOnboarding" in idx_html
-        assert "syncPreLoginDraftAfterAuth" in idx_html
+        assert "startNewMemberJourney" in idx_html
+        assert "maybeOpenPreLoginOnboarding" not in idx_html
+        assert "btnAuthRunFirstSetup" not in idx_html
         assert "btnComposerArena" in idx_html and "btnComposerSwarm" in idx_html
-        assert "btnAuthRunFirstSetup" in idx_html
+        v43_js = (ROOT / "aura_v40_launch.js").read_text(encoding="utf-8")
+        assert "v43-stage" in v43_js and "openWorkspaceGuide" in v43_js and "TOTAL_Q = 7" in v43_js
+        assert "AuraCinematicIntro.play" in v43_js
+        assert "Mohammed Ahmed" not in v43_js
+        assert "mohammedtouffeq" not in v43_js.lower()
+        assert "e.g. 17" not in v43_js
     finally:
         for u in (u1, u2):
             try:

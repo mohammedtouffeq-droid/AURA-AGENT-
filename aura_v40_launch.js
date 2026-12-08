@@ -1,18 +1,20 @@
 /**
- * AURA v40 — Launch Edition UI Suite (Liberty)
- * --------------------------------------------
- * Pure Monochrome Luxury Architecture (Zero decorative emojis, zero colored clutter):
- *  1. First-Time Interactive Onboarding Wizard (Name, Email, Age, DOB, Theme,
- *     NASA/Living Wallpaper, 5-Day Free Trial + Personal Free API Key, Visual Guide).
- *  2. Universal Real Plugins Marketplace & Custom API/Webhook Builder (live test + run).
- *  3. Direct Built-In "Chat with Admin" Inbox (replaces all phone numbers & WhatsApp).
- *  4. 5-Day Trial Countdown & Personal Key Activation Gate.
+ * AURA v43 — Flagship Onboarding, Workspace Guide, Universal Plugins & Admin Chat
+ * -------------------------------------------------------------------------------
+ * Design Philosophy: Apple / Linear / OpenAI pure monochrome luxury.
+ * - Full-viewport frosted glass onboarding triggered strictly AFTER Create Account.
+ * - 1 question per screen with smooth slide-fade transitions, Enter-to-advance,
+ *   live greeting preview, real 4K wallpaper thumbnails, and miniature live theme cards.
+ * - Exact sequence: Create Account -> Q1..Q7 (Next, Next...) -> 60s AURA Intro Video
+ *   -> Visual Workspace Guidelines Map -> Home Workspace (`Good morning, <Name>`).
+ * - Zero personal details of Founder in public placeholders; zero decorative emojis.
  */
 (function (global) {
     'use strict';
 
-    const STYLE_ID = 'auraV40Styles';
-    const ONBOARD_ID = 'auraV40OnboardingModal';
+    const STYLE_ID = 'auraV43Styles';
+    const ONBOARD_ID = 'auraV43Stage';
+    const GUIDE_ID = 'auraV43GuideModal';
     const PLUGINS_ID = 'auraV40PluginsModal';
     const ADMIN_CHAT_ID = 'auraV40AdminChatModal';
     const BYOK_GATE_ID = 'auraV40ByokGateModal';
@@ -23,44 +25,39 @@
     let _v40ActivePluginCategory = 'All';
     let _v40EditingPluginId = null;
     let _v40AdminChatTimer = null;
-    let _v40ObStep = 1;
-    let _v40ObSelectedTheme = 'obsidian';
-    let _v40ObSelectedWall = 'space_rot_01';
-    let _v40ObPreLoginMode = false;
-    const PRELOGIN_DRAFT_KEY = 'aura_v42_prelogin_draft';
-    const PRELOGIN_DONE_KEY = 'aura_v42_prelogin_done';
-    const PRELOGIN_TEMP_KEY_SS = 'aura_v42_temp_api_key_ss';
 
-    function loadPreLoginDraft() {
-        try {
-            const raw = JSON.parse(localStorage.getItem(PRELOGIN_DRAFT_KEY) || '{}');
-            return (raw && typeof raw === 'object') ? raw : {};
-        } catch (_) { return {}; }
-    }
+    // 7-step one-question-at-a-time onboarding state
+    let _obStep = 1;
+    let _obPlayVideoAfter = false;
+    let _obDraft = {
+        display_name: '',
+        email: '',
+        email_updates_opt_in: true,
+        age: '',
+        dob: '',
+        wallpaper: 'space_rot_01',
+        theme: 'obsidian',
+    };
 
-    function savePreLoginDraft(patch) {
-        const cur = Object.assign(loadPreLoginDraft(), patch || {});
-        try { localStorage.setItem(PRELOGIN_DRAFT_KEY, JSON.stringify(cur)); } catch (_) {}
-        return cur;
-    }
+    const TOTAL_Q = 7;
 
     const THEMES_LIST = [
-        { id: 'obsidian', name: 'Obsidian Black', desc: 'Pure dark monochrome flagship', swatch: '#09090b', fg: '#f4f4f5' },
-        { id: 'white', name: 'Alabaster White', desc: 'Crisp monochrome daylight studio', swatch: '#f7f7f8', fg: '#09090b' },
-        { id: 'blue', name: 'Midnight Blue', desc: 'Deep twilight navy workspace', swatch: '#08111f', fg: '#e2e8f0' },
-        { id: 'graphite', name: 'Graphite Slate', desc: 'Soft carbon minimalist tone', swatch: '#141518', fg: '#f4f4f5' },
-        { id: 'emerald', name: 'Deep Forest', desc: 'Quiet botanical dark matte', swatch: '#07110d', fg: '#ecfdf5' },
-        { id: 'champagne', name: 'Warm Charcoal', desc: 'Editorial monochrome charcoal', swatch: '#100f0d', fg: '#f5f2eb' },
+        { id: 'obsidian', name: 'Obsidian Black', desc: 'Signature deep monochrome dark', bg: '#09090b', side: '#111114', card: '#18181c', fg: '#f4f4f5' },
+        { id: 'white', name: 'Alabaster White', desc: 'Crisp minimalist daylight mode', bg: '#f6f6f7', side: '#e9e9ec', card: '#ffffff', fg: '#111113' },
+        { id: 'blue', name: 'Midnight Blue', desc: 'Deep twilight sapphire slate', bg: '#070e1a', side: '#0c1629', card: '#111e35', fg: '#e2e8f0' },
+        { id: 'graphite', name: 'Graphite Slate', desc: 'Soft architectural carbon', bg: '#131417', side: '#1b1c21', card: '#22242a', fg: '#f4f4f5' },
+        { id: 'emerald', name: 'Deep Forest', desc: 'Quiet botanical dark matte', bg: '#060f0b', side: '#0b1812', card: '#11221a', fg: '#ecfdf5' },
+        { id: 'champagne', name: 'Warm Charcoal', desc: 'Editorial monochrome charcoal', bg: '#0e0d0c', side: '#161412', card: '#1f1c19', fg: '#f5f2eb' },
     ];
 
     const STARTER_WALLPAPERS = [
-        { id: 'space_rot_01', name: 'NASA Rotating Earth', sub: '1080p Living Space (Recommended)' },
-        { id: 'space_flm_02', name: 'Gargantua Black Hole', sub: 'Rotating Orbital Cosmos' },
-        { id: 'obsidian', name: 'Pure Matte Surface', sub: 'Minimalist Distraction-Free' },
-        { id: 'hacker_01', name: 'Binary Matrix Studio', sub: 'Animated Live Code Rain' },
-        { id: 'env_01', name: 'Giant Cliff Waterfall', sub: 'Live 60fps Nature Cascade' },
-        { id: 'interior_01', name: 'Ambient Cockpit', sub: 'Calm Minimal Interior' },
-        { id: 'modcar_01', name: 'BMW M4 Night Drift', sub: 'Optional Automotive World' },
+        { id: 'space_rot_01', name: 'NASA Rotating Earth', sub: '1080p Living Space · Default', img: 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=480&q=72' },
+        { id: 'space_flm_02', name: 'Gargantua Black Hole', sub: 'Orbital Cosmos', img: 'https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=480&q=72' },
+        { id: 'obsidian', name: 'Pure Obsidian Matte', sub: 'Zero-Distraction Minimal', img: '' },
+        { id: 'hacker_01', name: 'Binary Matrix Studio', sub: 'Live 0101 Code Rain', img: '/wp_hacker_blue.jpg' },
+        { id: 'env_01', name: 'Giant Cliff Waterfall', sub: 'Live 60fps Cascade', img: 'https://images.unsplash.com/photo-1432405972618-c60b0225b8f9?auto=format&fit=crop&w=480&q=72' },
+        { id: 'interior_01', name: 'Ambient Cockpit', sub: 'Minimal Dark Interior', img: 'https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=480&q=72' },
+        { id: 'modcar_01', name: 'Midnight Stealth Drift', sub: 'Optional Automotive', img: 'https://images.unsplash.com/photo-1563826773-1e2b4b2cde42?auto=format&fit=crop&w=480&q=72' },
     ];
 
     function esc(s) {
@@ -72,6 +69,14 @@
     function fmtTime(ts) {
         if (!ts) return '';
         try { return new Date(Number(ts) * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; }
+    }
+
+    function timeGreetingPrefix() {
+        const h = new Date().getHours();
+        if (h >= 5 && h < 12) return 'Good morning';
+        if (h >= 12 && h < 17) return 'Good afternoon';
+        if (h >= 21 || h < 5) return 'Good night';
+        return 'Good evening';
     }
 
     async function apiCall(path, method, body) {
@@ -89,7 +94,7 @@
         const st = document.createElement('style');
         st.id = STYLE_ID;
         st.textContent = `
-/* AURA v40 Pure Monochrome Luxury Modals & Full-App Themes */
+/* ===== AURA v43 FULL-APP THEMES (PURE MONOCHROME CRAFT) ===== */
 html[data-aura-theme="white"] {
     --bg-primary: #f6f6f7 !important;
     --bg-sidebar: #ededef !important;
@@ -105,78 +110,312 @@ html[data-aura-theme="white"] {
 }
 html[data-aura-theme="white"] body,
 html[data-aura-theme="white"] .main-chat-area,
-html[data-aura-theme="white"] .chat-container {
-    background: #f6f6f7 !important;
-    color: #111113 !important;
-}
-html[data-aura-theme="white"] .sidebar {
-    background: #ededef !important;
-    border-right: 1px solid rgba(0, 0, 0, 0.09) !important;
-    color: #111113 !important;
-}
+html[data-aura-theme="white"] .chat-container { background: #f6f6f7 !important; color: #111113 !important; }
+html[data-aura-theme="white"] .sidebar { background: #ededef !important; border-right: 1px solid rgba(0,0,0,0.09) !important; color: #111113 !important; }
 html[data-aura-theme="white"] .hero-title,
 html[data-aura-theme="white"] .msg-bubble-agent,
 html[data-aura-theme="white"] .sidebar-logo-text,
-html[data-aura-theme="white"] .thread-title {
-    color: #111113 !important;
-}
+html[data-aura-theme="white"] .thread-title { color: #111113 !important; }
 html[data-aura-theme="white"] .hero-subtitle,
-html[data-aura-theme="white"] .dock-disclaimer {
-    color: #52525b !important;
-}
+html[data-aura-theme="white"] .dock-disclaimer { color: #52525b !important; }
 html[data-aura-theme="white"] .input-box-shell,
 html[data-aura-theme="white"] .msg-bubble-user,
 html[data-aura-theme="white"] .sb-tool-chip,
 html[data-aura-theme="white"] .composer-pill-btn,
 html[data-aura-theme="white"] .aura-followup-chip,
 html[data-aura-theme="white"] .v40-card,
-html[data-aura-theme="white"] .v40-modal {
-    background: #ffffff !important;
-    color: #111113 !important;
-    border-color: rgba(0, 0, 0, 0.13) !important;
-}
+html[data-aura-theme="white"] .v40-modal { background: #ffffff !important; color: #111113 !important; border-color: rgba(0,0,0,0.13) !important; }
 html[data-aura-theme="white"] .input-textarea,
 html[data-aura-theme="white"] .v40-input,
-html[data-aura-theme="white"] .v40-select {
-    color: #111113 !important;
-    background: #f9f9fa !important;
-    border-color: rgba(0, 0, 0, 0.16) !important;
-}
-html[data-aura-theme="white"] .v40-btn-pri {
-    background: #111113 !important;
-    color: #ffffff !important;
-    border-color: #111113 !important;
-}
-html[data-aura-theme="white"] .v40-btn-ghost {
-    background: #f4f4f5 !important;
-    color: #18181b !important;
-    border-color: rgba(0, 0, 0, 0.14) !important;
-}
+html[data-aura-theme="white"] .v40-select { color: #111113 !important; background: #f9f9fa !important; border-color: rgba(0,0,0,0.16) !important; }
+html[data-aura-theme="white"] .v40-btn-pri { background: #111113 !important; color: #ffffff !important; border-color: #111113 !important; }
+html[data-aura-theme="white"] .v40-btn-ghost { background: #f4f4f5 !important; color: #18181b !important; border-color: rgba(0,0,0,0.14) !important; }
 html[data-aura-theme="white"] #auraWallpaperLayer,
-html[data-aura-theme="white"] #auraWallpaperCanvas {
-    opacity: 0.16 !important;
-}
+html[data-aura-theme="white"] #auraWallpaperCanvas { opacity: 0.16 !important; }
 
+/* ===== APPLE / LINEAR FULL-VIEWPORT 1-QUESTION ONBOARDING STAGE ===== */
+@keyframes v43SlideIn {
+    from { opacity: 0; transform: translateY(18px) scale(0.99); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.v43-stage {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 1350;
+    background: radial-gradient(ellipse 80% 70% at 50% 25%, rgba(16, 16, 20, 0.72), rgba(5, 5, 7, 0.94) 85%);
+    backdrop-filter: blur(26px) saturate(135%);
+    -webkit-backdrop-filter: blur(26px) saturate(135%);
+    color: #f4f4f5;
+    color-scheme: dark;
+    font-family: var(--font-ui, Inter, -apple-system, BlinkMacSystemFont, sans-serif);
+    flex-direction: column;
+    overflow-y: auto;
+    transition: background 0.35s ease, backdrop-filter 0.35s ease;
+}
+.v43-stage.open { display: flex; }
+.v43-stage.preview-wall {
+    background: radial-gradient(ellipse 85% 75% at 50% 25%, rgba(10, 10, 14, 0.44), rgba(4, 4, 7, 0.72) 85%);
+    backdrop-filter: blur(10px) saturate(125%);
+    -webkit-backdrop-filter: blur(10px) saturate(125%);
+}
+html[data-aura-theme="white"] .v43-stage {
+    background: radial-gradient(ellipse 80% 70% at 50% 25%, rgba(248, 248, 250, 0.88), rgba(238, 238, 242, 0.96) 85%);
+    color: #111113;
+    color-scheme: light;
+}
+.v43-progress-track {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: rgba(255, 255, 255, 0.08);
+    z-index: 10;
+}
+html[data-aura-theme="white"] .v43-progress-track { background: rgba(0, 0, 0, 0.08); }
+.v43-progress-fill {
+    height: 100%;
+    width: 14%;
+    background: #ffffff;
+    transition: width 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+html[data-aura-theme="white"] .v43-progress-fill { background: #111113; }
+.v43-topbar {
+    width: 100%;
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 26px 28px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+.v43-brand-mark {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    opacity: 0.92;
+}
+.v43-step-counter {
+    font-family: var(--font-code, monospace);
+    font-size: 11.5px;
+    letter-spacing: 0.08em;
+    opacity: 0.56;
+}
+.v43-center {
+    flex: 1;
+    width: 100%;
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 36px 28px 44px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    animation: v43SlideIn 0.36s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.v43-center.wide { max-width: 860px; }
+.v43-eyebrow {
+    font-family: var(--font-code, monospace);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    opacity: 0.52;
+    margin-bottom: 12px;
+}
+.v43-q-title {
+    font-size: clamp(28px, 4.4vw, 40px);
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    line-height: 1.14;
+    margin: 0 0 12px;
+}
+.v43-q-sub {
+    font-size: 15px;
+    line-height: 1.58;
+    opacity: 0.66;
+    margin: 0 0 30px;
+    max-width: 560px;
+}
+.v43-big-input {
+    width: 100%;
+    height: 58px;
+    padding: 0 20px;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.04);
+    color: inherit;
+    font-size: 18px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    outline: none;
+    box-sizing: border-box;
+    transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+}
+.v43-big-input:focus {
+    border-color: rgba(255, 255, 255, 0.55);
+    background: rgba(255, 255, 255, 0.07);
+    box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.07);
+}
+html[data-aura-theme="white"] .v43-big-input {
+    border-color: rgba(0, 0, 0, 0.18);
+    background: #ffffff;
+}
+html[data-aura-theme="white"] .v43-big-input:focus {
+    border-color: #111113;
+    box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.06);
+}
+.v43-live-preview {
+    margin-top: 14px;
+    font-size: 13.5px;
+    opacity: 0.72;
+    min-height: 20px;
+    letter-spacing: -0.01em;
+}
+.v43-error {
+    margin-top: 12px;
+    font-size: 12.5px;
+    font-family: var(--font-code, monospace);
+    opacity: 0.9;
+    min-height: 18px;
+}
+.v43-wp-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+    gap: 12px;
+}
+.v43-wp-tile {
+    position: relative;
+    height: 124px;
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: #0d0d10;
+    cursor: pointer;
+    text-align: left;
+    padding: 0;
+    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s, box-shadow 0.2s;
+}
+.v43-wp-tile:hover { transform: translateY(-2px); border-color: rgba(255, 255, 255, 0.42); }
+.v43-wp-tile.selected { border: 2px solid #ffffff; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45); }
+.v43-wp-tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.72; transition: opacity 0.2s, transform 0.35s; }
+.v43-wp-tile:hover img { opacity: 0.88; transform: scale(1.04); }
+.v43-wp-tile-scrim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(0,0,0,0.08) 10%, rgba(0,0,0,0.84) 100%);
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 11px 12px;
+    color: #ffffff;
+}
+.v43-theme-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 12px;
+}
+.v43-theme-card {
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.03);
+    padding: 12px;
+    cursor: pointer;
+    text-align: left;
+    color: inherit;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transition: transform 0.18s, border-color 0.18s, background 0.18s;
+}
+.v43-theme-card:hover { transform: translateY(-2px); border-color: rgba(255, 255, 255, 0.38); }
+.v43-theme-card.selected { border: 2px solid currentColor; background: rgba(255, 255, 255, 0.07); }
+html[data-aura-theme="white"] .v43-theme-card { border-color: rgba(0,0,0,0.14); background: #ffffff; }
+.v43-theme-mini {
+    height: 62px;
+    border-radius: 9px;
+    border: 1px solid rgba(128, 128, 128, 0.24);
+    display: flex;
+    overflow: hidden;
+}
+.v43-key-panel {
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.03);
+    padding: 20px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+html[data-aura-theme="white"] .v43-key-panel { border-color: rgba(0,0,0,0.12); background: #ffffff; }
+.v43-nav-bar {
+    margin-top: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+.v43-btn-next {
+    height: 46px;
+    padding: 0 26px;
+    border-radius: 999px;
+    border: 1px solid #ffffff;
+    background: #ffffff;
+    color: #09090b;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: transform 0.15s, opacity 0.15s;
+}
+.v43-btn-next:hover { opacity: 0.92; transform: translateY(-1px); }
+html[data-aura-theme="white"] .v43-btn-next { background: #111113; color: #ffffff; border-color: #111113; }
+.v43-btn-back {
+    height: 44px;
+    padding: 0 18px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: transparent;
+    color: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    opacity: 0.8;
+    transition: opacity 0.15s, background 0.15s;
+}
+.v43-btn-back:hover { opacity: 1; background: rgba(255, 255, 255, 0.06); }
+html[data-aura-theme="white"] .v43-btn-back { border-color: rgba(0,0,0,0.18); }
+
+/* ===== INTERACTIVE WORKSPACE GUIDELINES & SHARED MODALS ===== */
 .v40-backdrop {
     display: none;
     position: fixed;
     inset: 0;
     background: rgba(5, 5, 7, 0.82);
-    backdrop-filter: blur(12px);
-    z-index: 1300;
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    z-index: 1320;
     align-items: center;
     justify-content: center;
-    padding: 16px;
+    padding: 18px;
 }
 .v40-backdrop.open { display: flex; }
 .v40-modal {
-    width: min(780px, 96vw);
+    width: min(820px, 96vw);
     max-height: 90vh;
-    background: #0b0b0d;
+    background: #0b0b0e;
     color: #f4f4f5;
-    border: 1px solid rgba(255, 255, 255, 0.13);
-    border-radius: 16px;
-    box-shadow: 0 32px 100px rgba(0, 0, 0, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 20px;
+    box-shadow: 0 36px 110px rgba(0, 0, 0, 0.85);
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -186,61 +425,31 @@ html[data-aura-theme="white"] #auraWallpaperCanvas {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    padding: 16px 20px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.09);
-}
-.v40-title { font-size: 15px; font-weight: 700; letter-spacing: -0.015em; }
-.v40-sub { font-size: 12px; opacity: 0.68; margin-top: 2px; }
-.v40-body {
-    padding: 18px 20px 22px;
-    overflow-y: auto;
-    display: flex;
-    flex-direction: column;
     gap: 14px;
+    padding: 20px 24px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
-.v40-foot {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 13px 20px;
-    border-top: 1px solid rgba(255, 255, 255, 0.09);
-}
-.v40-steps-bar {
-    display: flex;
-    gap: 6px;
-    padding: 0 20px 12px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-}
-.v40-step-pill {
-    flex: 1;
-    height: 3px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.12);
-    transition: background 0.2s;
-}
-.v40-step-pill.done { background: rgba(255, 255, 255, 0.85); }
-.v40-grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
-.v40-grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 10px; }
+.v40-title { font-size: 16.5px; font-weight: 700; letter-spacing: -0.02em; }
+.v40-sub { font-size: 12.5px; opacity: 0.64; margin-top: 3px; }
+.v40-body { padding: 20px 24px 24px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
+.v40-grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
 .v40-card {
     background: rgba(255, 255, 255, 0.025);
     border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 12px;
-    padding: 13px 14px;
+    border-radius: 14px;
+    padding: 15px 16px;
     display: flex;
     flex-direction: column;
     gap: 8px;
+    transition: border-color 0.18s, background 0.18s;
 }
-.v40-card.selectable { cursor: pointer; transition: border-color 0.15s, background 0.15s; text-align: left; }
-.v40-card.selectable:hover { border-color: rgba(255, 255, 255, 0.3); background: rgba(255, 255, 255, 0.05); }
-.v40-card.selected { border-color: #ffffff; background: rgba(255, 255, 255, 0.08); }
-.v40-lbl { display: block; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.68; margin-bottom: 5px; }
+.v40-card:hover { border-color: rgba(255, 255, 255, 0.2); }
+.v40-lbl { display: block; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.07em; opacity: 0.64; margin-bottom: 6px; }
 .v40-input, .v40-select {
     width: 100%;
-    height: 36px;
-    padding: 0 11px;
-    border-radius: 9px;
+    height: 38px;
+    padding: 0 12px;
+    border-radius: 10px;
     border: 1px solid rgba(255, 255, 255, 0.14);
     background: rgba(255, 255, 255, 0.04);
     color: #f4f4f5;
@@ -248,9 +457,9 @@ html[data-aura-theme="white"] #auraWallpaperCanvas {
     box-sizing: border-box;
 }
 .v40-btn-pri, .v40-btn-ghost {
-    height: 35px;
-    padding: 0 14px;
-    border-radius: 9px;
+    height: 37px;
+    padding: 0 16px;
+    border-radius: 999px;
     font-size: 12.5px;
     font-weight: 600;
     cursor: pointer;
@@ -261,23 +470,14 @@ html[data-aura-theme="white"] #auraWallpaperCanvas {
     text-decoration: none;
     transition: opacity 0.15s, background 0.15s;
 }
-.v40-btn-pri {
-    background: #f4f4f5;
-    color: #09090b;
-    border: 1px solid #f4f4f5;
-}
+.v40-btn-pri { background: #f4f4f5; color: #09090b; border: 1px solid #f4f4f5; }
 .v40-btn-pri:hover { opacity: 0.9; }
-.v40-btn-ghost {
-    background: rgba(255, 255, 255, 0.05);
-    color: #e4e4e7;
-    border: 1px solid rgba(255, 255, 255, 0.14);
-}
+.v40-btn-ghost { background: rgba(255, 255, 255, 0.05); color: #e4e4e7; border: 1px solid rgba(255, 255, 255, 0.14); }
 .v40-btn-ghost:hover { background: rgba(255, 255, 255, 0.1); }
 .v40-badge {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    padding: 2px 8px;
+    padding: 3px 9px;
     border-radius: 999px;
     font-size: 10.5px;
     font-weight: 600;
@@ -285,27 +485,27 @@ html[data-aura-theme="white"] #auraWallpaperCanvas {
     border: 1px solid rgba(255, 255, 255, 0.16);
     background: rgba(255, 255, 255, 0.05);
 }
-.v40-badge.live { border-color: rgba(255, 255, 255, 0.48); background: rgba(255, 255, 255, 0.14); }
+.v40-badge.live { border-color: rgba(255, 255, 255, 0.55); background: rgba(255, 255, 255, 0.14); }
 .v40-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
 .v40-tab {
-    padding: 5px 11px;
+    padding: 6px 13px;
     border-radius: 999px;
     border: 1px solid rgba(255, 255, 255, 0.12);
     background: transparent;
     color: inherit;
     opacity: 0.72;
-    font-size: 11.5px;
+    font-size: 12px;
     font-weight: 600;
     cursor: pointer;
 }
-.v40-tab.active { opacity: 1; background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.34); }
+.v40-tab.active { opacity: 1; background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.36); }
 .v40-out {
     font-family: var(--font-code, monospace);
     font-size: 11.5px;
-    padding: 10px 12px;
-    border-radius: 9px;
+    padding: 12px 14px;
+    border-radius: 12px;
     border: 1px solid rgba(255, 255, 255, 0.12);
-    background: rgba(0, 0, 0, 0.45);
+    background: rgba(0, 0, 0, 0.5);
     white-space: pre-wrap;
     word-break: break-word;
     max-height: 220px;
@@ -314,27 +514,27 @@ html[data-aura-theme="white"] #auraWallpaperCanvas {
 .v40-chat-feed {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    min-height: 260px;
-    max-height: 360px;
+    gap: 9px;
+    min-height: 270px;
+    max-height: 370px;
     overflow-y: auto;
-    padding: 10px;
-    border-radius: 11px;
+    padding: 14px;
+    border-radius: 14px;
     border: 1px solid rgba(255, 255, 255, 0.1);
     background: rgba(255, 255, 255, 0.02);
 }
 .v40-chat-bubble {
     max-width: 82%;
-    padding: 9px 12px;
-    border-radius: 11px;
+    padding: 10px 14px;
+    border-radius: 14px;
     font-size: 13px;
-    line-height: 1.48;
+    line-height: 1.5;
     border: 1px solid rgba(255, 255, 255, 0.12);
     word-break: break-word;
 }
 .v40-chat-bubble.me { align-self: flex-end; background: rgba(255, 255, 255, 0.12); }
 .v40-chat-bubble.admin { align-self: flex-start; background: rgba(255, 255, 255, 0.04); }
-.v40-chat-meta { font-size: 10px; opacity: 0.6; margin-top: 4px; font-family: var(--font-code, monospace); }
+.v40-chat-meta { font-size: 10px; opacity: 0.58; margin-top: 5px; font-family: var(--font-code, monospace); }
 `;
         document.head.appendChild(st);
     }
@@ -342,14 +542,7 @@ html[data-aura-theme="white"] #auraWallpaperCanvas {
     function applyFullAppTheme(themeId) {
         const clean = THEMES_LIST.some(t => t.id === themeId) ? themeId : 'obsidian';
         document.documentElement.setAttribute('data-aura-theme', clean);
-        const map = {
-            obsidian: 'matte',
-            white: 'white',
-            blue: 'blue',
-            graphite: 'graphite',
-            emerald: 'emerald',
-            champagne: 'obsidian',
-        };
+        const map = { obsidian: 'matte', white: 'white', blue: 'blue', graphite: 'graphite', emerald: 'emerald', champagne: 'obsidian' };
         try { localStorage.setItem('aura_v40_theme', clean); } catch (_) {}
         if (typeof global.applyAuraThemePreset === 'function') {
             global.applyAuraThemePreset(map[clean] || 'matte');
@@ -357,264 +550,332 @@ html[data-aura-theme="white"] #auraWallpaperCanvas {
     }
 
     // -----------------------------------------------------------------------
-    // 1. FIRST-TIME INTERACTIVE ONBOARDING WIZARD + VISUAL PRODUCT TOUR
+    // 1. FULL-VIEWPORT 1-QUESTION-PER-SCREEN NEW-MEMBER ONBOARDING (Q1..Q7)
     // -----------------------------------------------------------------------
-    function ensureOnboardingModal() {
+    function ensureStage() {
         if (document.getElementById(ONBOARD_ID)) return;
-        const wrap = document.createElement('div');
-        wrap.id = ONBOARD_ID;
-        wrap.className = 'v40-backdrop';
-        wrap.setAttribute('role', 'dialog');
-        wrap.setAttribute('aria-label', 'AURA Workspace Setup and Guide');
-        wrap.innerHTML =
-            `<div class="v40-modal">` +
-                `<div class="v40-head">` +
-                    `<div>` +
-                        `<div class="v40-title" id="v40ObTitle">Welcome to AURA</div>` +
-                        `<div class="v40-sub" id="v40ObSub">Personalize your workspace in 60 seconds.</div>` +
-                    `</div>` +
-                    `<button type="button" id="v40ObTopSkipBtn" class="v40-btn-ghost" style="height:30px;padding:0 10px;font-size:11px;" onclick="AuraV40.closeOnboarding(true)">Already have an account? Log In</button>` +
+        const el = document.createElement('div');
+        el.id = ONBOARD_ID;
+        el.className = 'v43-stage';
+        el.setAttribute('role', 'dialog');
+        el.setAttribute('aria-label', 'AURA New Member Onboarding');
+        el.innerHTML =
+            `<div class="v43-progress-track"><div class="v43-progress-fill" id="v43ProgFill"></div></div>` +
+            `<div class="v43-topbar">` +
+                `<div class="v43-brand-mark">` +
+                    `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><polygon points="12 2 20 7 20 17 12 22 4 17 4 7 12 2"/><circle cx="12" cy="12" r="3"/></svg>` +
+                    `<span>AURA BY LIBERTY</span>` +
                 `</div>` +
-                `<div class="v40-steps-bar" id="v40ObBar">` +
-                    `<div class="v40-step-pill" data-s="1"></div>` +
-                    `<div class="v40-step-pill" data-s="2"></div>` +
-                    `<div class="v40-step-pill" data-s="3"></div>` +
-                    `<div class="v40-step-pill" data-s="4"></div>` +
-                    `<div class="v40-step-pill" data-s="5"></div>` +
+                `<div style="display:flex;align-items:center;gap:14px;">` +
+                    `<span class="v43-step-counter" id="v43StepCounter">01 / 07</span>` +
+                    `<button type="button" class="v43-btn-back" style="height:32px;padding:0 13px;font-size:11.5px;" onclick="AuraV40.finishOnboarding(true)">Skip</button>` +
                 `</div>` +
-                `<div class="v40-body" id="v40ObBody"></div>` +
-                `<div class="v40-foot">` +
-                    `<button type="button" class="v40-btn-ghost" id="v40ObBackBtn" onclick="AuraV40.obStep(-1)">Back</button>` +
-                    `<span id="v40ObStatus" style="font-size:11.5px;opacity:0.75;font-family:var(--font-code,monospace);"></span>` +
-                    `<button type="button" class="v40-btn-pri" id="v40ObNextBtn" onclick="AuraV40.obStep(1)">Continue</button>` +
-                `</div>` +
-            `</div>`;
-        document.body.appendChild(wrap);
+            `</div>` +
+            `<div id="v43Center" class="v43-center"></div>`;
+        document.body.appendChild(el);
     }
 
-    function renderOnboardingStep() {
-        const body = document.getElementById('v40ObBody');
-        const title = document.getElementById('v40ObTitle');
-        const sub = document.getElementById('v40ObSub');
-        const backBtn = document.getElementById('v40ObBackBtn');
-        const nextBtn = document.getElementById('v40ObNextBtn');
-        if (!body) return;
+    function renderQuestion() {
+        const fill = document.getElementById('v43ProgFill');
+        const counter = document.getElementById('v43StepCounter');
+        const center = document.getElementById('v43Center');
+        if (!center) return;
 
-        document.querySelectorAll('#v40ObBar .v40-step-pill').forEach(el => {
-            el.classList.toggle('done', Number(el.getAttribute('data-s')) <= _v40ObStep);
-        });
-        backBtn.style.visibility = _v40ObStep > 1 ? 'visible' : 'hidden';
-        const skipBtn = document.getElementById('v40ObTopSkipBtn');
-        if (skipBtn) skipBtn.textContent = _v40ObPreLoginMode ? 'Already have an account? Log In' : 'Close';
-        nextBtn.textContent = _v40ObStep === 5 ? (_v40ObPreLoginMode ? 'Continue to Create Account / Log In' : 'Finish & Enter AURA') : 'Continue';
+        if (fill) fill.style.width = `${Math.round((_obStep / TOTAL_Q) * 100)}%`;
+        if (counter) counter.textContent = `${String(_obStep).padStart(2, '0')} / 0${TOTAL_Q}`;
 
-        const p = Object.assign({}, loadPreLoginDraft(), _v40Profile || {});
-        if (_v40ObStep === 1) {
-            title.textContent = 'Step 1 of 5 — Tell AURA About You';
-            sub.textContent = 'Your name appears on your Home greeting (Good morning, Name). Your email enables AURA updates & news alerts.';
-            body.innerHTML =
-                `<div class="v40-grid-2">` +
-                    `<div><label class="v40-lbl" for="v40InpName">Full Name (Shown on Home Page)</label>` +
-                    `<input id="v40InpName" class="v40-input" type="text" maxlength="48" placeholder="e.g. Mohammed Ahmed" value="${esc(p.display_name || '')}"></div>` +
-                    `<div><label class="v40-lbl" for="v40InpEmail">Email Address (For AURA Updates Bot)</label>` +
-                    `<input id="v40InpEmail" class="v40-input" type="email" maxlength="120" placeholder="you@gmail.com" value="${esc(p.email || '')}"></div>` +
-                    `<div><label class="v40-lbl" for="v40InpAge">Age</label>` +
-                    `<input id="v40InpAge" class="v40-input" type="number" min="7" max="120" placeholder="e.g. 17" value="${esc(p.age || '')}"></div>` +
-                    `<div><label class="v40-lbl" for="v40InpDob">Date of Birth</label>` +
-                    `<input id="v40InpDob" class="v40-input" type="date" value="${esc(p.dob || '')}"></div>` +
-                `</div>` +
-                `<label class="v40-card" style="flex-direction:row;align-items:center;gap:10px;cursor:pointer;">` +
-                    `<input id="v40InpEmailOpt" type="checkbox" ${p.email_updates_opt_in !== false ? 'checked' : ''} style="width:16px;height:16px;accent-color:#ffffff;">` +
-                    `<span style="font-size:12.5px;">Receive AURA product updates, new plugins, and daily news briefings on email.</span>` +
-                `</label>`;
-        } else if (_v40ObStep === 2) {
-            title.textContent = 'Step 2 of 5 — Set Up Your Starting Wallpaper';
-            sub.textContent = 'Starts on NASA Rotating Earth (never forced on cars). Tap any world below to preview live right now.';
-            body.innerHTML = `<div class="v40-grid-3">` + STARTER_WALLPAPERS.map(w => (
-                `<button type="button" class="v40-card selectable ${_v40ObSelectedWall === w.id ? 'selected' : ''}" onclick="AuraV40.pickObWall('${w.id}')">` +
-                    `<div style="font-size:13px;font-weight:700;">${esc(w.name)}</div>` +
-                    `<div style="font-size:11.5px;opacity:0.68;">${esc(w.sub)}</div>` +
-                    `<span class="v40-badge" style="align-self:flex-start;">${_v40ObSelectedWall === w.id ? 'SELECTED' : 'PREVIEW'}</span>` +
-                `</button>`
-            )).join('') + `</div>`;
-        } else if (_v40ObStep === 3) {
-            const tr = _v40Trial || {};
-            const daysTxt = tr.exempt ? 'Personal Key or Managed Plan Active' : `${tr.days_left || 5}-Day Free Trial Timer`;
-            title.textContent = 'Step 3 of 5 — Free Personal API Key (5-Day Free Trial)';
-            sub.textContent = 'Use AURA free for 5 days on our shared key. Within 5 days, add your own 100% free Google AI Studio or Groq key so AURA answers forever.';
-            const hasStagedKey = Boolean(sessionStorage.getItem(PRELOGIN_TEMP_KEY_SS));
-            body.innerHTML =
-                `<div class="v40-card">` +
-                    `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">` +
-                        `<strong style="font-size:13px;">Zero-Trust Per-Account Encrypted Key Vault</strong>` +
-                        `<span class="v40-badge live">${esc(daysTxt)}</span>` +
+        // Trigger smooth re-animation on every step
+        center.style.animation = 'none';
+        void center.offsetWidth;
+        center.style.animation = 'v43SlideIn 0.34s cubic-bezier(0.16, 1, 0.3, 1)';
+        center.classList.toggle('wide', _obStep === 5 || _obStep === 6);
+        const stageEl = document.getElementById(ONBOARD_ID);
+        if (stageEl) stageEl.classList.toggle('preview-wall', _obStep === 5);
+
+        const navHtml = (nextLabel) => (
+            `<div class="v43-nav-bar">` +
+                `<button type="button" class="v43-btn-back" style="visibility:${_obStep > 1 ? 'visible' : 'hidden'};" onclick="AuraV40.obStep(-1)">← Back</button>` +
+                `<button type="button" class="v43-btn-next" id="v43NextBtn" onclick="AuraV40.obStep(1)">${esc(nextLabel || 'Next →')}</button>` +
+            `</div>`
+        );
+
+        if (_obStep === 1) {
+            const gPrefix = timeGreetingPrefix();
+            const curName = _obDraft.display_name || '';
+            center.innerHTML =
+                `<div class="v43-eyebrow">Question 01 · Identity</div>` +
+                `<h1 class="v43-q-title">What should AURA call you?</h1>` +
+                `<p class="v43-q-sub">Your name personalizes your home workspace greeting every day.</p>` +
+                `<input id="v43QInput" class="v43-big-input" type="text" maxlength="48" autocomplete="name" placeholder="Enter your full name" value="${esc(curName)}" oninput="AuraV40.onNameType(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();AuraV40.obStep(1);}">` +
+                `<div id="v43NamePreview" class="v43-live-preview">${curName ? (gPrefix + ', ' + esc(curName)) : (gPrefix + ' — preview updates as you type')}</div>` +
+                `<div id="v43QErr" class="v43-error"></div>` +
+                navHtml('Next →');
+        } else if (_obStep === 2) {
+            center.innerHTML =
+                `<div class="v43-eyebrow">Question 02 · Updates &amp; Briefings</div>` +
+                `<h1 class="v43-q-title">What is your email address?</h1>` +
+                `<p class="v43-q-sub">Used for AURA live updates, new plugin launches, and optional daily intelligence alerts.</p>` +
+                `<input id="v43QInput" class="v43-big-input" type="email" maxlength="120" autocomplete="email" placeholder="you@example.com" value="${esc(_obDraft.email || '')}" onkeydown="if(event.key==='Enter'){event.preventDefault();AuraV40.obStep(1);}">` +
+                `<label style="display:flex;align-items:center;gap:10px;margin-top:16px;font-size:13px;opacity:0.82;cursor:pointer;">` +
+                    `<input id="v43EmailOpt" type="checkbox" ${_obDraft.email_updates_opt_in !== false ? 'checked' : ''} style="width:16px;height:16px;accent-color:#ffffff;">` +
+                    `<span>Send me AURA updates &amp; automated briefings by email</span>` +
+                `</label>` +
+                `<div id="v43QErr" class="v43-error"></div>` +
+                navHtml('Next →');
+        } else if (_obStep === 3) {
+            center.innerHTML =
+                `<div class="v43-eyebrow">Question 03 · Personalization</div>` +
+                `<h1 class="v43-q-title">How old are you?</h1>` +
+                `<p class="v43-q-sub">Helps AURA tailor explanations, study guides, and engineering depth cleanly to you.</p>` +
+                `<input id="v43QInput" class="v43-big-input" type="number" min="7" max="120" placeholder="Enter your age" value="${esc(_obDraft.age || '')}" onkeydown="if(event.key==='Enter'){event.preventDefault();AuraV40.obStep(1);}">` +
+                `<div id="v43QErr" class="v43-error"></div>` +
+                navHtml('Next →');
+        } else if (_obStep === 4) {
+            center.innerHTML =
+                `<div class="v43-eyebrow">Question 04 · Profile</div>` +
+                `<h1 class="v43-q-title">When is your date of birth?</h1>` +
+                `<p class="v43-q-sub">Stored privately inside your isolated account profile.</p>` +
+                `<input id="v43QInput" class="v43-big-input" type="date" value="${esc(_obDraft.dob || '')}" onkeydown="if(event.key==='Enter'){event.preventDefault();AuraV40.obStep(1);}">` +
+                `<div id="v43QErr" class="v43-error"></div>` +
+                navHtml('Next →');
+        } else if (_obStep === 5) {
+            center.innerHTML =
+                `<div class="v43-eyebrow">Question 05 · Atmosphere</div>` +
+                `<h1 class="v43-q-title">Choose your starting Living Wallpaper</h1>` +
+                `<p class="v43-q-sub">Defaults to NASA Rotating Earth. Click any world below to preview it live behind the glass — 71 worlds available anytime in Settings.</p>` +
+                `<div class="v43-wp-grid">` + STARTER_WALLPAPERS.map(w => (
+                    `<button type="button" class="v43-wp-tile ${_obDraft.wallpaper === w.id ? 'selected' : ''}" onclick="AuraV40.pickObWall('${w.id}')">` +
+                        (w.img ? `<img src="${esc(w.img)}" alt="${esc(w.name)}" loading="lazy">` : `<div style="position:absolute;inset:0;background:linear-gradient(145deg,#09090b,#16161c);"></div>`) +
+                        `<div class="v43-wp-tile-scrim">` +
+                            `<div style="font-size:13px;font-weight:700;">${esc(w.name)}</div>` +
+                            `<div style="font-size:11px;opacity:0.74;">${esc(w.sub)}</div>` +
+                        `</div>` +
+                    `</button>`
+                )).join('') + `</div>` +
+                navHtml('Next →');
+        } else if (_obStep === 6) {
+            center.innerHTML =
+                `<div class="v43-eyebrow">Question 06 · Workspace Theme</div>` +
+                `<h1 class="v43-q-title">Choose your workspace theme</h1>` +
+                `<p class="v43-q-sub">Switch instantly between Obsidian Black, Alabaster White, Midnight Blue, Graphite, Forest, or Charcoal. Changeable anytime in Settings.</p>` +
+                `<div class="v43-theme-grid">` + THEMES_LIST.map(t => (
+                    `<button type="button" class="v43-theme-card ${_obDraft.theme === t.id ? 'selected' : ''}" onclick="AuraV40.pickObTheme('${t.id}')">` +
+                        `<div class="v43-theme-mini" style="background:${t.bg};">` +
+                            `<div style="width:28%;background:${t.side};border-right:1px solid rgba(128,128,128,0.18);padding:7px;display:flex;flex-direction:column;gap:4px;">` +
+                                `<span style="height:4px;width:70%;border-radius:4px;background:${t.fg};opacity:0.55;"></span>` +
+                                `<span style="height:3px;width:55%;border-radius:4px;background:${t.fg};opacity:0.25;"></span>` +
+                                `<span style="height:3px;width:80%;border-radius:4px;background:${t.fg};opacity:0.25;"></span>` +
+                            `</div>` +
+                            `<div style="flex:1;padding:9px;display:flex;flex-direction:column;justify-content:space-between;">` +
+                                `<span style="height:5px;width:48%;border-radius:4px;background:${t.fg};opacity:0.7;"></span>` +
+                                `<span style="height:14px;width:100%;border-radius:6px;background:${t.card};border:1px solid rgba(128,128,128,0.22);"></span>` +
+                            `</div>` +
+                        `</div>` +
+                        `<div style="display:flex;align-items:center;justify-content:space-between;">` +
+                            `<strong style="font-size:13.5px;">${esc(t.name)}</strong>` +
+                            `<span class="v40-badge">${_obDraft.theme === t.id ? 'ACTIVE' : 'PICK'}</span>` +
+                        `</div>` +
+                        `<div style="font-size:11.5px;opacity:0.64;">${esc(t.desc)}</div>` +
+                    `</button>`
+                )).join('') + `</div>` +
+                navHtml('Next →');
+        } else {
+            center.innerHTML =
+                `<div class="v43-eyebrow">Question 07 · Free Personal API Key (5-Day Trial)</div>` +
+                `<h1 class="v43-q-title">Keep AURA 100% free forever</h1>` +
+                `<p class="v43-q-sub">Every account gets <strong>5 free days</strong> on our shared pool. Connect your own free Google AI Studio or Groq key now or within 5 days — after Day 5, AURA pauses answers strictly for accounts without a personal key.</p>` +
+                `<div class="v43-key-panel">` +
+                    `<div style="font-size:13px;line-height:1.65;opacity:0.88;">` +
+                        `<strong>Step 1.</strong> Open a free official provider link below ($0 free tier forever, no credit card).<br>` +
+                        `<strong>Step 2.</strong> Click <strong>Create API Key</strong> and copy it.<br>` +
+                        `<strong>Step 3.</strong> Paste below — encrypted with per-account authenticated encryption (strictly isolated to your account, never shared, never exposed in browser code or logs).` +
                     `</div>` +
-                    `<div style="font-size:12.5px;line-height:1.62;opacity:0.88;">` +
-                        `<strong>1.</strong> Open either official free-tier link below (always $0 free tier, no credit card required).<br>` +
-                        `<strong>2.</strong> Click <strong>Create API Key</strong> and copy your key.<br>` +
-                        `<strong>3.</strong> Paste it below — encrypted strictly to YOUR account only (zero leaks, never shared with any other user, zero Google exposure warnings). After 5 days, AURA pauses answers ONLY for accounts that have not added a personal key.` +
-                    `</div>` +
-                    `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">` +
+                    `<div style="display:flex;gap:10px;flex-wrap:wrap;">` +
                         `<a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="v40-btn-pri">Get Free Google AI Studio Key ↗</a>` +
                         `<a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer" class="v40-btn-ghost">Get Free Groq Key ↗</a>` +
                     `</div>` +
+                    `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">` +
+                        `<input id="v43ObKeyInput" class="v43-big-input" type="password" autocomplete="off" placeholder="Optional now: paste AIza... or gsk_..." style="height:46px;font-size:14px;flex:1;min-width:220px;">` +
+                        `<button type="button" class="v40-btn-pri" style="height:46px;padding:0 20px;" onclick="AuraV40.saveKeyFromInput('v43ObKeyInput','v43ObKeyNote')">Encrypt &amp; Save</button>` +
+                    `</div>` +
+                    `<div id="v43ObKeyNote" style="font-size:12px;font-family:var(--font-code,monospace);opacity:0.74;min-height:16px;">You can also click Finish now to start your 5-day free trial and add a key later in API Keys.</div>` +
                 `</div>` +
-                `<div class="v40-card">` +
-                    `<label class="v40-lbl" for="v40ObKeyInput">Paste Your Free Google AI Studio (AIza...) or Groq (gsk_...) Key (Optional Now — Required After Day 5)</label>` +
-                    `<div style="display:flex;gap:8px;flex-wrap:wrap;">` +
-                        `<input id="v40ObKeyInput" class="v40-input" type="password" autocomplete="off" placeholder="${hasStagedKey ? 'Key staged securely — will encrypt on sign in' : 'AIza... or gsk_...'}" style="flex:1;min-width:220px;">` +
-                        `<button type="button" class="v40-btn-pri" onclick="AuraV40.saveKeyFromInput('v40ObKeyInput','v40ObKeyNote')">Encrypt &amp; Save Key</button>` +
-                    `</div>` +
-                    `<div id="v40ObKeyNote" style="font-size:11.5px;font-family:var(--font-code,monospace);opacity:0.8;min-height:16px;">${hasStagedKey ? 'Your free key is staged securely and will be encrypted into your vault immediately after sign-in.' : 'Or press Continue to start your 5-day free trial right away.'}</div>` +
-                `</div>`;
-        } else if (_v40ObStep === 4) {
-            title.textContent = 'Step 4 of 5 — Choose Your App Theme';
-            sub.textContent = 'Pick your workspace color (Black, White, Midnight Blue, Graphite, Forest, Charcoal). Changeable anytime in Settings -> Appearance.';
-            body.innerHTML = `<div class="v40-grid-3">` + THEMES_LIST.map(t => (
-                `<button type="button" class="v40-card selectable ${_v40ObSelectedTheme === t.id ? 'selected' : ''}" onclick="AuraV40.pickObTheme('${t.id}')">` +
-                    `<div style="display:flex;align-items:center;justify-content:space-between;">` +
-                        `<span style="width:22px;height:22px;border-radius:999px;background:${t.swatch};border:1px solid rgba(128,128,128,0.45);display:inline-block;"></span>` +
-                        `<span class="v40-badge">${_v40ObSelectedTheme === t.id ? 'ACTIVE' : 'SELECT'}</span>` +
-                    `</div>` +
-                    `<div style="font-size:13px;font-weight:700;">${esc(t.name)}</div>` +
-                    `<div style="font-size:11.5px;opacity:0.68;">${esc(t.desc)}</div>` +
-                `</button>`
-            )).join('') + `</div>`;
-        } else {
-            title.textContent = 'Step 5 of 5 — Workspace Instruction Guide';
-            sub.textContent = 'Quick map of where everything is inside AURA before you enter.';
-            body.innerHTML =
-                `<div class="v40-grid-2">` +
-                    `<div class="v40-card"><strong>1. Chat Box &amp; Flagship Modes</strong><div style="font-size:12px;opacity:0.76;line-height:1.5;">Bottom bar switches AURA 2.0 / 2.3 / 2.6, Live Web Citations, Council, <strong>Arena 2x</strong> (Plus+), <strong>Swarm 4x</strong> (Ultra), and VOX Live Voice.</div></div>` +
-                    `<div class="v40-card"><strong>2. Universal Real Plugins</strong><div style="font-size:12px;opacity:0.76;line-height:1.5;">Click <strong>Plugins</strong> in the sidebar or chat bar to connect real Gmail/Email, GitHub, Discord, Slack, Telegram, Notion, Weather, RSS, or ANY custom HTTPS API.</div></div>` +
-                    `<div class="v40-card"><strong>3. Official Desktop App (100% Safe)</strong><div style="font-size:12px;opacity:0.76;line-height:1.5;">Click <strong>Desktop App</strong> (or Settings -> Desktop App) to place the verified standalone AURA icon straight on your Desktop — zero code files downloaded.</div></div>` +
-                    `<div class="v40-card"><strong>4. Living Wallpapers &amp; Themes</strong><div style="font-size:12px;opacity:0.76;line-height:1.5;">Sidebar -> <strong>Wallpapers</strong> or <strong>Settings -> Appearance</strong> gives NASA Space + 71 living worlds and Black, White, Blue, Graphite, Forest &amp; Charcoal themes.</div></div>` +
-                    `<div class="v40-card"><strong>5. Free Personal API Keys (5-Day Timer)</strong><div style="font-size:12px;opacity:0.76;line-height:1.5;">Sidebar -> <strong>API Keys</strong> tracks your 5-day trial and stores your free Google AI Studio / Groq key with per-account authenticated encryption.</div></div>` +
-                    `<div class="v40-card"><strong>6. Direct Chat with Admin</strong><div style="font-size:12px;opacity:0.76;line-height:1.5;">Click <strong>Chat with Admin</strong> anytime in the sidebar or Subscriptions to message the AURA team privately inside the app.</div></div>` +
-                `</div>`;
+                navHtml(_obPlayVideoAfter ? 'Watch AURA Intro Video →' : 'Finish Setup →');
         }
+
+        const inp = document.getElementById('v43QInput');
+        if (inp) setTimeout(() => inp.focus(), 60);
     }
 
-    async function saveProfileStep1() {
-        const nameEl = document.getElementById('v40InpName');
-        if (!nameEl) return true;
-        const statusEl = document.getElementById('v40ObStatus');
-        const payload = {
-            display_name: nameEl.value.trim(),
-            email: (document.getElementById('v40InpEmail')?.value || '').trim(),
-            age: (document.getElementById('v40InpAge')?.value || '').trim(),
-            dob: (document.getElementById('v40InpDob')?.value || '').trim(),
-            email_updates_opt_in: Boolean(document.getElementById('v40InpEmailOpt')?.checked),
-        };
-        if (payload.email && (!payload.email.includes('@') || !payload.email.split('@').pop().includes('.'))) {
-            if (statusEl) statusEl.textContent = 'Please enter a valid email address (or leave blank).';
-            return false;
-        }
-        if (payload.age) {
-            const ageNum = Number(payload.age);
-            if (!Number.isFinite(ageNum) || ageNum < 7 || ageNum > 120) {
-                if (statusEl) statusEl.textContent = 'Age must be between 7 and 120.';
+    function captureCurrentStep() {
+        const err = document.getElementById('v43QErr');
+        const setErr = (m) => { if (err) err.textContent = m || ''; };
+        if (_obStep === 1) {
+            const v = (document.getElementById('v43QInput')?.value || '').trim();
+            if (!v) { setErr('Please enter your name so AURA can greet you personally.'); return false; }
+            _obDraft.display_name = v.slice(0, 48);
+        } else if (_obStep === 2) {
+            const v = (document.getElementById('v43QInput')?.value || '').trim();
+            if (v && (!v.includes('@') || !v.split('@').pop().includes('.'))) {
+                setErr('Please enter a valid email address (or leave blank to skip).');
                 return false;
             }
+            _obDraft.email = v.slice(0, 120);
+            _obDraft.email_updates_opt_in = Boolean(document.getElementById('v43EmailOpt')?.checked);
+        } else if (_obStep === 3) {
+            const v = (document.getElementById('v43QInput')?.value || '').trim();
+            if (v) {
+                const n = Number(v);
+                if (!Number.isFinite(n) || n < 7 || n > 120) {
+                    setErr('Please enter a valid age between 7 and 120.');
+                    return false;
+                }
+            }
+            _obDraft.age = v;
+        } else if (_obStep === 4) {
+            _obDraft.dob = (document.getElementById('v43QInput')?.value || '').trim();
         }
-        savePreLoginDraft(payload);
-        if (_v40ObPreLoginMode || !global.currentUser) {
-            if (statusEl) statusEl.textContent = '';
-            return true;
-        }
-        const r = await apiCall('/api/user/profile', 'POST', payload);
-        if (!r.ok || !r.data.success) {
-            if (statusEl) statusEl.textContent = (r.data && r.data.error) || 'Please check your inputs.';
-            return false;
-        }
-        _v40Profile = r.data.profile;
-        if (global.currentUser && _v40Profile.display_name) {
-            global.currentUser.display_name = _v40Profile.display_name;
-            if (typeof global.updateUserUI === 'function') global.updateUserUI(global.currentUser);
-            if (typeof global.updateTimeGreeting === 'function') global.updateTimeGreeting();
-        }
-        if (statusEl) statusEl.textContent = '';
+        setErr('');
         return true;
     }
 
     async function obStep(delta) {
-        if (_v40ObStep === 1 && delta > 0) {
-            const ok = await saveProfileStep1();
-            if (!ok) return;
-        }
-        if (_v40ObStep === 4 && delta > 0) {
-            savePreLoginDraft({ theme: _v40ObSelectedTheme });
-            if (!_v40ObPreLoginMode && global.currentUser) {
-                await apiCall('/api/user/profile', 'POST', { theme: _v40ObSelectedTheme });
-            }
-        }
-        const next = _v40ObStep + delta;
+        if (delta > 0 && !captureCurrentStep()) return;
+        const next = _obStep + delta;
         if (next < 1) return;
-        if (next > 5) {
-            await closeOnboarding(false);
+        if (next > TOTAL_Q) {
+            await finishOnboarding(false);
             return;
         }
-        _v40ObStep = next;
-        renderOnboardingStep();
+        _obStep = next;
+        renderQuestion();
     }
 
-    async function closeOnboarding(skipped) {
-        const bd = document.getElementById(ONBOARD_ID);
-        if (bd) bd.classList.remove('open');
-        try {
-            localStorage.setItem('aura_v40_onboard_done', '1');
-            localStorage.setItem(PRELOGIN_DONE_KEY, '1');
-        } catch (_) {}
-        savePreLoginDraft({ theme: _v40ObSelectedTheme, wallpaper: _v40ObSelectedWall, onboarding_completed: true });
-        if (_v40ObPreLoginMode || !global.currentUser) {
-            _v40ObPreLoginMode = false;
-            const authOv = document.getElementById('authOverlay');
-            if (authOv) authOv.style.display = 'flex';
-            if (!skipped && typeof global.switchAuthTab === 'function') {
-                global.switchAuthTab('register');
-            }
-            return;
-        }
-        await apiCall('/api/user/profile', 'POST', { onboarding_completed: true, theme: _v40ObSelectedTheme });
-        if (_v40Profile) _v40Profile.onboarding_completed = true;
-    }
+    async function finishOnboarding(skipped) {
+        const stage = document.getElementById(ONBOARD_ID);
+        if (stage) stage.classList.remove('open');
+        try { localStorage.setItem('aura_v40_onboard_done', '1'); } catch (_) {}
 
-    async function syncPreLoginDraftAfterAuth() {
-        const draft = loadPreLoginDraft();
-        const hasDraft = Boolean(draft && (draft.display_name || draft.email || draft.age || draft.dob || draft.theme));
-        if (hasDraft) {
-            const r = await apiCall('/api/user/profile', 'POST', Object.assign({}, draft, { onboarding_completed: true }));
+        const payload = {
+            display_name: _obDraft.display_name || undefined,
+            email: _obDraft.email || undefined,
+            email_updates_opt_in: _obDraft.email_updates_opt_in,
+            age: _obDraft.age || undefined,
+            dob: _obDraft.dob || undefined,
+            theme: _obDraft.theme || 'obsidian',
+            onboarding_completed: true,
+        };
+        if (global.currentUser) {
+            const r = await apiCall('/api/user/profile', 'POST', payload);
             if (r.ok && r.data && r.data.profile) {
                 _v40Profile = r.data.profile;
-                if (global.currentUser && _v40Profile.display_name) {
-                    global.currentUser.display_name = _v40Profile.display_name;
-                }
-                if (_v40Profile.theme) applyFullAppTheme(_v40Profile.theme);
+                if (_v40Profile.display_name) global.currentUser.display_name = _v40Profile.display_name;
+                if (typeof global.updateUserUI === 'function') global.updateUserUI(global.currentUser);
+                if (typeof global.updateTimeGreeting === 'function') global.updateTimeGreeting();
             }
-            try { localStorage.removeItem(PRELOGIN_DRAFT_KEY); } catch (_) {}
         }
-        let stagedKey = '';
-        try { stagedKey = (sessionStorage.getItem(PRELOGIN_TEMP_KEY_SS) || '').trim(); } catch (_) {}
-        if (stagedKey) {
-            const prov = stagedKey.startsWith('gsk_') ? 'groq' : (stagedKey.startsWith('sk-or-') ? 'openrouter' : 'gemini');
-            const kr = await apiCall('/api/user/keys', 'POST', { provider: prov, api_key: stagedKey, preferred_provider: prov });
-            if (kr.ok && kr.data && kr.data.byok_envelope) {
-                try { localStorage.setItem('aura_byok_vault_envelope', kr.data.byok_envelope); } catch (_) {}
-            }
-            try { sessionStorage.removeItem(PRELOGIN_TEMP_KEY_SS); } catch (_) {}
+
+        const shouldPlayVideo = _obPlayVideoAfter && !skipped;
+        _obPlayVideoAfter = false;
+        const greetName = (_obDraft.display_name || (global.currentUser && (global.currentUser.display_name || global.currentUser.username)) || '');
+
+        if (shouldPlayVideo && global.AuraCinematicIntro && typeof global.AuraCinematicIntro.play === 'function') {
+            global.AuraCinematicIntro.play({
+                username: greetName,
+                onFinish: function () { openWorkspaceGuide(); },
+            });
+        } else if (!skipped) {
+            openWorkspaceGuide();
         }
     }
 
-    function maybeOpenPreLoginOnboarding() {
-        try {
-            if (localStorage.getItem(PRELOGIN_DONE_KEY) === '1') return false;
-        } catch (_) {}
-        openOnboarding(1, { preLogin: true });
-        return true;
+    function startNewMemberJourney() {
+        injectStyles();
+        ensureStage();
+        _obStep = 1;
+        _obPlayVideoAfter = true;
+        _obDraft = {
+            display_name: (_v40Profile && _v40Profile.display_name) || '',
+            email: (_v40Profile && _v40Profile.email) || '',
+            email_updates_opt_in: true,
+            age: (_v40Profile && _v40Profile.age) ? String(_v40Profile.age) : '',
+            dob: (_v40Profile && _v40Profile.dob) || '',
+            wallpaper: localStorage.getItem('aura_active_wallpaper_id') || 'space_rot_01',
+            theme: localStorage.getItem('aura_v40_theme') || 'obsidian',
+        };
+        if (typeof global.applyCuratedWallpaper === 'function') {
+            global.applyCuratedWallpaper(_obDraft.wallpaper);
+        }
+        renderQuestion();
+        document.getElementById(ONBOARD_ID).classList.add('open');
+    }
+
+    function openOnboarding(startStep) {
+        injectStyles();
+        ensureStage();
+        _obStep = Math.max(1, Math.min(TOTAL_Q, Number(startStep || 1)));
+        _obPlayVideoAfter = (_obStep === 1);
+        _obDraft = Object.assign(_obDraft, {
+            display_name: (_v40Profile && _v40Profile.display_name) || _obDraft.display_name || '',
+            email: (_v40Profile && _v40Profile.email) || _obDraft.email || '',
+            age: (_v40Profile && _v40Profile.age) ? String(_v40Profile.age) : (_obDraft.age || ''),
+            dob: (_v40Profile && _v40Profile.dob) || _obDraft.dob || '',
+            theme: (_v40Profile && _v40Profile.theme) || localStorage.getItem('aura_v40_theme') || 'obsidian',
+        });
+        renderQuestion();
+        document.getElementById(ONBOARD_ID).classList.add('open');
     }
 
     // -----------------------------------------------------------------------
-    // 2. UNIVERSAL REAL PLUGINS MARKETPLACE & CUSTOM API BUILDER
+    // 2. POST-VIDEO INTERACTIVE WORKSPACE GUIDELINES & LOCATION MAP
+    // -----------------------------------------------------------------------
+    function openWorkspaceGuide() {
+        injectStyles();
+        let el = document.getElementById(GUIDE_ID);
+        if (!el) {
+            el = document.createElement('div');
+            el.id = GUIDE_ID;
+            el.className = 'v40-backdrop';
+            el.setAttribute('role', 'dialog');
+            el.setAttribute('aria-label', 'AURA Workspace Guidelines and Map');
+            el.addEventListener('click', function (e) { if (e.target === el) closeWorkspaceGuide(); });
+            document.body.appendChild(el);
+        }
+        const gName = (_v40Profile && _v40Profile.display_name) || _obDraft.display_name || '';
+        el.innerHTML =
+            `<div class="v40-modal" style="width:min(860px,96vw);">` +
+                `<div class="v40-head">` +
+                    `<div>` +
+                        `<div class="v40-title">${gName ? ('Welcome to Your Workspace, ' + esc(gName)) : 'AURA Workspace Guide & Map'}</div>` +
+                        `<div class="v40-sub">Everything is organized cleanly in one monochrome interface — here is where each tool lives.</div>` +
+                    `</div>` +
+                    `<button type="button" class="v40-btn-ghost" style="height:32px;padding:0 12px;font-size:11.5px;" onclick="AuraV40.closeWorkspaceGuide()">ESC</button>` +
+                `</div>` +
+                `<div class="v40-body">` +
+                    `<div class="v40-grid-2">` +
+                        `<div class="v40-card"><span class="v40-badge" style="align-self:flex-start;">01 · BOTTOM COMPOSER</span><strong>Chat Box &amp; Flagship Modes</strong><div style="font-size:12.5px;opacity:0.74;line-height:1.55;">Switch AURA 2.0 / 2.3 / 2.6, turn on Live Web Citations, Liberty Council, <strong>Arena 2x</strong> (Plus+), <strong>Swarm 4x</strong> (Ultra), or tap VOX for live voice conversation.</div></div>` +
+                        `<div class="v40-card"><span class="v40-badge" style="align-self:flex-start;">02 · LEFT SIDEBAR -> WALLPAPERS</span><strong>71 Living Worlds &amp; 6 Themes</strong><div style="font-size:12.5px;opacity:0.74;line-height:1.55;">Starts on NASA Rotating Earth. Open <strong>Wallpapers</strong> or <strong>Settings -> Appearance</strong> anytime to switch worlds or toggle Black, White, Blue, Graphite, Forest &amp; Charcoal themes.</div></div>` +
+                        `<div class="v40-card"><span class="v40-badge" style="align-self:flex-start;">03 · SIDEBAR &amp; CHAT BAR -> PLUGINS</span><strong>Universal Real Plugins Hub</strong><div style="font-size:12.5px;opacity:0.74;line-height:1.55;">Plug real Gmail/Email, GitHub, Discord, Slack, Telegram, Notion, Vercel, Weather, RSS, or build custom connectors for ANY HTTPS API in the world.</div></div>` +
+                        `<div class="v40-card"><span class="v40-badge" style="align-self:flex-start;">04 · SETTINGS -> DESKTOP APP</span><strong>Official Safe Desktop App</strong><div style="font-size:12.5px;opacity:0.74;line-height:1.55;">Install AURA straight onto your Desktop &amp; Start Menu as a verified standalone window — 100% virus-free, zero source code downloaded.</div></div>` +
+                        `<div class="v40-card"><span class="v40-badge" style="align-self:flex-start;">05 · SIDEBAR -> API KEYS</span><strong>5-Day Free Trial &amp; Encrypted Vault</strong><div style="font-size:12.5px;opacity:0.74;line-height:1.55;">Attach your own free Google AI Studio or Groq key within 5 days for unlimited free answers — encrypted exclusively to your account.</div></div>` +
+                        `<div class="v40-card"><span class="v40-badge" style="align-self:flex-start;">06 · SIDEBAR -> CHAT WITH ADMIN</span><strong>Direct Founder Support &amp; Plans</strong><div style="font-size:12.5px;opacity:0.74;line-height:1.55;">Message the AURA Founder privately inside the app anytime to request Plus / Pro / Ultra keys, renewals, or priority help.</div></div>` +
+                    `</div>` +
+                    `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-top:6px;">` +
+                        `<button type="button" class="v40-btn-ghost" onclick="AuraV40.closeWorkspaceGuide(); AuraV40.openOnboarding(1);">Edit My Setup Answers</button>` +
+                        `<button type="button" class="v43-btn-next" style="height:42px;padding:0 24px;" onclick="AuraV40.closeWorkspaceGuide()">Enter My AURA Workspace →</button>` +
+                    `</div>` +
+                `</div>` +
+            `</div>`;
+        el.classList.add('open');
+    }
+
+    function closeWorkspaceGuide() {
+        const el = document.getElementById(GUIDE_ID);
+        if (el) el.classList.remove('open');
+    }
+
+    // -----------------------------------------------------------------------
+    // 3. UNIVERSAL REAL PLUGINS MARKETPLACE & CUSTOM API BUILDER
     // -----------------------------------------------------------------------
     function ensurePluginsModal() {
         if (document.getElementById(PLUGINS_ID)) return;
@@ -625,15 +886,15 @@ html[data-aura-theme="white"] #auraWallpaperCanvas {
         wrap.setAttribute('aria-label', 'AURA Universal Real Plugins Hub');
         wrap.addEventListener('click', function (e) { if (e.target === wrap) closePluginsModal(); });
         wrap.innerHTML =
-            `<div class="v40-modal" style="width:min(880px,96vw);">` +
+            `<div class="v40-modal" style="width:min(900px,96vw);">` +
                 `<div class="v40-head">` +
                     `<div>` +
                         `<div class="v40-title">AURA Universal Plugins Hub</div>` +
-                        `<div class="v40-sub" id="v40PluginsSub">Plug real services (Gmail, GitHub, Discord, Slack, Telegram, Notion, Weather, RSS) or connect ANY HTTPS API / Webhook in the world.</div>` +
+                        `<div class="v40-sub">Plug real services (Gmail, GitHub, Discord, Slack, Telegram, Notion, Weather, RSS) or connect ANY HTTPS API / Webhook in the world.</div>` +
                     `</div>` +
                     `<div style="display:flex;align-items:center;gap:8px;">` +
                         `<span id="v40PluginsQuotaBadge" class="v40-badge">0 Active</span>` +
-                        `<button type="button" class="v40-btn-ghost" style="height:30px;padding:0 10px;font-size:11px;" onclick="AuraV40.closePluginsModal()">ESC</button>` +
+                        `<button type="button" class="v40-btn-ghost" style="height:30px;padding:0 11px;font-size:11px;" onclick="AuraV40.closePluginsModal()">ESC</button>` +
                     `</div>` +
                 `</div>` +
                 `<div class="v40-body">` +
@@ -647,6 +908,7 @@ html[data-aura-theme="white"] #auraWallpaperCanvas {
     }
 
     async function openPluginsModal() {
+        injectStyles();
         ensurePluginsModal();
         document.getElementById(PLUGINS_ID).classList.add('open');
         const grid = document.getElementById('v40PluginsGrid');
@@ -679,7 +941,6 @@ html[data-aura-theme="white"] #auraWallpaperCanvas {
                 `<button type="button" class="v40-tab ${_v40ActivePluginCategory === c ? 'active' : ''}" onclick="AuraV40.setPluginCat('${esc(c)}')">${esc(c)}</button>`
             )).join('');
         }
-
         const editor = document.getElementById('v40PluginEditorWrap');
         const grid = document.getElementById('v40PluginsGrid');
         if (_v40ActivePluginCategory === '+ Plug Any API') {
@@ -688,9 +949,9 @@ html[data-aura-theme="white"] #auraWallpaperCanvas {
                 editor.innerHTML =
                     `<div class="v40-card">` +
                         `<strong style="font-size:13.5px;">Universal Custom Plugin Builder — Plug Any HTTPS API, Webhook, or MCP Endpoint</strong>` +
-                        `<div style="font-size:12px;opacity:0.74;">AURA encrypts your secret per-account, verifies live HTTPS reachability, and lets you invoke it by keyword or @plugin_name right in chat.</div>` +
+                        `<div style="font-size:12px;opacity:0.72;">AURA encrypts your secret per-account, verifies live HTTPS reachability, and lets you invoke it by keyword or @plugin_name right in chat.</div>` +
                         `<div class="v40-grid-2">` +
-                            `<div><label class="v40-lbl">Plugin Name</label><input id="v40CpName" class="v40-input" placeholder="e.g. Stripe Orders or My CRM"></div>` +
+                            `<div><label class="v40-lbl">Plugin Name</label><input id="v40CpName" class="v40-input" placeholder="e.g. Store Orders or My CRM"></div>` +
                             `<div><label class="v40-lbl">HTTPS Endpoint URL</label><input id="v40CpUrl" class="v40-input" type="url" placeholder="https://api.example.com/v1/status"></div>` +
                             `<div><label class="v40-lbl">HTTP Method</label><select id="v40CpMethod" class="v40-select"><option value="GET">GET</option><option value="POST">POST</option></select></div>` +
                             `<div><label class="v40-lbl">Authentication</label><select id="v40CpAuth" class="v40-select"><option value="none">None (Public HTTPS)</option><option value="bearer">Bearer Token</option><option value="header">Custom API Key Header</option><option value="basic">Basic Auth (user:pass)</option></select></div>` +
@@ -709,12 +970,9 @@ html[data-aura-theme="white"] #auraWallpaperCanvas {
             grid.innerHTML = customList.length ? customList.map(renderPluginCard).join('') : '<div style="font-size:12px;opacity:0.68;">No custom API plugins yet. Add any HTTPS endpoint above.</div>';
             return;
         }
-
         if (editor && !_v40EditingPluginId) editor.style.display = 'none';
         const all = (_v40PluginsData.plugins || []).concat(_v40PluginsData.custom_plugins || []);
-        const filtered = _v40ActivePluginCategory === 'All'
-            ? all
-            : all.filter(p => p.category === _v40ActivePluginCategory);
+        const filtered = _v40ActivePluginCategory === 'All' ? all : all.filter(p => p.category === _v40ActivePluginCategory);
         grid.innerHTML = filtered.map(renderPluginCard).join('');
     }
 
@@ -723,20 +981,20 @@ html[data-aura-theme="white"] #auraWallpaperCanvas {
         return (
             `<div class="v40-card">` +
                 `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">` +
-                    `<strong style="font-size:13px;">${esc(p.name)}</strong>` +
+                    `<strong style="font-size:13.5px;">${esc(p.name)}</strong>` +
                     `<span class="v40-badge ${isConn ? 'live' : ''}">${isConn ? (p.verified ? 'LIVE' : 'PLUGGED') : esc(p.category)}</span>` +
                 `</div>` +
-                `<div style="font-size:12px;opacity:0.74;line-height:1.45;">${esc(p.tagline || '')}</div>` +
-                (p.status_note ? `<div style="font-size:11px;font-family:var(--font-code,monospace);opacity:0.72;">${esc(p.status_note)}</div>` : '') +
-                `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:4px;">` +
+                `<div style="font-size:12px;opacity:0.72;line-height:1.48;">${esc(p.tagline || '')}</div>` +
+                (p.status_note ? `<div style="font-size:11px;font-family:var(--font-code,monospace);opacity:0.7;">${esc(p.status_note)}</div>` : '') +
+                `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:6px;">` +
                     (p.is_custom
-                        ? `<button type="button" class="v40-btn-pri" style="height:30px;font-size:11.5px;" onclick="AuraV40.runPlugin('${esc(p.id)}','run')">Run Live</button>` +
-                          `<button type="button" class="v40-btn-ghost" style="height:30px;font-size:11.5px;" onclick="AuraV40.unplug('${esc(p.id)}')">Unplug</button>`
+                        ? `<button type="button" class="v40-btn-pri" style="height:31px;font-size:11.5px;" onclick="AuraV40.runPlugin('${esc(p.id)}','run')">Run Live</button>` +
+                          `<button type="button" class="v40-btn-ghost" style="height:31px;font-size:11.5px;" onclick="AuraV40.unplug('${esc(p.id)}')">Unplug</button>`
                         : (isConn
-                            ? `<button type="button" class="v40-btn-pri" style="height:30px;font-size:11.5px;" onclick="AuraV40.runPlugin('${esc(p.id)}','${esc((p.actions && p.actions[0]) || 'test')}')">Run Live</button>` +
-                              `<button type="button" class="v40-btn-ghost" style="height:30px;font-size:11.5px;" onclick="AuraV40.openPluginConfig('${esc(p.id)}')">Configure</button>` +
-                              `<button type="button" class="v40-btn-ghost" style="height:30px;font-size:11.5px;" onclick="AuraV40.unplug('${esc(p.id)}')">Unplug</button>`
-                            : `<button type="button" class="v40-btn-pri" style="height:30px;font-size:11.5px;" onclick="AuraV40.openPluginConfig('${esc(p.id)}')">${p.auth_mode === 'none' ? 'Plug Live (1-Click)' : 'Connect &amp; Plug'}</button>`
+                            ? `<button type="button" class="v40-btn-pri" style="height:31px;font-size:11.5px;" onclick="AuraV40.runPlugin('${esc(p.id)}','${esc((p.actions && p.actions[0]) || 'test')}')">Run Live</button>` +
+                              `<button type="button" class="v40-btn-ghost" style="height:31px;font-size:11.5px;" onclick="AuraV40.openPluginConfig('${esc(p.id)}')">Configure</button>` +
+                              `<button type="button" class="v40-btn-ghost" style="height:31px;font-size:11.5px;" onclick="AuraV40.unplug('${esc(p.id)}')">Unplug</button>`
+                            : `<button type="button" class="v40-btn-pri" style="height:31px;font-size:11.5px;" onclick="AuraV40.openPluginConfig('${esc(p.id)}')">${p.auth_mode === 'none' ? 'Plug Live (1-Click)' : 'Connect &amp; Plug'}</button>`
                         )
                     ) +
                 `</div>` +
@@ -755,10 +1013,10 @@ html[data-aura-theme="white"] #auraWallpaperCanvas {
         editor.innerHTML =
             `<div class="v40-card">` +
                 `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">` +
-                    `<strong style="font-size:13.5px;">Connect ${esc(spec.name)}</strong>` +
+                    `<strong style="font-size:14px;">Connect ${esc(spec.name)}</strong>` +
                     `<div style="display:flex;gap:6px;">` +
-                        (spec.docs_url ? `<a href="${esc(spec.docs_url)}" target="_blank" rel="noopener noreferrer" class="v40-btn-ghost" style="height:28px;font-size:11px;">${esc(spec.docs_label || 'Setup Guide')} ↗</a>` : '') +
-                        `<button type="button" class="v40-btn-ghost" style="height:28px;font-size:11px;" onclick="AuraV40.cancelPluginConfig()">Cancel</button>` +
+                        (spec.docs_url ? `<a href="${esc(spec.docs_url)}" target="_blank" rel="noopener noreferrer" class="v40-btn-ghost" style="height:29px;font-size:11px;">${esc(spec.docs_label || 'Setup Guide')} ↗</a>` : '') +
+                        `<button type="button" class="v40-btn-ghost" style="height:29px;font-size:11px;" onclick="AuraV40.cancelPluginConfig()">Cancel</button>` +
                     `</div>` +
                 `</div>` +
                 `<div class="v40-grid-2">` +
@@ -855,7 +1113,7 @@ html[data-aura-theme="white"] #auraWallpaperCanvas {
     }
 
     // -----------------------------------------------------------------------
-    // 3. BUILT-IN "CHAT WITH ADMIN" LIVE SUPPORT DRAWER (ZERO PHONE NUMBERS!)
+    // 4. BUILT-IN "CHAT WITH ADMIN" LIVE SUPPORT DRAWER (ZERO PHONE NUMBERS!)
     // -----------------------------------------------------------------------
     function ensureAdminChatModal() {
         if (document.getElementById(ADMIN_CHAT_ID)) return;
@@ -866,13 +1124,13 @@ html[data-aura-theme="white"] #auraWallpaperCanvas {
         wrap.setAttribute('aria-label', 'Chat with AURA Admin');
         wrap.addEventListener('click', function (e) { if (e.target === wrap) closeAdminChat(); });
         wrap.innerHTML =
-            `<div class="v40-modal" style="width:min(580px,96vw);">` +
+            `<div class="v40-modal" style="width:min(600px,96vw);">` +
                 `<div class="v40-head">` +
                     `<div>` +
                         `<div class="v40-title">Chat with AURA Admin</div>` +
-                        `<div class="v40-sub">Private direct messaging with the AURA Founder for subscriptions, renewals, keys &amp; support.</div>` +
+                        `<div class="v40-sub">Direct private conversation with the AURA team for plans, keys, renewals &amp; support.</div>` +
                     `</div>` +
-                    `<button type="button" class="v40-btn-ghost" style="height:30px;padding:0 10px;font-size:11px;" onclick="AuraV40.closeAdminChat()">ESC</button>` +
+                    `<button type="button" class="v40-btn-ghost" style="height:30px;padding:0 11px;font-size:11px;" onclick="AuraV40.closeAdminChat()">ESC</button>` +
                 `</div>` +
                 `<div class="v40-body">` +
                     `<div style="display:flex;gap:6px;flex-wrap:wrap;">` +
@@ -882,8 +1140,8 @@ html[data-aura-theme="white"] #auraWallpaperCanvas {
                     `</div>` +
                     `<div id="v40AdminChatFeed" class="v40-chat-feed"><div style="font-size:12.5px;opacity:0.65;margin:auto;">Loading conversation...</div></div>` +
                     `<form onsubmit="event.preventDefault(); AuraV40.sendAdminChat();" style="display:flex;gap:8px;">` +
-                        `<input id="v40AdminChatInput" class="v40-input" type="text" maxlength="1900" placeholder="Write a message directly to AURA Admin..." style="flex:1;">` +
-                        `<button type="submit" class="v40-btn-pri">Send</button>` +
+                        `<input id="v40AdminChatInput" class="v40-input" type="text" maxlength="1900" placeholder="Write a message directly to AURA Admin..." style="flex:1;height:42px;">` +
+                        `<button type="submit" class="v40-btn-pri" style="height:42px;padding:0 20px;">Send</button>` +
                     `</form>` +
                 `</div>` +
             `</div>`;
@@ -900,7 +1158,7 @@ html[data-aura-theme="white"] #auraWallpaperCanvas {
         }
         const msgs = r.data.messages || [];
         if (!msgs.length) {
-            feed.innerHTML = '<div style="font-size:12.5px;opacity:0.68;margin:auto;text-align:center;">No messages yet. Say hello or tap a quick topic above — AURA Admin replies directly here.</div>';
+            feed.innerHTML = '<div style="font-size:12.5px;opacity:0.68;margin:auto;text-align:center;">No messages yet. Say hello or choose a topic above — AURA Admin replies right here.</div>';
             return;
         }
         feed.innerHTML = msgs.map(m => (
@@ -913,6 +1171,7 @@ html[data-aura-theme="white"] #auraWallpaperCanvas {
     }
 
     function openAdminChat(prefillMsg) {
+        injectStyles();
         ensureAdminChatModal();
         document.getElementById(ADMIN_CHAT_ID).classList.add('open');
         const inp = document.getElementById('v40AdminChatInput');
@@ -935,13 +1194,11 @@ html[data-aura-theme="white"] #auraWallpaperCanvas {
         if (!txt) return;
         inp.value = '';
         const r = await apiCall('/api/support/chat', 'POST', { message: txt });
-        if (r.ok && r.data.success) {
-            loadAdminChatHistory();
-        }
+        if (r.ok && r.data.success) loadAdminChatHistory();
     }
 
     // -----------------------------------------------------------------------
-    // 4. PERSONAL FREE API KEY SAVE & 5-DAY TRIAL LOCK MODAL
+    // 5. PERSONAL FREE API KEY SAVE & 5-DAY TRIAL LOCK MODAL
     // -----------------------------------------------------------------------
     async function saveKeyFromInput(inputId, noteId) {
         const inp = document.getElementById(inputId);
@@ -951,18 +1208,11 @@ html[data-aura-theme="white"] #auraWallpaperCanvas {
             if (note) note.textContent = 'Paste a valid Google AI Studio (AIza...) or Groq (gsk_...) key first.';
             return false;
         }
-        // If user is in Pre-Login setup, stage strictly in volatile sessionStorage (never localStorage) until sign-in encrypts it!
-        if (_v40ObPreLoginMode || !global.currentUser) {
-            try { sessionStorage.setItem(PRELOGIN_TEMP_KEY_SS, rawKey); } catch (_) {}
-            if (inp) inp.value = '';
-            if (note) note.textContent = 'Key staged securely in session memory — it will be encrypted into your private vault the moment you sign up or log in.';
-            return true;
-        }
         const provider = rawKey.startsWith('gsk_') ? 'groq' : (rawKey.startsWith('sk-or-') ? 'openrouter' : 'gemini');
         if (note) note.textContent = 'Encrypting & saving strictly to your private account vault...';
         const r = await apiCall('/api/user/keys', 'POST', { provider: provider, api_key: rawKey, preferred_provider: provider });
         if (!r.ok || !r.data.success) {
-            if (note) note.textContent = (r.data && r.data.error) || 'Could not save key. Verify the key format.';
+            if (note) note.textContent = (r.data && r.data.error) || 'Could not save key. Check key format.';
             return false;
         }
         if (r.data.byok_envelope) {
@@ -970,12 +1220,12 @@ html[data-aura-theme="white"] #auraWallpaperCanvas {
         }
         if (r.data.trial) _v40Trial = r.data.trial;
         if (inp) inp.value = '';
-        if (note) note.textContent = `Encrypted & active (${provider.toUpperCase()}). Your account is unlocked with zero trial limits.`;
-        updateTrialBadgeUI();
+        if (note) note.textContent = `Encrypted & active (${provider.toUpperCase()}). Your account is unlocked forever with zero trial lock.`;
         return true;
     }
 
     function openByokRequiredModal(trial, message) {
+        injectStyles();
         let el = document.getElementById(BYOK_GATE_ID);
         if (!el) {
             el = document.createElement('div');
@@ -986,93 +1236,32 @@ html[data-aura-theme="white"] #auraWallpaperCanvas {
             document.body.appendChild(el);
         }
         el.innerHTML =
-            `<div class="v40-modal" style="width:min(560px,95vw);">` +
+            `<div class="v40-modal" style="width:min(580px,95vw);">` +
                 `<div class="v40-head">` +
                     `<div>` +
                         `<div class="v40-title">Connect Your Free Personal API Key</div>` +
-                        `<div class="v40-sub">Your 5-day shared trial ended — add your own $0 free key in 30 seconds to keep using AURA forever.</div>` +
+                        `<div class="v40-sub">Your 5-day shared trial ended — add your $0 free key in 30 seconds to keep using AURA forever.</div>` +
                     `</div>` +
-                    `<button type="button" class="v40-btn-ghost" style="height:30px;padding:0 10px;font-size:11px;" onclick="document.getElementById('${BYOK_GATE_ID}').classList.remove('open')">Close</button>` +
+                    `<button type="button" class="v40-btn-ghost" style="height:30px;padding:0 11px;font-size:11px;" onclick="document.getElementById('${BYOK_GATE_ID}').classList.remove('open')">Close</button>` +
                 `</div>` +
                 `<div class="v40-body">` +
-                    `<div class="v40-card" style="font-size:12.5px;line-height:1.55;">${esc(message || 'Your 5-day shared free trial has ended. Paste your own free Google AI Studio or Groq API key below — encrypted privately to your account only.')}</div>` +
+                    `<div class="v40-card" style="font-size:13px;line-height:1.58;">${esc(message || 'Your 5-day shared free trial has ended. Paste your own free Google AI Studio or Groq API key below — encrypted privately to your account only.')}</div>` +
                     `<div style="display:flex;gap:8px;flex-wrap:wrap;">` +
                         `<a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="v40-btn-pri">Get Free Google AI Studio Key ↗</a>` +
                         `<a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer" class="v40-btn-ghost">Get Free Groq Key ↗</a>` +
                     `</div>` +
                     `<div style="display:flex;gap:8px;flex-wrap:wrap;">` +
-                        `<input id="v40GateKeyInput" class="v40-input" type="password" autocomplete="off" placeholder="Paste AIza... or gsk_..." style="flex:1;min-width:210px;">` +
-                        `<button type="button" class="v40-btn-pri" onclick="AuraV40.saveKeyFromInput('v40GateKeyInput','v40GateKeyNote').then(ok=>{if(ok) setTimeout(()=>document.getElementById('${BYOK_GATE_ID}').classList.remove('open'),900);})">Unlock Now</button>` +
+                        `<input id="v40GateKeyInput" class="v40-input" type="password" autocomplete="off" placeholder="Paste AIza... or gsk_..." style="flex:1;min-width:210px;height:42px;">` +
+                        `<button type="button" class="v40-btn-pri" style="height:42px;" onclick="AuraV40.saveKeyFromInput('v40GateKeyInput','v40GateKeyNote').then(ok=>{if(ok) setTimeout(()=>document.getElementById('${BYOK_GATE_ID}').classList.remove('open'),900);})">Unlock Now</button>` +
                     `</div>` +
-                    `<div id="v40GateKeyNote" style="font-size:11.5px;font-family:var(--font-code,monospace);opacity:0.8;min-height:16px;">Zero leaks: stored with per-user Encrypt-then-MAC encryption.</div>` +
+                    `<div id="v40GateKeyNote" style="font-size:11.5px;font-family:var(--font-code,monospace);opacity:0.78;min-height:16px;">Zero leaks: stored with per-user Encrypt-then-MAC encryption.</div>` +
                 `</div>` +
             `</div>`;
         el.classList.add('open');
     }
 
-    function updateTrialBadgeUI() {
-        const el = document.getElementById('sidebarByokTrialNote');
-        if (!el || !_v40Trial) return;
-        if (_v40Trial.exempt) {
-            el.textContent = _v40Trial.exempt_reason === 'personal_key' ? 'Personal Key Encrypted' : (_v40Trial.exempt_reason === 'paid_plan' ? 'Managed Plan Keys Active' : 'Owner Unlimited');
-        } else if (_v40Trial.locked) {
-            el.textContent = '5-Day Trial Ended — Add Free Key';
-        } else {
-            el.textContent = `${_v40Trial.days_left}d Left on Shared Trial — Add Free Key`;
-        }
-    }
-
     // -----------------------------------------------------------------------
-    // BOOT & PUBLIC API
-    // -----------------------------------------------------------------------
-    function onAuthReady(authData) {
-        injectStyles();
-        if (!authData || !authData.user) return;
-        _v40Profile = authData.profile || {};
-        _v40Trial = (authData.byok && authData.byok.trial) || null;
-        if (_v40Profile.display_name && global.currentUser) {
-            global.currentUser.display_name = _v40Profile.display_name;
-            if (typeof global.updateUserUI === 'function') global.updateUserUI(global.currentUser);
-            if (typeof global.updateTimeGreeting === 'function') global.updateTimeGreeting();
-        }
-        const savedTheme = _v40Profile.theme || localStorage.getItem('aura_v40_theme') || 'obsidian';
-        _v40ObSelectedTheme = savedTheme;
-        applyFullAppTheme(savedTheme);
-        updateTrialBadgeUI();
-
-        const alreadyLocal = localStorage.getItem('aura_v40_onboard_done') === '1';
-        if (!_v40Profile.onboarding_completed && !alreadyLocal) {
-            setTimeout(() => openOnboarding(1, { preLogin: false }), 500);
-        }
-    }
-
-    function openOnboarding(startStep, opts) {
-        injectStyles();
-        ensureOnboardingModal();
-        _v40ObPreLoginMode = Boolean((opts && opts.preLogin) || !global.currentUser);
-        _v40ObStep = Number(startStep || 1);
-        renderOnboardingStep();
-        document.getElementById(ONBOARD_ID).classList.add('open');
-    }
-
-    // Apply stored theme immediately on script load (prevents flash!)
-    injectStyles();
-    try {
-        const initTheme = localStorage.getItem('aura_v40_theme');
-        if (initTheme) applyFullAppTheme(initTheme);
-    } catch (_) {}
-
-    document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape') {
-            closePluginsModal();
-            closeAdminChat();
-            const g = document.getElementById(BYOK_GATE_ID);
-            if (g) g.classList.remove('open');
-        }
-    });
-
-    // -----------------------------------------------------------------------
-    // 5. OFFICIAL 100% SAFE STANDALONE DESKTOP APP INSTALLER (ZERO CODE EXPOSED)
+    // 6. OFFICIAL 100% SAFE STANDALONE DESKTOP APP INSTALLER (ZERO CODE EXPOSED)
     // -----------------------------------------------------------------------
     global._auraDeferredInstallPrompt = null;
     global.addEventListener('beforeinstallprompt', function (ev) {
@@ -1097,7 +1286,7 @@ html[data-aura-theme="white"] #auraWallpaperCanvas {
             if (note2) note2.textContent = msg;
         };
         if (global.matchMedia && global.matchMedia('(display-mode: standalone)').matches) {
-            setMsg('You are already running the official installed AURA Desktop App!');
+            setMsg('You are already running the official installed AURA Desktop App.');
             return;
         }
         if (global._auraDeferredInstallPrompt) {
@@ -1105,7 +1294,7 @@ html[data-aura-theme="white"] #auraWallpaperCanvas {
                 global._auraDeferredInstallPrompt.prompt();
                 const choice = await global._auraDeferredInstallPrompt.userChoice;
                 if (choice && choice.outcome === 'accepted') {
-                    setMsg('Installing AURA onto your Desktop & Start Menu... Double-click the AURA icon anytime!');
+                    setMsg('Installing AURA onto your Desktop & Start Menu... Double-click the AURA icon anytime.');
                 } else {
                     setMsg('Install cancelled. You can click Install AURA Desktop App anytime.');
                 }
@@ -1116,11 +1305,11 @@ html[data-aura-theme="white"] #auraWallpaperCanvas {
         const isMac = /mac/i.test(navigator.platform || '');
         const isMobile = /android|iphone|ipad/i.test(navigator.userAgent || '');
         if (isMobile) {
-            setMsg('On phone: Tap Browser Menu -> "Add to Home Screen" for mobile app, OR tap "Copy Laptop Link" to install on your PC/Laptop.');
+            setMsg('On phone: Tap Browser Menu -> "Add to Home Screen", OR tap "Copy Laptop Link" to install on your PC/Laptop.');
         } else if (isMac) {
-            setMsg('In Chrome/Edge: click the Install icon on the right side of the address bar (or File -> Add to Dock in Safari) to place AURA on your Desktop.');
+            setMsg('In Chrome/Edge: click the Install icon in the address bar (or File -> Add to Dock in Safari) to place AURA on your Desktop.');
         } else {
-            setMsg('In Chrome/Edge: click the Install App icon on the right side of the address bar (or Menu -> Cast, save, and share -> Install AURA) to place the official AURA icon directly on your Desktop!');
+            setMsg('In Chrome/Edge: click the Install App icon on the right side of the address bar (or Menu -> Install AURA) to place the official AURA icon directly on your Desktop.');
         }
     }
 
@@ -1129,7 +1318,7 @@ html[data-aura-theme="white"] #auraWallpaperCanvas {
         const note = document.getElementById('desktopOsModalNote');
         const note2 = document.getElementById('laptopCompanionNote');
         const done = function () {
-            const msg = 'Copied laptop install link: ' + link + ' — Open it in Chrome/Edge on your PC and click Install!';
+            const msg = 'Copied laptop install link: ' + link + ' — Open it in Chrome/Edge on your PC and click Install.';
             if (note) note.textContent = msg;
             if (note2) note2.textContent = msg;
         };
@@ -1186,14 +1375,33 @@ html[data-aura-theme="white"] #auraWallpaperCanvas {
             ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
             stream.getTracks().forEach(t => t.stop());
             const dataUrl = canvas.toDataURL('image/png');
-            box.innerHTML = `<div>Captured Safely via Browser Permission (${canvas.width}x${canvas.height} — zero local scripts)</div><img class="aura-os-shot-img" src="${dataUrl}" alt="Captured Screen">`;
-        } catch (err) {
+            box.innerHTML = `<div>Captured Safely via Browser Permission (${canvas.width}x${canvas.height})</div><img class="aura-os-shot-img" src="${dataUrl}" alt="Captured Screen">`;
+        } catch (_) {
             box.textContent = 'Screen capture cancelled by user.';
         }
     }
 
-    // Auto-open Desktop App Installer when arriving via Phone -> Laptop transfer link (?install=desktop)
+    // -----------------------------------------------------------------------
+    // BOOT & PUBLIC API
+    // -----------------------------------------------------------------------
+    function onAuthReady(authData) {
+        injectStyles();
+        if (!authData || !authData.user) return;
+        _v40Profile = authData.profile || {};
+        _v40Trial = (authData.byok && authData.byok.trial) || null;
+        if (_v40Profile.display_name && global.currentUser) {
+            global.currentUser.display_name = _v40Profile.display_name;
+            if (typeof global.updateUserUI === 'function') global.updateUserUI(global.currentUser);
+            if (typeof global.updateTimeGreeting === 'function') global.updateTimeGreeting();
+        }
+        const savedTheme = _v40Profile.theme || localStorage.getItem('aura_v40_theme') || 'obsidian';
+        applyFullAppTheme(savedTheme);
+    }
+
+    injectStyles();
     try {
+        const initTheme = localStorage.getItem('aura_v40_theme');
+        if (initTheme) applyFullAppTheme(initTheme);
         const params = new URLSearchParams(global.location.search || '');
         if (params.get('install') === 'desktop') {
             setTimeout(function () {
@@ -1202,20 +1410,36 @@ html[data-aura-theme="white"] #auraWallpaperCanvas {
         }
     } catch (_) {}
 
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+            closeWorkspaceGuide();
+            closePluginsModal();
+            closeAdminChat();
+            const g = document.getElementById(BYOK_GATE_ID);
+            if (g) g.classList.remove('open');
+        }
+    });
+
     global.AuraV40 = {
         onAuthReady: onAuthReady,
+        startNewMemberJourney: startNewMemberJourney,
         openOnboarding: openOnboarding,
-        maybeOpenPreLoginOnboarding: maybeOpenPreLoginOnboarding,
-        syncPreLoginDraftAfterAuth: syncPreLoginDraftAfterAuth,
-        openTour: function () { openOnboarding(5); },
-        closeOnboarding: closeOnboarding,
+        finishOnboarding: finishOnboarding,
         obStep: obStep,
-        pickObTheme: function (tid) { _v40ObSelectedTheme = tid; applyFullAppTheme(tid); renderOnboardingStep(); },
-        pickObWall: function (wid) {
-            _v40ObSelectedWall = wid;
-            if (typeof global.applyCuratedWallpaper === 'function') global.applyCuratedWallpaper(wid);
-            renderOnboardingStep();
+        onNameType: function (val) {
+            const p = document.getElementById('v43NamePreview');
+            const clean = String(val || '').trim();
+            if (p) p.textContent = clean ? `${timeGreetingPrefix()}, ${clean}` : `${timeGreetingPrefix()} — preview updates as you type`;
         },
+        pickObTheme: function (tid) { _obDraft.theme = tid; applyFullAppTheme(tid); renderQuestion(); },
+        pickObWall: function (wid) {
+            _obDraft.wallpaper = wid;
+            if (typeof global.applyCuratedWallpaper === 'function') global.applyCuratedWallpaper(wid);
+            renderQuestion();
+        },
+        openWorkspaceGuide: openWorkspaceGuide,
+        closeWorkspaceGuide: closeWorkspaceGuide,
+        openTour: openWorkspaceGuide,
         applyTheme: applyFullAppTheme,
         openPluginsModal: openPluginsModal,
         closePluginsModal: closePluginsModal,
@@ -1239,7 +1463,6 @@ html[data-aura-theme="white"] #auraWallpaperCanvas {
         runSafeBrowserScreenCapture: runSafeBrowserScreenCapture,
     };
 
-    // Global alias so legacy/inline onclick buttons work cleanly
     global.openAdminSupportChat = openAdminChat;
     global.openUniversalPluginsHub = openPluginsModal;
 })(window);

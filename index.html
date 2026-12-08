@@ -9547,11 +9547,9 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
 
             <div class="auth-error-banner" id="authStorageWarning" style="display: none; background: rgba(16, 185, 129, 0.12); border-color: rgba(16, 185, 129, 0.35); color: #6ee7b7; font-size: 12px;"></div>
 
-            <div style="margin-bottom: 10px; display:flex; gap:8px;">
-                <button type="button" id="btnAuthRunFirstSetup" onclick="if(window.AuraV40) AuraV40.openOnboarding(1, {preLogin:true})" style="flex:1; padding: 10px; background: #f4f4f5; border: 1px solid #f4f4f5; border-radius: 8px; color: #09090b; font-weight: 700; cursor: pointer; font-size: 12.5px; display: flex; align-items: center; justify-content: center; gap: 7px;">
-                    <span>First-Time Setup &amp; Guide</span>
-                </button>
-                <button type="button" id="btnGuestInstant" onclick="continueAsGuest()" style="flex:1; padding: 10px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 8px; color: #f4f4f5; font-weight: 600; cursor: pointer; font-size: 12.5px; display: flex; align-items: center; justify-content: center; gap: 7px;">
+            <div style="margin-bottom: 14px;">
+                <button type="button" id="btnGuestInstant" onclick="continueAsGuest()" style="width: 100%; padding: 11px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 8px; color: #f4f4f5; font-weight: 600; cursor: pointer; font-size: 13px; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s ease;">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
                     <span>Continue as Guest</span>
                 </button>
             </div>
@@ -11803,12 +11801,12 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                         }
                     }
 
-                    if (window.AuraV40 && typeof window.AuraV40.syncPreLoginDraftAfterAuth === 'function') {
-                        await window.AuraV40.syncPreLoginDraftAfterAuth();
-                    }
                     updateUserUI(currentUser);
                     authOverlay.style.display = 'none';
-                    if (window.AuraCinematicIntro && typeof window.AuraCinematicIntro.play === 'function') {
+                    if (authMode === 'register' && window.AuraV40 && typeof window.AuraV40.startNewMemberJourney === 'function') {
+                        // Exact new-member sequence: Create Account -> Q1..Q7 (1 by 1) -> 60s Intro Video -> Workspace Guidelines!
+                        window.AuraV40.startNewMemberJourney();
+                    } else if (window.AuraCinematicIntro && typeof window.AuraCinematicIntro.play === 'function') {
                         window.AuraCinematicIntro.play({
                             username: (currentUser && (currentUser.display_name || currentUser.username)) || u
                         });
@@ -11971,9 +11969,6 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                 localStorage.removeItem('aura_csrf_token');
             } catch (e) {}
             authOverlay.style.display = 'flex';
-            if (window.AuraV40 && typeof window.AuraV40.maybeOpenPreLoginOnboarding === 'function') {
-                window.AuraV40.maybeOpenPreLoginOnboarding();
-            }
             return false;
         }
 
@@ -22478,6 +22473,6 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
             }, 900);
         })();
     </script>
-    <script src="/aura_v40_launch.js?v=42"></script>
+    <script src="/aura_v40_launch.js?v=43"></script>
 </body>
 </html>
