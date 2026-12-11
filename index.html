@@ -13288,7 +13288,27 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                     council_mode: Boolean(window._auraCouncilModeEnabled),
                     arena_mode: Boolean(window._auraArenaModeEnabled),
                     swarm_mode: Boolean(window._auraSwarmModeEnabled),
-                    client_device: typeof getClientDeviceProfile === 'function' ? getClientDeviceProfile() : null
+                    client_device: typeof getClientDeviceProfile === 'function' ? getClientDeviceProfile() : null,
+                    client_history: (function () {
+                        try {
+                            const out = [];
+                            const rows = document.querySelectorAll('#chatArea .message-row');
+                            const slice = Array.from(rows).slice(-14);
+                            for (const r of slice) {
+                                const isU = r.classList.contains('user');
+                                const b = r.querySelector('.message-bubble');
+                                const t = b ? String(b.innerText || b.textContent || '').trim() : '';
+                                if (t && t !== 'Workspace actions resolved cleanly.' && !t.startsWith('High student traffic temporarily throttled')) {
+                                    out.push({ role: isU ? 'user' : 'assistant', content: t.slice(0, 1800) });
+                                }
+                            }
+                            // Remove the latest user bubble just appended for this turn so it isn't duplicated
+                            if (out.length && out[out.length - 1].role === 'user' && out[out.length - 1].content === text.trim().slice(0, 1800)) {
+                                out.pop();
+                            }
+                            return out;
+                        } catch (_e) { return []; }
+                    })()
                 });
 
                 const res = await apiFetch('/api/chat/stream', {

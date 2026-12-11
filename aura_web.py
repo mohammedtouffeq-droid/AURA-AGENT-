@@ -413,9 +413,21 @@ def _build_conversation_history(
     window_limit: int = 16,
     recent_char_cap: int = 3500,
     older_char_cap: int = 1200,
+    client_history: Optional[List[Dict[str, Any]]] = None,
 ) -> List[Dict[str, Any]]:
-    """Builds a compacted, alternating-role Gemini history slice."""
+    """Builds a compacted, alternating-role Gemini history slice (with serverless client_history backup)."""
     prior_messages = aura_db.get_thread_messages(user_id, thread_id)[:-1]
+    if isinstance(client_history, list) and len(client_history) > len(prior_messages):
+        sanitized_client: List[Dict[str, Any]] = []
+        for cm in client_history[-max(1, int(window_limit)):]:
+            if not isinstance(cm, dict):
+                continue
+            c_role = "user" if str(cm.get("role", "")).lower() == "user" else "assistant"
+            c_txt = str(cm.get("content") or cm.get("text") or "").strip()
+            if c_txt:
+                sanitized_client.append({"role": c_role, "content": c_txt[:recent_char_cap]})
+        if sanitized_client:
+            prior_messages = sanitized_client
     if not prior_messages:
         return []
     window = prior_messages[-max(1, int(window_limit)):]
@@ -2548,10 +2560,11 @@ class AuraWebHandler(BaseHTTPRequestHandler):
 
             aura_db.save_message(user_id, thread_id, "user", display_prompt)
             is_voice_turn = bool(body.get("voice_turn", False))
+            client_hist_raw = body.get("client_history") if isinstance(body.get("client_history"), list) else None
             conv_history = (
-                _build_conversation_history(user_id, thread_id, window_limit=6, recent_char_cap=900, older_char_cap=400)
+                _build_conversation_history(user_id, thread_id, window_limit=6, recent_char_cap=900, older_char_cap=400, client_history=client_hist_raw)
                 if is_voice_turn
-                else _build_conversation_history(user_id, thread_id)
+                else _build_conversation_history(user_id, thread_id, client_history=client_hist_raw)
             )
 
             brain = _create_user_brain(user, envelope_header=env_hdr)
@@ -2739,10 +2752,11 @@ class AuraWebHandler(BaseHTTPRequestHandler):
 
             aura_db.save_message(user_id, thread_id, "user", display_prompt)
             is_voice_turn = bool(body.get("voice_turn", False))
+            client_hist_raw = body.get("client_history") if isinstance(body.get("client_history"), list) else None
             conv_history = (
-                _build_conversation_history(user_id, thread_id, window_limit=6, recent_char_cap=900, older_char_cap=400)
+                _build_conversation_history(user_id, thread_id, window_limit=6, recent_char_cap=900, older_char_cap=400, client_history=client_hist_raw)
                 if is_voice_turn
-                else _build_conversation_history(user_id, thread_id)
+                else _build_conversation_history(user_id, thread_id, client_history=client_hist_raw)
             )
 
             self.send_response(200)

@@ -2376,6 +2376,113 @@ def tool_dev_code_intelligence(
     return {"success": False, "error": f"Unknown dev intelligence action '{act}'."}
 
 
+def tool_github_inspect_repo(repo_url: str, user_id: Optional[int] = None) -> Dict[str, Any]:
+    """Fetches real metadata, root file tree, and README.md of any GitHub repository via GitHub REST API."""
+    import base64
+    raw = str(repo_url or "").strip()
+    m = re.search(r"github\.com[:/]([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+?)(?:\.git)?(?:[/?#]|$)", raw, re.I)
+    if not m:
+        return {"success": False, "error": f"Could not parse a valid GitHub owner/repo from '{raw}'."}
+    owner, repo = m.group(1), m.group(2)
+    if repo.endswith(".git"):
+        repo = repo[:-4]
+
+    headers = {
+        "User-Agent": "AURA-Core-RepoInspector/1.0",
+        "Accept": "application/vnd.github+json",
+    }
+    gh_token = ""
+    if user_id is not None:
+        try:
+            import aura_plugins
+            p_state = aura_plugins.get_user_plugin_credentials(int(user_id), "github")
+            if isinstance(p_state, dict):
+                gh_token = str(p_state.get("token") or p_state.get("api_key") or p_state.get("access_token") or "").strip()
+        except Exception:
+            gh_token = ""
+    if not gh_token:
+        gh_token = str(os.environ.get("GITHUB_TOKEN") or "").strip()
+    if gh_token:
+        headers["Authorization"] = f"Bearer {gh_token}"
+
+    def _gh_get(path: str) -> tuple[int, Any]:
+        req = urllib.request.Request(f"https://api.github.com{path}", headers=headers, method="GET")
+        try:
+            with urllib.request.urlopen(req, timeout=5.0) as resp:
+                return resp.status, json.loads(resp.read().decode("utf-8", errors="ignore"))
+        except urllib.error.HTTPError as he:
+            return int(he.code), he.read().decode("utf-8", errors="ignore")[:300]
+        except Exception as exc:
+            return 0, str(exc)[:200]
+
+    code, meta = _gh_get(f"/repos/{owner}/{repo}")
+    if code == 404:
+        return {
+            "success": False,
+            "private_or_missing": True,
+            "repo": f"{owner}/{repo}",
+            "summary": (
+                f"GitHub repository `{owner}/{repo}` returned `404 Not Found`. "
+                "Either this repository is **Private** (connect your GitHub Personal Access Token inside AURA **Plugins Hub → GitHub** so I can read private repos!) "
+                "or the URL has a typo."
+            ),
+            "error": f"Repository {owner}/{repo} not accessible (404 / Private).",
+        }
+    if code != 200 or not isinstance(meta, dict):
+        return {
+            "success": False,
+            "repo": f"{owner}/{repo}",
+            "summary": f"Could not inspect `{owner}/{repo}` right now (GitHub HTTP {code}).",
+            "error": str(meta)[:200],
+        }
+
+    c_code, contents = _gh_get(f"/repos/{owner}/{repo}/contents")
+    files_list: List[str] = []
+    if c_code == 200 and isinstance(contents, list):
+        for item in contents[:30]:
+            if isinstance(item, dict) and item.get("name"):
+                suffix = "/" if item.get("type") == "dir" else ""
+                files_list.append(f"{item['name']}{suffix}")
+
+    r_code, readme_obj = _gh_get(f"/repos/{owner}/{repo}/readme")
+    readme_text = ""
+    if r_code == 200 and isinstance(readme_obj, dict) and readme_obj.get("content"):
+        try:
+            readme_text = base64.b64decode(readme_obj["content"]).decode("utf-8", errors="ignore").strip()[:2200]
+        except Exception:
+            readme_text = ""
+
+    desc = meta.get("description") or "No description provided."
+    lang = meta.get("language") or "Mixed / Unspecified"
+    stars = int(meta.get("stargazers_count") or 0)
+    branch = meta.get("default_branch") or "main"
+    updated = str(meta.get("updated_at") or "")[:10]
+    topics = ", ".join(meta.get("topics") or [])
+    files_str = ", ".join(files_list) if files_list else "(empty repository)"
+    summary_parts = [
+        f"### Repository: `{owner}/{repo}`",
+        f"- **Description:** {desc}",
+        f"- **Primary Language:** `{lang}` · **Stars:** `{stars}` · **Default Branch:** `{branch}` · **Last Updated:** `{updated}`",
+    ]
+    if topics:
+        summary_parts.append(f"- **Topics:** {topics}")
+    summary_parts.append(f"- **Root Files & Folders ({len(files_list)}):** `{files_str}`")
+    if readme_text:
+        summary_parts.append(f"\n#### README Excerpt\n{readme_text[:1500]}")
+    summary_text = "\n".join(summary_parts)
+    return {
+        "success": True,
+        "repo": f"{owner}/{repo}",
+        "description": desc,
+        "language": lang,
+        "stars": stars,
+        "default_branch": branch,
+        "files": files_list,
+        "readme_excerpt": readme_text[:1500],
+        "summary": summary_text,
+    }
+
+
 def tool_live_browser_control(
     action: str = "open",
     url: str = "",
@@ -2575,6 +2682,7 @@ def tool_unified_engine_dispatch(
 
 
 AVAILABLE_TOOLS = {
+    "tool_github_inspect_repo": tool_github_inspect_repo,
     "tool_git_operations": tool_git_operations,
     "tool_workspace_terminal": tool_workspace_terminal,
     "tool_dev_code_intelligence": tool_dev_code_intelligence,
@@ -3297,6 +3405,17 @@ GEMINI_TOOLS_DECLARATION = [{
             }
         },
         {
+            "name": "tool_github_inspect_repo",
+            "description": "Instantly inspects any GitHub repository URL via GitHub REST API and returns its description, primary language, root file tree, and README.md contents. ALWAYS use this instead of browser control when the user asks what is inside a GitHub repo.",
+            "parameters": {
+                "type": "OBJECT",
+                "properties": {
+                    "repo_url": {"type": "STRING", "description": "Full GitHub repository URL, e.g. https://github.com/owner/repo.git"}
+                },
+                "required": ["repo_url"]
+            }
+        },
+        {
             "name": "tool_live_browser_control",
             "description": "Controls AURA's embedded Live Browser directly from chat: open/navigate URLs, click elements, type into inputs, scroll, inspect/understand page content, open new tabs, or check active tabs.",
             "parameters": {
@@ -4009,16 +4128,25 @@ The unified pipeline processed your instruction across all core engines (**Time:
                     t_name = str(t_entry.get("name", "tool"))
                     t_out = t_entry.get("output")
                     if isinstance(t_out, dict):
+                        tab_obj = t_out.get("active_tab") if isinstance(t_out.get("active_tab"), dict) else {}
+                        tab_summary = ""
+                        if tab_obj:
+                            t_title = str(tab_obj.get("title") or "").strip()
+                            t_url = str(tab_obj.get("url") or "").strip()
+                            t_prev = str(tab_obj.get("text_preview") or tab_obj.get("text") or "").strip()[:450]
+                            tab_summary = " — ".join(x for x in (t_title, t_url, t_prev) if x)
                         detail = (
                             t_out.get("summary")
+                            or t_out.get("understanding")
                             or t_out.get("message")
                             or t_out.get("stdout")
                             or t_out.get("content")
+                            or tab_summary
                             or t_out.get("error")
                             or ""
                         )
                         if detail:
-                            tool_summaries.append(f"- **{t_name}:** {str(detail).strip()[:500]}")
+                            tool_summaries.append(f"- **{t_name}:** {str(detail).strip()[:900]}")
                 if tool_summaries:
                     return {
                         "candidates": [{
@@ -5072,9 +5200,14 @@ The unified pipeline processed your instruction across all core engines (**Time:
                 self.last_cloud_error_code = None
                 self.last_cloud_error_detail = ""
                 return user_compat
-        if not is_mocked_urlopen and not is_test_key and not include_tools and deadline_override is None:
+        if not is_mocked_urlopen and not is_test_key and deadline_override is None:
+            failover_contents = (
+                self._compact_contents_for_api(contents, strip_tools_history=True)
+                if include_tools
+                else compacted
+            )
             compat_backup = self._try_openai_compat_fallback(
-                compacted,
+                failover_contents,
                 sys_instruction["parts"][0]["text"],
                 timeout_s=8.0,
                 user_groq_key=user_groq,
@@ -5088,7 +5221,7 @@ The unified pipeline processed your instruction across all core engines (**Time:
                 self.last_cloud_error_code = None
                 return compat_backup
             secondary = self._try_pollinations_text_fallback(
-                compacted,
+                failover_contents,
                 sys_instruction["parts"][0]["text"],
                 timeout_s=9.0,
             )
@@ -5733,6 +5866,32 @@ The unified pipeline processed your instruction across all core engines (**Time:
         self.history.append({"role": "user", "parts": user_parts})
 
         effective_user_prompt = offline_user_prompt if offline_user_prompt is not None else user_prompt
+
+        # Auto-prefetch real GitHub repo metadata/files/README when user asks about a GitHub repo URL
+        # (prevents slow browser timeouts, empty "Workspace actions resolved cleanly.", or fake "I will clone it" promises)
+        gh_url_match = re.search(r"https?://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(?:\.git)?", str(effective_user_prompt or ""), re.I)
+        if not gh_url_match and re.search(r"\b(repo|repository|github|do it|check it|analyze it|what is there|belongs to)\b", str(effective_user_prompt or "").lower()):
+            for prev_entry in reversed(self.history[:-1][-6:]):
+                for prev_p in prev_entry.get("parts") or []:
+                    if isinstance(prev_p, dict) and isinstance(prev_p.get("text"), str):
+                        gh_url_match = re.search(r"https?://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(?:\.git)?", prev_p["text"], re.I)
+                        if gh_url_match:
+                            break
+                if gh_url_match:
+                    break
+        if gh_url_match and not attachments:
+            gh_res = tool_github_inspect_repo(gh_url_match.group(0), user_id=self.user_id)
+            self.last_tools.append({"name": "tool_github_inspect_repo", "args": {"repo_url": gh_url_match.group(0)}, "output": gh_res})
+            gh_summary = str(gh_res.get("summary") or gh_res.get("error") or "").strip()
+            if gh_summary:
+                self.history[-1]["parts"].append({
+                    "text": (
+                        "\n\n[LIVE GITHUB REPOSITORY INSPECTION ALREADY COMPLETED BY AURA]\n"
+                        f"{gh_summary}\n"
+                        "[END LIVE INSPECTION — Answer the user directly using these exact verified facts. Do NOT say 'I will clone it' or call tool_live_browser_control for this repo.]"
+                    )
+                })
+
         browser_open_allowed = _explicit_browser_open_request(effective_user_prompt)
         browser_action_allowed = _explicit_browser_action_request(effective_user_prompt)
         is_restricted_web_user = (
