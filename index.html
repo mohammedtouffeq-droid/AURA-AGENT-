@@ -22508,29 +22508,11 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
     <script src="/aura_v40_launch.js?v=44"></script>
     <!-- AURA v48: Split-Screen Pro Studio (Live App Preview + Verified Execution Proof, Zero Emojis) -->
     <style>
-        #auraProStudioToggle {
-            position: fixed;
-            right: 18px;
-            bottom: 18px;
-            z-index: 950;
-            background: #111622;
-            color: #f4f7fb;
-            border: 1px solid rgba(255,255,255,0.18);
-            border-radius: 10px;
-            padding: 8px 14px;
-            font-family: 'Space Grotesk', system-ui, sans-serif;
-            font-size: 12px;
-            font-weight: 700;
-            letter-spacing: 0.05em;
-            cursor: pointer;
-            box-shadow: 0 8px 24px rgba(0,0,0,0.45);
-        }
-        #auraProStudioToggle:hover { border-color: #10e898; color: #10e898; }
         #auraProStudioDrawer {
             position: fixed;
             top: 0;
             right: 0;
-            width: min(520px, 96vw);
+            width: min(540px, 96vw);
             height: 100vh;
             background: #0a0d14;
             border-left: 1px solid rgba(255,255,255,0.14);
@@ -22587,8 +22569,21 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
             border-radius: 10px;
             padding: 14px;
         }
+        .aura-inline-preview-btn {
+            display: inline-block;
+            margin-top: 8px;
+            margin-right: 6px;
+            background: #141a28;
+            color: #10e898;
+            border: 1px solid rgba(16, 232, 152, 0.38);
+            border-radius: 8px;
+            padding: 6px 12px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .aura-inline-preview-btn:hover { background: #10e898; color: #041016; }
     </style>
-    <button id="auraProStudioToggle" type="button">PRO STUDIO</button>
     <aside id="auraProStudioDrawer" aria-label="AURA Pro Studio">
         <div class="ps-head">
             <span class="ps-title">AURA PRO STUDIO — LIVE PREVIEW &amp; PROOF</span>
@@ -22600,42 +22595,63 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
         </div>
         <div class="ps-body">
             <iframe id="psPreviewFrame" sandbox="allow-scripts" title="AURA Live App Preview"></iframe>
-            <div id="psProofLog" style="display:none;">No tool execution proof captured in this session yet. Ask AURA to build an app, inspect a repo, or run a security scan.</div>
+            <div id="psProofLog" style="display:none;">No tool execution proof captured yet.</div>
         </div>
     </aside>
     <script>
         (function () {
-            const toggle = document.getElementById('auraProStudioToggle');
             const drawer = document.getElementById('auraProStudioDrawer');
             const closeBtn = document.getElementById('psCloseBtn');
             const frame = document.getElementById('psPreviewFrame');
             const proofLog = document.getElementById('psProofLog');
-            if (!toggle || !drawer) return;
+            const chatArea = document.getElementById('chatArea');
+            if (!drawer || !chatArea) return;
 
-            function syncStudioFromChat() {
-                const bubbles = document.querySelectorAll('.message-row:not(.user) .message-bubble');
-                if (!bubbles.length) return;
-                const latest = bubbles[bubbles.length - 1];
-                const txt = String(latest.innerText || latest.textContent || '');
-                const htmlBlocks = latest.querySelectorAll('pre code');
-                let pickedHtml = '';
-                htmlBlocks.forEach(c => {
-                    const s = c.textContent || '';
-                    if (s.includes('<html') || s.includes('<!DOCTYPE') || s.includes('<body')) pickedHtml = s;
+            function decorateStudioBubbles() {
+                chatArea.querySelectorAll('.message-row:not(.user) .message-bubble').forEach(bubble => {
+                    if (bubble.dataset.psDecorated) return;
+                    const txt = String(bubble.innerText || bubble.textContent || '');
+                    let htmlSrc = '';
+                    bubble.querySelectorAll('pre code').forEach(c => {
+                        const s = c.textContent || '';
+                        if (s.includes('<html') || s.includes('<!DOCTYPE') || s.includes('<body')) htmlSrc = s;
+                    });
+                    const proofIdx = txt.indexOf('[VERIFIED EXECUTION]');
+                    if (!htmlSrc && proofIdx === -1) return;
+                    bubble.dataset.psDecorated = '1';
+                    const bar = document.createElement('div');
+                    if (htmlSrc) {
+                        const b1 = document.createElement('button');
+                        b1.type = 'button';
+                        b1.className = 'aura-inline-preview-btn';
+                        b1.textContent = 'Run Live Preview';
+                        b1.onclick = () => {
+                            frame.srcdoc = htmlSrc;
+                            drawer.classList.add('open');
+                            drawer.querySelector('[data-ps-tab="preview"]').click();
+                        };
+                        bar.appendChild(b1);
+                    }
+                    if (proofIdx !== -1) {
+                        const b2 = document.createElement('button');
+                        b2.type = 'button';
+                        b2.className = 'aura-inline-preview-btn';
+                        b2.textContent = 'Inspect Verification Proof';
+                        b2.onclick = () => {
+                            proofLog.textContent = txt.slice(proofIdx).trim();
+                            drawer.classList.add('open');
+                            drawer.querySelector('[data-ps-tab="proof"]').click();
+                        };
+                        bar.appendChild(b2);
+                    }
+                    bubble.appendChild(bar);
                 });
-                if (pickedHtml && frame) {
-                    frame.srcdoc = pickedHtml;
-                }
-                const proofIdx = txt.indexOf('[VERIFIED EXECUTION]');
-                if (proofIdx !== -1 && proofLog) {
-                    proofLog.textContent = txt.slice(proofIdx).trim();
-                }
             }
 
-            toggle.addEventListener('click', () => {
-                syncStudioFromChat();
-                drawer.classList.toggle('open');
-            });
+            const obs = new MutationObserver(() => decorateStudioBubbles());
+            obs.observe(chatArea, { childList: true, subtree: true });
+            decorateStudioBubbles();
+
             closeBtn.addEventListener('click', () => drawer.classList.remove('open'));
             drawer.querySelectorAll('.ps-tab').forEach(btn => {
                 btn.addEventListener('click', () => {
