@@ -22506,5 +22506,147 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
         })();
     </script>
     <script src="/aura_v40_launch.js?v=44"></script>
+    <!-- AURA v48: Split-Screen Pro Studio (Live App Preview + Verified Execution Proof, Zero Emojis) -->
+    <style>
+        #auraProStudioToggle {
+            position: fixed;
+            right: 18px;
+            bottom: 18px;
+            z-index: 950;
+            background: #111622;
+            color: #f4f7fb;
+            border: 1px solid rgba(255,255,255,0.18);
+            border-radius: 10px;
+            padding: 8px 14px;
+            font-family: 'Space Grotesk', system-ui, sans-serif;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            cursor: pointer;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+        }
+        #auraProStudioToggle:hover { border-color: #10e898; color: #10e898; }
+        #auraProStudioDrawer {
+            position: fixed;
+            top: 0;
+            right: 0;
+            width: min(520px, 96vw);
+            height: 100vh;
+            background: #0a0d14;
+            border-left: 1px solid rgba(255,255,255,0.14);
+            z-index: 960;
+            display: none;
+            flex-direction: column;
+            box-shadow: -12px 0 40px rgba(0,0,0,0.65);
+        }
+        #auraProStudioDrawer.open { display: flex; }
+        .ps-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            background: #0f1420;
+        }
+        .ps-title {
+            font-family: 'Space Grotesk', system-ui, sans-serif;
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            color: #f4f7fb;
+        }
+        .ps-tabs { display: flex; gap: 6px; padding: 8px 16px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+        .ps-tab {
+            background: transparent;
+            border: 1px solid rgba(255,255,255,0.12);
+            color: #93a0b8;
+            border-radius: 8px;
+            padding: 6px 12px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .ps-tab.active { background: #10e898; color: #041016; border-color: #10e898; }
+        .ps-body { flex: 1; overflow: auto; padding: 12px; }
+        #psPreviewFrame {
+            width: 100%;
+            height: 100%;
+            min-height: 420px;
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 10px;
+            background: #ffffff;
+        }
+        #psProofLog {
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 12px;
+            line-height: 1.55;
+            color: #d6e0f0;
+            white-space: pre-wrap;
+            background: #06080d;
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 10px;
+            padding: 14px;
+        }
+    </style>
+    <button id="auraProStudioToggle" type="button">PRO STUDIO</button>
+    <aside id="auraProStudioDrawer" aria-label="AURA Pro Studio">
+        <div class="ps-head">
+            <span class="ps-title">AURA PRO STUDIO — LIVE PREVIEW &amp; PROOF</span>
+            <button id="psCloseBtn" type="button" style="background:none;border:1px solid rgba(255,255,255,0.18);color:#f4f7fb;border-radius:6px;padding:4px 10px;cursor:pointer;font-size:12px;">Close</button>
+        </div>
+        <div class="ps-tabs">
+            <button class="ps-tab active" data-ps-tab="preview" type="button">Live App Preview</button>
+            <button class="ps-tab" data-ps-tab="proof" type="button">Execution &amp; Security Proof</button>
+        </div>
+        <div class="ps-body">
+            <iframe id="psPreviewFrame" sandbox="allow-scripts" title="AURA Live App Preview"></iframe>
+            <div id="psProofLog" style="display:none;">No tool execution proof captured in this session yet. Ask AURA to build an app, inspect a repo, or run a security scan.</div>
+        </div>
+    </aside>
+    <script>
+        (function () {
+            const toggle = document.getElementById('auraProStudioToggle');
+            const drawer = document.getElementById('auraProStudioDrawer');
+            const closeBtn = document.getElementById('psCloseBtn');
+            const frame = document.getElementById('psPreviewFrame');
+            const proofLog = document.getElementById('psProofLog');
+            if (!toggle || !drawer) return;
+
+            function syncStudioFromChat() {
+                const bubbles = document.querySelectorAll('.message-row:not(.user) .message-bubble');
+                if (!bubbles.length) return;
+                const latest = bubbles[bubbles.length - 1];
+                const txt = String(latest.innerText || latest.textContent || '');
+                const htmlBlocks = latest.querySelectorAll('pre code');
+                let pickedHtml = '';
+                htmlBlocks.forEach(c => {
+                    const s = c.textContent || '';
+                    if (s.includes('<html') || s.includes('<!DOCTYPE') || s.includes('<body')) pickedHtml = s;
+                });
+                if (pickedHtml && frame) {
+                    frame.srcdoc = pickedHtml;
+                }
+                const proofIdx = txt.indexOf('[VERIFIED EXECUTION]');
+                if (proofIdx !== -1 && proofLog) {
+                    proofLog.textContent = txt.slice(proofIdx).trim();
+                }
+            }
+
+            toggle.addEventListener('click', () => {
+                syncStudioFromChat();
+                drawer.classList.toggle('open');
+            });
+            closeBtn.addEventListener('click', () => drawer.classList.remove('open'));
+            drawer.querySelectorAll('.ps-tab').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    drawer.querySelectorAll('.ps-tab').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    const isPrev = btn.dataset.psTab === 'preview';
+                    frame.style.display = isPrev ? 'block' : 'none';
+                    proofLog.style.display = isPrev ? 'none' : 'block';
+                });
+            });
+        })();
+    </script>
 </body>
 </html>
