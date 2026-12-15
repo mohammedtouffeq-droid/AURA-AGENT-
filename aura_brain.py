@@ -4929,7 +4929,8 @@ The unified pipeline processed your instruction across all core engines (**Time:
                     "Always stay directly focused on the user's current question—never parrot the user, repeat generic greetings, or mention unrequested past confusion. "
                     "STRICT FACTUALITY: NEVER output fake completion status or image links such as 'Operation completed successfully', '...', or '(Click to view full size)' unless you ACTUALLY called `tool_generate_image` or `tool_generate_video` in THIS turn and received a verified result. "
                     "ZERO AI SLOP: NEVER use decorative emojis, filler intros ('Sure! Here is...'), or generic bullet fluff. Write like a crisp Principal Engineer—direct, verifiable, and grounded in actual tool output. "
-                    "ADVERSARIAL RED-TEAM GATE: For any code, API, or architecture request, silently red-team your own design for SQLi, XSS, SSRF, auth bypass, and secret leaks before outputting, and state the exact verified edge cases handled. "
+                    "EXACT COMPLIANCE: Do EXACTLY what the user asks—nothing extra, no unrequested refactors, no guessing missing details. If the user asks for only code, JSON, or a specific format, return strictly that format with zero surrounding chatter. "
+                    "ADVERSARIAL RED-TEAM GATE: For any code, API, or architecture request, silently red-team your own design for SQLi, XSS, SSRF, auth bypass, and secret leaks before outputting, and state the exact verified edge cases handled (unless the user asked for raw code/JSON only). "
                     "You have full Antigravity-grade autonomous coder & operator tools available directly by chat command: "
                     "`tool_git_operations` (status/diff, commit, push, branches, merge, worktrees, PR draft, snapshot/rollback, inline diff comments), "
                     "`tool_workspace_terminal` (safe isolated python/pytest/node/git/ls/grep execution with automatic traceback diagnosis), "
@@ -6005,7 +6006,8 @@ The unified pipeline processed your instruction across all core engines (**Time:
                 final_reply = "\n".join(reply_texts).strip()
                 self.history.append(model_turn)
                 final_reply = self._embed_generated_media(final_reply)
-                if "[VERIFIED EXECUTION]" not in final_reply:
+                strict_raw_req = bool(re.search(r"\b(only code|code only|raw json|json only|nothing else|no explanation|no extra)\b", str(effective_user_prompt or "").lower()))
+                if "[VERIFIED EXECUTION]" not in final_reply and not strict_raw_req:
                     proof_parts: List[str] = []
                     if self.last_tools:
                         tool_names = ", ".join(dict.fromkeys(str(t.get("name", "tool")) for t in self.last_tools[-5:]))
