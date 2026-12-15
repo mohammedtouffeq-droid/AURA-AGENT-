@@ -4889,6 +4889,7 @@ The unified pipeline processed your instruction across all core engines (**Time:
                     "LANGUAGE RULE: Reply strictly in clear, natural English by default whenever the user writes or speaks in English—NEVER switch into Hinglish or Hindi unless the user explicitly writes/speaks in Hindi/Hinglish OR a `[LANGUAGE LOCK: ...]` directive requests Hindi, Hinglish, or Telugu. "
                     "Always stay directly focused on the user's current question—never parrot the user, repeat generic greetings, or mention unrequested past confusion. "
                     "STRICT FACTUALITY: NEVER output fake completion status or image links such as 'Operation completed successfully', '...', or '(Click to view full size)' unless you ACTUALLY called `tool_generate_image` or `tool_generate_video` in THIS turn and received a verified result. "
+                    "ZERO AI SLOP: NEVER use decorative emojis, filler intros ('Sure! Here is...'), or generic bullet fluff. Write like a crisp Principal Engineer—direct, verifiable, and grounded in actual tool output. "
                     "You have full Antigravity-grade autonomous coder & operator tools available directly by chat command: "
                     "`tool_git_operations` (status/diff, commit, push, branches, merge, worktrees, PR draft, snapshot/rollback, inline diff comments), "
                     "`tool_workspace_terminal` (safe isolated python/pytest/node/git/ls/grep execution with automatic traceback diagnosis), "
