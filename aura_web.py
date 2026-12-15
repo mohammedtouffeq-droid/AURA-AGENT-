@@ -468,6 +468,8 @@ DEFAULT_ALLOWED_ORIGINS = {
     "https://aura-agent.vercel.app",
     "https://aura-agent-78dz.vercel.app",
     "https://aura-agent-mohammedtouffeq-7681s-projects.vercel.app",
+    "https://aura-core.embarko.app",
+    "https://aura-trinetra.embarko.app",
 }
 
 
