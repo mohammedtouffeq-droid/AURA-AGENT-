@@ -8,12 +8,110 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="manifest" href="/manifest.json">
+    <link rel="agent-manifest" href="/agent-manifest.json">
     <link rel="icon" href="/api/pwa/icon.svg" type="image/svg+xml">
     <title>AURA Core | Autonomous Intelligence Workspace</title>
+    <script type="module" src="/site.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <style>
+        /* ---------------- Open Agentic Web Assistant Mount ---------------- */
+        .assistant {
+            margin: 28px auto 32px;
+            max-width: 960px;
+            width: 100%;
+            padding: 20px 22px;
+            border-radius: 16px;
+            background: rgba(18, 20, 28, 0.92);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            text-align: left;
+            color: #f4f5f7;
+        }
+        .assistant h2 {
+            margin: 0 0 6px;
+            font-size: 1.15rem;
+            font-weight: 600;
+            color: #f4f5f7;
+        }
+        .assistant p {
+            margin: 0 0 8px;
+            font-size: 0.9rem;
+            color: #cbd5e1;
+            line-height: 1.5;
+        }
+        .assistant .assistant-note,
+        .assistant #assistant-status {
+            font-size: 0.82rem;
+            color: #9ca3af;
+        }
+        #agent-app {
+            --ns-font: 'Inter', system-ui, sans-serif;
+            --ns-bg: #12141c;
+            --ns-fg: #f4f5f7;
+            --ns-primary: #1d4ed8;
+            --ns-accent: #2563eb;
+            --ns-border: rgba(255, 255, 255, 0.14);
+            --ns-panelbg: #161923;
+            --ns-msgbg: #1c202d;
+            --ns-muted: #9ca3af;
+            margin-top: 14px;
+        }
+        .assistant-panels {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 240px;
+            gap: 16px;
+            margin-top: 14px;
+        }
+        #agent-app.ns-composed-app [data-ns-slot="chat"] { height: 680px; }
+        #agent-app .ns-chat { background: var(--ns-bg); }
+        #agent-app input[type="checkbox"],
+        #agent-app input[type="radio"] { width: auto; }
+        #agent-app .ns-header { flex-wrap: wrap; }
+        #agent-app .ns-settings-body label { margin: 4px 0; font-weight: 400; }
+        #agent-app .ns-w-label { font-family: inherit; }
+        #agent-app .ns-widget label { margin: 0; }
+        #agent-app .ns-w-radio label,
+        #agent-app .ns-w-multi label,
+        #agent-app .ns-w-toggle { font-weight: 400; }
+        #agent-app .ns-w-toggle { font-size: 13px; }
+        #agent-app button { margin: 0; }
+        #agent-app .ns-w-choice { color: #1f2328; background: #f8fafc; }
+        #agent-app .ns-devtoggle:not(.on):hover,
+        #agent-app .ns-modal-close:hover { background: transparent; }
+        #agent-app .ns-w-choice:disabled:hover { background: #e2e8f0; }
+        #agent-app .ns-consent { background: #fffbeb; color: #1f2328; }
+        #agent-app .ns-msgs:has(.ns-consent-actions) > .ns-turn-status { display: none; }
+        #agent-app .ns-msg { overflow-wrap: break-word; }
+        #agent-app .ns-consent-actions { flex-wrap: wrap; }
+        #agent-app .ns-consent-actions button { white-space: nowrap; }
+        body > dialog h2 { margin: 0 0 12px; font: 700 1.25em system-ui, sans-serif; }
+        body > dialog button { margin-right: 8px; }
+        .assistant-review {
+            max-width: 640px;
+            width: 85%;
+            max-height: 85vh;
+            overflow: auto;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            padding: 24px;
+            font: 16px system-ui, sans-serif;
+            background: #12141c;
+            color: #f4f5f7;
+        }
+        .assistant-review dl { display: grid; grid-template-columns: fit-content(40%) 1fr; gap: 4px 16px; margin: 12px 0; }
+        .assistant-review dt { font-weight: 600; color: #e2e8f0; }
+        .assistant-review dd { margin: 0; overflow-wrap: anywhere; color: #cbd5e1; }
+        .assistant-review details { margin: 12px 0; }
+        .assistant-review pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+        .assistant-review button { padding: 8px 14px; border-radius: 8px; border: none; background: #1d4ed8; color: #ffffff; cursor: pointer; font-weight: 600; }
+        .assistant-review .assistant-decline { background: transparent; color: inherit; border: 1px solid currentColor; }
+        @media (max-width: 760px) {
+            .assistant-panels { grid-template-columns: 1fr; }
+            .assistant-review dl { grid-template-columns: 1fr; gap: 0; }
+            .assistant-review dd { margin-bottom: 8px; }
+        }
+
         /* ---------------- Minimalist Luxury Splash Screen ---------------- */
         #auraSplash {
             position: fixed;
@@ -408,7 +506,7 @@
                 grid-template-columns: 1fr !important;
             }
             .chat-stream-container {
-                padding: 16px 12px 140px 12px !important;
+                padding: 16px 12px 24px 12px !important;
             }
             .top-navbar {
                 padding: 0 14px !important;
@@ -476,11 +574,12 @@
 
         .chat-stream-container {
             flex: 1;
+            min-height: 0;
             overflow-y: auto;
             display: flex;
             flex-direction: column;
             align-items: center;
-            padding: 24px 20px 150px 20px;
+            padding: 24px 20px 28px 20px;
             transition: background 0.2s;
         }
 
@@ -756,17 +855,17 @@
             40% { transform: scale(1.1); opacity: 1; }
         }
 
-        /* ---------------- Floating Bottom Dock ---------------- */
+        /* ---------------- Bottom Input Dock ---------------- */
         .bottom-dock-wrapper {
-            position: absolute;
-            bottom: 0;
-            left: 0;
+            position: relative;
+            flex-shrink: 0;
             width: 100%;
             display: flex;
             flex-direction: column;
             align-items: center;
-            padding: 0 20px 16px 20px;
-            background: linear-gradient(180deg, rgba(9, 9, 11, 0) 0%, rgba(9, 9, 11, 0.94) 30%, rgba(9, 9, 11, 1) 100%);
+            padding: 10px 20px 16px 20px;
+            background: rgba(9, 9, 11, 0.96);
+            border-top: 1px solid rgba(255, 255, 255, 0.06);
             z-index: 10;
         }
 
@@ -7281,6 +7380,21 @@
                 </div>
 
             </div>
+
+            <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+                <h2 id="assistant-heading">Ask AURA Core (Open Agentic Web Assistant)</h2>
+                <p>Inspect active AURA Core engines and workspace state, run Red-Team static security audits on code snippets, queue engineering missions, or stamp verified release snapshots.</p>
+                <p class="assistant-note">Your messages and this page's data go directly to the AI provider configured in the settings below. You explicitly confirm any irreversible action before it runs.</p>
+                <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+                <div id="agent-app">
+                    <div data-ns-slot="header"></div>
+                    <div class="assistant-panels">
+                        <div data-ns-slot="chat"></div>
+                        <div data-ns-slot="agents"></div>
+                    </div>
+                    <div data-ns-slot="settings"></div>
+                </div>
+            </section>
         </div>
 
         <!-- Floating Bottom Input Dock (Antigravity-Style Model Left + JARVIS Right) -->
@@ -11972,7 +12086,8 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                 localStorage.removeItem('aura_auth_token');
                 localStorage.removeItem('aura_csrf_token');
             } catch (e) {}
-            authOverlay.style.display = 'flex';
+            // Keep public workspace & Open Agentic Web runtime accessible without blocking visitors on first load.
+            authOverlay.style.display = 'none';
             return false;
         }
 

@@ -1,0 +1,7 @@
+{
+  "protocol": "nsdeploy-agent-mcp/v1",
+  "network": "aura_core",
+  "front_man": "aura_front_agent",
+  "available": false,
+  "reason": "This is a static Open Agentic Web bundle; a public MCP facade requires a separate MCP server."
+}

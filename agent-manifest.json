@@ -1,0 +1,82 @@
+{
+  "brand": "AURA Core Agentic Network",
+  "networks": [
+    {
+      "name": "aura_core",
+      "front_man": "aura_front_agent",
+      "hocon": "./aura_core.network.json",
+      "description": "Ask AURA Core to inspect workspace capabilities, queue engineering missions, run static AST security audits, or stamp a verified release snapshot.",
+      "tags": [
+        "agentified-website",
+        "developer-tools",
+        "security-audit",
+        "autonomous-engineering"
+      ],
+      "sample_queries": [
+        "What engines and capabilities are active in AURA Core right now?",
+        "Save an engineering mission titled Ship Open Agentic Web Stage 1 under the security track.",
+        "Run a security audit on const x = eval(userInput); using the Red-Team specialist.",
+        "Stamp a release verification snapshot for Mission v48.4 as reviewer Mohd Ahmed.",
+        "Can you charge a credit card or execute shell commands on my bank account?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Local AURA agents and grounded workspace actions only."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "aura_core",
+    "front_man": "aura_front_agent",
+    "available": false,
+    "reason": "This is a static Open Agentic Web bundle; a public MCP facade requires a separate MCP server."
+  },
+  "theme": {
+    "primary": "#18181b"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "aura_core",
+        "front_man": "aura_front_agent",
+        "aliases": [
+          "aura_core",
+          "aura_front_agent"
+        ],
+        "url": "aura_core"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_aura_state",
+      "audit_code_security",
+      "save_workspace_mission",
+      "verify_release_snapshot"
+    ]
+  }
+}

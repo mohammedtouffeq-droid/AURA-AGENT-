@@ -2,16 +2,49 @@
   "version": 2,
   "headers": [
     {
-      "source": "/(.*)",
+      "source": "/((?!bridge/).*)",
       "headers": [
         { "key": "X-Content-Type-Options", "value": "nosniff" },
         { "key": "X-Frame-Options", "value": "DENY" },
         { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
         { "key": "Strict-Transport-Security", "value": "max-age=63072000; includeSubDomains; preload" },
         { "key": "Cross-Origin-Opener-Policy", "value": "same-origin" },
-        { "key": "Cross-Origin-Resource-Policy", "value": "same-origin" },
         { "key": "X-Permitted-Cross-Domain-Policies", "value": "none" },
         { "key": "Permissions-Policy", "value": "camera=(), geolocation=(), usb=(), bluetooth=()" }
+      ]
+    },
+    {
+      "source": "/bridge/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "Strict-Transport-Security", "value": "max-age=63072000; includeSubDomains; preload" },
+        { "key": "X-Permitted-Cross-Domain-Policies", "value": "none" },
+        { "key": "Permissions-Policy", "value": "camera=(), geolocation=(), usb=(), bluetooth=()" },
+        { "key": "Access-Control-Allow-Origin", "value": "*" },
+        { "key": "Access-Control-Allow-Methods", "value": "GET, HEAD, OPTIONS" },
+        { "key": "Cross-Origin-Resource-Policy", "value": "cross-origin" }
+      ]
+    },
+    {
+      "source": "/((?!agent-manifest\\.json|aura_core\\.network\\.json|aura_core\\.hocon|links\\.json|agent-mcp\\.json|\\.well-known/|bridge/|runtime/|site\\.js|site-actions\\.js|aura-agentic-api\\.js).*)",
+      "headers": [
+        { "key": "Cross-Origin-Resource-Policy", "value": "same-origin" }
+      ]
+    },
+    {
+      "source": "/(agent-manifest\\.json|aura_core\\.network\\.json|aura_core\\.hocon|links\\.json|agent-mcp\\.json|\\.well-known/.*|runtime/.*|site\\.js|site-actions\\.js|aura-agentic-api\\.js)",
+      "headers": [
+        { "key": "Access-Control-Allow-Origin", "value": "*" },
+        { "key": "Access-Control-Allow-Methods", "value": "GET, HEAD, OPTIONS" },
+        { "key": "Cross-Origin-Resource-Policy", "value": "cross-origin" },
+        { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }
+      ]
+    },
+    {
+      "source": "/runtime/sandbox-worker\\.js",
+      "headers": [
+        { "key": "Content-Security-Policy", "value": "default-src 'none'; script-src blob:; connect-src 'none'; worker-src 'none'" }
       ]
     },
     {
@@ -35,7 +68,7 @@
       "destination": "/api/index?__aura_path__=/$1"
     },
     {
-      "source": "/((?!api/|v1/|manifest\\.json|sw\\.js|aura_wallpapers\\.js|aura_offline_mobile\\.js|aura_work_ide\\.js|aura_cinematic_intro\\.js|aura_ultra_100\\.js|aura_v40_launch\\.js|wp_hacker_blue\\.jpg|wp_hacker_green\\.jpg|remote|admin).*)",
+      "source": "/((?!api/|v1/|manifest\\.json|sw\\.js|aura_wallpapers\\.js|aura_offline_mobile\\.js|aura_work_ide\\.js|aura_cinematic_intro\\.js|aura_ultra_100\\.js|aura_v40_launch\\.js|wp_hacker_blue\\.jpg|wp_hacker_green\\.jpg|remote|admin|agent-manifest\\.json|aura_core\\.network\\.json|aura_core\\.hocon|links\\.json|agent-mcp\\.json|\\.well-known/|bridge/|runtime/|site\\.js|site-actions\\.js|aura-agentic-api\\.js).*)",
       "destination": "/index.html"
     }
   ]

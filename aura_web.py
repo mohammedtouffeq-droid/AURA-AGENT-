@@ -771,6 +771,71 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                 return True
         return False
 
+    def _serve_agentic_web_asset(self, path: str) -> bool:
+        """Serve public Open Agentic Web manifest, runtime, and bridge assets safely."""
+        exact_files = {
+            "/agent-manifest.json",
+            "/aura_core.network.json",
+            "/aura_core.hocon",
+            "/links.json",
+            "/agent-mcp.json",
+            "/site.js",
+            "/site-actions.js",
+            "/aura-agentic-api.js",
+        }
+        allowed_prefixes = ("/.well-known/", "/bridge/", "/runtime/")
+        if path not in exact_files and not path.startswith(allowed_prefixes):
+            return False
+
+        rel = path.lstrip("/")
+        if not rel or ".." in rel.split("/"):
+            return False
+
+        root_resolved = ROOT.resolve()
+        asset_file = (ROOT / rel).resolve()
+        try:
+            asset_file.relative_to(root_resolved)
+        except ValueError:
+            return False
+        if not asset_file.exists() or not asset_file.is_file():
+            return False
+
+        ext_types = {
+            ".json": "application/json; charset=utf-8",
+            ".js": "application/javascript; charset=utf-8",
+            ".mjs": "application/javascript; charset=utf-8",
+            ".html": "text/html; charset=utf-8",
+            ".css": "text/css; charset=utf-8",
+            ".hocon": "text/plain; charset=utf-8",
+            ".md": "text/markdown; charset=utf-8",
+            ".svg": "image/svg+xml; charset=utf-8",
+        }
+        ctype = ext_types.get(asset_file.suffix.lower())
+        if not ctype:
+            return False
+
+        data = asset_file.read_bytes()
+        self.send_response(200)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "public, max-age=0, must-revalidate")
+        self.send_header("Connection", "close")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        if not path.startswith("/bridge/"):
+            self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
+        self.send_header("Cross-Origin-Resource-Policy", "cross-origin")
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, HEAD, OPTIONS")
+        if path == "/runtime/sandbox-worker.js":
+            self.send_header(
+                "Content-Security-Policy",
+                "default-src 'none'; script-src blob:; connect-src 'none'; worker-src 'none'",
+            )
+        self.end_headers()
+        self.wfile.write(data)
+        return True
+
     def do_GET(self):
         try:
             self._handle_get()
@@ -796,6 +861,9 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                 self.wfile.write(data)
             else:
                 self._send_json({"success": False, "error": "index.html not found"}, status=404)
+
+        elif self._serve_agentic_web_asset(path):
+            return
 
         elif path in ("/admin", "/admin.html"):
             admin_file = ROOT / "admin.html"

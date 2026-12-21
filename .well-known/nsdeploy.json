@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "aura_core",
+      "front_man": "aura_front_agent",
+      "aliases": [
+        "aura_core",
+        "aura_front_agent"
+      ],
+      "url": "aura_core"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}
