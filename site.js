@@ -38,6 +38,12 @@ export class AssistantMount {
       AssistantMount.defaultConsent = booted.engine.onConsent;
       booted.engine.onConsent = AssistantMount.consent;
       const needsKey = AssistantMount.needsKey(booted.engine);
+      if (needsKey) {
+        const settingsDetails = document.querySelector("#agent-app details.ns-settings");
+        if (settingsDetails) {
+          settingsDetails.open = true;
+        }
+      }
       if (status) {
         status.textContent = needsKey
           ? "Agentic Web runtime ready. Add an AI provider key in Model Settings below to chat."
