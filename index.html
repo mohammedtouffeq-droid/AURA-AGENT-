@@ -18,6 +18,8 @@
     <link rel="preload" href="/agent-manifest.json" as="fetch" crossorigin>
     <link rel="preload" href="/aura_core.network.json" as="fetch" crossorigin>
     <script type="module" src="/site.js"></script>
+    <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+    <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -9671,7 +9673,11 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
 
             <div class="auth-error-banner" id="authStorageWarning" style="display: none; background: rgba(16, 185, 129, 0.12); border-color: rgba(16, 185, 129, 0.35); color: #6ee7b7; font-size: 12px;"></div>
 
-            <div style="margin-bottom: 14px;">
+            <div style="display:flex; flex-direction:column; gap:8px; margin-bottom: 14px;">
+                <button type="button" id="btnGoogleSignIn" onclick="signInWithGoogle()" style="width: 100%; padding: 11px; background: #ffffff; border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 8px; color: #111827; font-weight: 600; cursor: pointer; font-size: 13px; display: flex; align-items: center; justify-content: center; gap: 9px; transition: all 0.2s ease;">
+                    <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/></svg>
+                    <span>Continue with Google</span>
+                </button>
                 <button type="button" id="btnGuestInstant" onclick="continueAsGuest()" style="width: 100%; padding: 11px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 8px; color: #f4f4f5; font-weight: 600; cursor: pointer; font-size: 13px; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s ease;">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
                     <span>Continue as Guest</span>
@@ -11760,6 +11766,121 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
             authOverlay.style.display = 'none';
         }
 
+        let _firebaseAuthInitialized = false;
+        async function _initFirebaseAuth() {
+            if (_firebaseAuthInitialized && window.firebase && firebase.apps && firebase.apps.length) {
+                return true;
+            }
+            if (!window.firebase || typeof firebase.initializeApp !== 'function') {
+                return false;
+            }
+            try {
+                const res = await fetch('/api/auth/firebase_config', { credentials: 'same-origin' });
+                const data = await safeParseJson(res);
+                if (!res.ok || !data || !data.enabled || !data.config) {
+                    return false;
+                }
+                if (!firebase.apps || !firebase.apps.length) {
+                    firebase.initializeApp(data.config);
+                }
+                _firebaseAuthInitialized = true;
+                return true;
+            } catch (_) {
+                return false;
+            }
+        }
+
+        async function _exchangeFirebaseToken(idToken) {
+            const localVaultPayload = await loadIsolatedUserVault((currentUser && currentUser.username) || '');
+            const res = await fetch('/api/auth/firebase', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    id_token: idToken,
+                    vault_backup: localVaultPayload,
+                    device_label: detectClientDeviceLabel(),
+                }),
+            });
+            const data = await safeParseJson(res);
+            if (!res.ok || !data || !data.success || !data.token) {
+                throw new Error((data && data.error) || 'Google sign-in verification failed.');
+            }
+            authToken = data.token;
+            csrfToken = data.csrf_token || '';
+            currentUser = data.user;
+            try {
+                localStorage.setItem('aura_auth_token', authToken);
+                if (csrfToken) localStorage.setItem('aura_csrf_token', csrfToken);
+            } catch (_) {}
+            if (currentUser && currentUser.username && data.account_proof) {
+                saveAccountProof(currentUser.username, data.account_proof);
+            }
+            if (data.user_vault) {
+                await saveUserVault(data.user_vault);
+            }
+            updateUserUI(currentUser);
+            authOverlay.style.display = 'none';
+            cachedThreads = [];
+            lastDeletedThreadIds.clear();
+            restoreScopedActiveThread(currentUser.username);
+            await refreshActiveModelLabel();
+            await loadThreads(true);
+            if (currentThreadId) await loadThreadMessages(currentThreadId);
+            startPermissionPolling();
+            return true;
+        }
+
+        async function signInWithGoogle() {
+            const btn = document.getElementById('btnGoogleSignIn');
+            if (authErrorMsg) authErrorMsg.style.display = 'none';
+            const oldHtml = btn ? btn.innerHTML : '';
+            if (btn) {
+                btn.disabled = true;
+                btn.textContent = 'Connecting to Google...';
+            }
+            try {
+                const ready = await _initFirebaseAuth();
+                if (!ready) {
+                    throw new Error('Google Sign-In is still initializing or not configured.');
+                }
+                const provider = new firebase.auth.GoogleAuthProvider();
+                provider.setCustomParameters({ prompt: 'select_account' });
+                await firebase.auth().signInWithRedirect(provider);
+            } catch (err) {
+                if (authErrorMsg) {
+                    authErrorMsg.textContent = err && err.message ? err.message : 'Google Sign-In failed.';
+                    authErrorMsg.style.display = 'block';
+                }
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = oldHtml;
+                }
+            }
+        }
+
+        async function _completeFirebaseRedirect() {
+            try {
+                const ready = await _initFirebaseAuth();
+                if (!ready || typeof firebase.auth !== 'function') return false;
+                const result = await firebase.auth().getRedirectResult();
+                if (result && result.user) {
+                    const idToken = await result.user.getIdToken();
+                    if (idToken) {
+                        await _exchangeFirebaseToken(idToken);
+                        return true;
+                    }
+                }
+            } catch (err) {
+                if (authErrorMsg) {
+                    authErrorMsg.textContent = err && err.message ? err.message : 'Could not complete Google Sign-In.';
+                    authErrorMsg.style.display = 'block';
+                    if (authOverlay) authOverlay.style.display = 'flex';
+                }
+            }
+            return false;
+        }
+
         async function continueAsGuest(opts = {}) {
             const preserveConversation = Boolean(opts && opts.preserveConversation);
             const guestUser = 'guest_' + Math.random().toString(36).substring(2, 7) + Date.now().toString(36).slice(-3);
@@ -12650,7 +12771,8 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
         window.addEventListener('DOMContentLoaded', async () => {
             setTimeout(_dismissAuraSplash, 380);
 
-            const authed = await verifyAuth();
+            const googleAuthed = await _completeFirebaseRedirect();
+            const authed = googleAuthed || await verifyAuth();
             _dismissAuraSplash();
             if (authed) {
                 await refreshActiveModelLabel();
@@ -17364,6 +17486,26 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
             if (ring) ring.style.display = enabled ? 'block' : 'none';
             if (bar) bar.style.display = enabled ? 'block' : 'none';
         }
+
+        (function initScrollWallpaperParallax() {
+            const scroller = document.getElementById('chatContainer');
+            if (!scroller) return;
+            scroller.addEventListener('scroll', () => {
+                const maxScroll = Math.max(1, scroller.scrollHeight - scroller.clientHeight);
+                const progress = Math.min(1, Math.max(0, scroller.scrollTop / maxScroll));
+                const rootStyle = document.documentElement.style;
+                rootStyle.setProperty('--space-scroll-progress', progress.toFixed(4));
+                rootStyle.setProperty('--space-orbital-angle', `${(progress * 110).toFixed(1)}deg`);
+                const bar = document.getElementById('spaceScrollProgressBar');
+                if (bar) bar.style.width = `${(progress * 100).toFixed(1)}%`;
+                const wpLayer = document.getElementById('auraWallpaperLayer');
+                if (wpLayer) {
+                    const motionScale = Number(localStorage.getItem('aura_wallpaper_scroll_motion') || '1') || 1;
+                    const shiftY = -(progress * 18 * motionScale);
+                    wpLayer.style.transform = `translate3d(0, ${shiftY.toFixed(2)}px, 0) scale(${(1.03 + progress * 0.025).toFixed(4)})`;
+                }
+            }, { passive: true });
+        })();
 
         (function initSovereignV5OverlayBindings() {
             updateTimeGreeting();

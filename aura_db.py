@@ -1018,6 +1018,108 @@ def register_user(username: str, password: str, device_label: str = "") -> Dict[
         conn.close()
 
 
+def login_or_register_oauth_user(
+    email: str,
+    display_name: str,
+    provider_uid: str,
+    vault_backup: Optional[Dict[str, Any]] = None,
+    device_label: str = "",
+) -> Dict[str, Any]:
+    """Authenticate or provision an isolated AURA user from a verified Firebase Google token."""
+    clean_email = str(email or "").strip().lower()
+    clean_uid = str(provider_uid or "").strip()
+    if not clean_email or "@" not in clean_email or not clean_uid:
+        return {"success": False, "error": "Verified Google account email and UID are required."}
+
+    uid_digest = hashlib.sha256(clean_uid.encode("utf-8")).hexdigest()[:12]
+    username = f"google_{uid_digest}"
+    pretty_name = str(display_name or "").strip()[:64] or clean_email.split("@", 1)[0].capitalize()
+    now_ts = time.time()
+    clean_dev = str(device_label or "").strip()[:80]
+
+    conn = get_connection()
+    c = conn.cursor()
+    try:
+        c.execute(
+            "SELECT id, username, password_hash, salt, display_name, settings_json, COALESCE(role, 'user') as role, COALESCE(is_banned, 0) as is_banned, COALESCE(ban_reason, '') as ban_reason FROM users WHERE username = ?",
+            (username,),
+        )
+        row = c.fetchone()
+        is_new_user = False
+
+        if row:
+            if int(row["is_banned"] or 0) == 1:
+                reason = str(row["ban_reason"] or "").strip()
+                detail = f" Reason: {reason}." if reason else ""
+                return {
+                    "success": False,
+                    "banned": True,
+                    "error": f"This AURA account has been suspended by the administrator.{detail}",
+                }
+            user_id = int(row["id"])
+            role = str(row["role"] or "user")
+            hashed = str(row["password_hash"])
+            salt = str(row["salt"])
+            c.execute(
+                "UPDATE users SET display_name = ?, last_login_at = ?, last_seen_at = ?, login_count = COALESCE(login_count, 0) + 1, last_device = ? WHERE id = ?",
+                (pretty_name, now_ts, now_ts, clean_dev, user_id),
+            )
+        else:
+            is_new_user = True
+            random_pw = secrets.token_urlsafe(32)
+            hashed, salt = hash_password(random_pw)
+            settings_obj = {
+                "oauth_provider": "firebase_google",
+                "oauth_uid": clean_uid,
+                "email": clean_email,
+            }
+            c.execute(
+                """
+                INSERT INTO users (username, password_hash, salt, display_name, settings_json, role, last_login_at, last_seen_at, login_count, last_device)
+                VALUES (?, ?, ?, ?, ?, 'user', ?, ?, 1, ?)
+                """,
+                (username, hashed, salt, pretty_name, json.dumps(settings_obj), now_ts, now_ts, clean_dev),
+            )
+            user_id = int(c.lastrowid)
+            role = "user"
+            default_thread_id = f"th_{secrets.token_hex(8)}"
+            c.execute(
+                "INSERT INTO threads (id, user_id, title, is_pinned) VALUES (?, ?, ?, 1)",
+                (default_thread_id, user_id, "Welcome & Overview"),
+            )
+
+        token, expires_at = _issue_signed_session_token(user_id, username, pretty_name, role)
+        c.execute("INSERT INTO auth_sessions (token, user_id, expires_at) VALUES (?, ?, ?)", (token, user_id, expires_at))
+        conn.commit()
+
+        vault_restored = False
+        if vault_backup and isinstance(vault_backup, dict):
+            try:
+                vault_restored = bool(restore_user_vault(vault_backup, authenticated_user_id=user_id))
+            except Exception:
+                vault_restored = False
+
+        return {
+            "success": True,
+            "token": token,
+            "account_proof": _issue_account_proof(username, hashed, salt),
+            "is_new_user": is_new_user,
+            "vault_restored": vault_restored,
+            "user": {
+                "id": user_id,
+                "username": username,
+                "display_name": pretty_name,
+                "email": clean_email,
+                "role": role,
+                "auth_provider": "google",
+            },
+        }
+    except Exception as e:
+        return {"success": False, "error": str(e)}
+    finally:
+        conn.close()
+
+
 def login_user(
     username: str,
     password: str,

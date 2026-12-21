@@ -488,7 +488,7 @@ def _get_allowed_origins() -> set:
 
 CSP_HEADER_VALUE = (
     "default-src 'self'; "
-    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net blob:; "
+    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://www.gstatic.com blob:; "
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; "
     "font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net data:; "
     "img-src 'self' data: blob: https:; "
@@ -1076,6 +1076,27 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                 "success": True,
                 "serverless": bool(os.environ.get("VERCEL")),
                 "servers": servers,
+            })
+
+        elif path == "/api/auth/firebase_config":
+            fb_api_key = os.environ.get("FIREBASE_WEB_API_KEY", "").strip()
+            fb_auth_domain = os.environ.get("FIREBASE_AUTH_DOMAIN", "").strip()
+            fb_project_id = os.environ.get("FIREBASE_PROJECT_ID", "").strip()
+            fb_storage_bucket = os.environ.get("FIREBASE_STORAGE_BUCKET", "").strip()
+            fb_sender_id = os.environ.get("FIREBASE_MESSAGING_SENDER_ID", "").strip()
+            fb_app_id = os.environ.get("FIREBASE_APP_ID", "").strip()
+            enabled = bool(fb_api_key and fb_auth_domain and fb_project_id and fb_app_id)
+            self._send_json({
+                "success": True,
+                "enabled": enabled,
+                "config": {
+                    "apiKey": fb_api_key,
+                    "authDomain": fb_auth_domain,
+                    "projectId": fb_project_id,
+                    "storageBucket": fb_storage_bucket,
+                    "messagingSenderId": fb_sender_id,
+                    "appId": fb_app_id,
+                } if enabled else None,
             })
 
         elif path == "/api/auth/me":
@@ -2305,6 +2326,65 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                     status = 401
                     aura_db.record_security_event("login_failed", "low", self._get_client_ip(), username[:48], "Invalid credentials")
                 self._send_json(res, status=status)
+
+        elif path == "/api/auth/firebase":
+            if not _check_ip_rate_limit(self._get_client_ip(), "firebase_auth", max_hits=30, window_sec=300.0):
+                self._send_json({"success": False, "error": "Too many Google sign-in attempts. Please wait a moment."}, status=429)
+                return
+            fb_api_key = os.environ.get("FIREBASE_WEB_API_KEY", "").strip()
+            if not fb_api_key:
+                self._send_json({"success": False, "error": "Firebase Google Auth is not configured on this server."}, status=503)
+                return
+            id_token = str(body.get("id_token", "") or "").strip()
+            if not id_token or len(id_token) < 20:
+                self._send_json({"success": False, "error": "Missing or invalid Firebase ID token."}, status=400)
+                return
+            try:
+                lookup_resp = requests.post(
+                    f"https://identitytoolkit.googleapis.com/v1/accounts:lookup?key={fb_api_key}",
+                    json={"idToken": id_token},
+                    timeout=10,
+                )
+                if lookup_resp.status_code != 200:
+                    self._send_json({"success": False, "error": "Google sign-in verification failed."}, status=401)
+                    return
+                lookup_data = lookup_resp.json() or {}
+                fb_users = lookup_data.get("users") or []
+                if not fb_users or not isinstance(fb_users[0], dict):
+                    self._send_json({"success": False, "error": "No verified Google user found for this token."}, status=401)
+                    return
+                fb_user = fb_users[0]
+                if not fb_user.get("emailVerified"):
+                    self._send_json({"success": False, "error": "Please verify your Google email address before signing in."}, status=403)
+                    return
+                fb_uid = str(fb_user.get("localId") or "").strip()
+                fb_email = str(fb_user.get("email") or "").strip().lower()
+                fb_name = str(fb_user.get("displayName") or "").strip()
+                vault_backup = body.get("vault_backup") if isinstance(body.get("vault_backup"), dict) else None
+                dev_label = self._detect_device_label(body)
+                res = aura_db.login_or_register_oauth_user(
+                    email=fb_email,
+                    display_name=fb_name,
+                    provider_uid=fb_uid,
+                    vault_backup=vault_backup,
+                    device_label=dev_label,
+                )
+                res["storage_status"] = aura_db.get_storage_status()
+                if res.get("success") and res.get("token"):
+                    uid = int(res["user"]["id"])
+                    _resolve_workspace_dir(uid)
+                    res["csrf_token"] = aura_db.compute_csrf_token(res["token"])
+                    res["user_vault"] = aura_db.export_user_vault(uid)
+                    extra = [("Set-Cookie", self._build_session_cookie(res["token"]))]
+                    ap_cookie = self._build_updated_account_proof_cookie(res["user"]["username"], res.get("account_proof", ""))
+                    if ap_cookie:
+                        extra.append(("Set-Cookie", ap_cookie))
+                    self._send_json(res, status=200, extra_headers=extra)
+                else:
+                    status = 403 if res.get("banned") else 400
+                    self._send_json(res, status=status)
+            except Exception as exc:
+                self._send_json({"success": False, "error": f"Firebase verification error: {exc}"}, status=502)
 
         elif path == "/api/auth/restore_vault":
             user = self._get_auth_user(body)
