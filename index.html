@@ -11,6 +11,12 @@
     <link rel="agent-manifest" href="/agent-manifest.json">
     <link rel="icon" href="/api/pwa/icon.svg" type="image/svg+xml">
     <title>AURA Core | Autonomous Intelligence Workspace</title>
+    <link rel="modulepreload" href="/site.js">
+    <link rel="modulepreload" href="/runtime/index.js">
+    <link rel="modulepreload" href="/runtime/engine.js">
+    <link rel="modulepreload" href="/runtime/ui.js">
+    <link rel="preload" href="/agent-manifest.json" as="fetch" crossorigin>
+    <link rel="preload" href="/aura_core.network.json" as="fetch" crossorigin>
     <script type="module" src="/site.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -7063,11 +7069,11 @@
                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#93c5fd" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
                             <span>Admin Page</span>
                         </button>
-                        <button type="button" class="sb-tool-chip" onclick="openNotificationsDrawer('byok'); closeMobileSidebar();" title="Connect Personal API Key &amp; View Notifications">
+                        <button type="button" class="sb-tool-chip" onclick="openNotificationsDrawer('byok'); closeMobileSidebar();" title="Connect Personal Key Vault &amp; View Notifications">
                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#e5c17b" stroke-width="2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
-                            <span>API Keys</span>
+                            <span>Key Vault</span>
                         </button>
-                        <button type="button" class="sb-tool-chip" id="auraV44CreditBadge" onclick="if(window.AuraV40) AuraV40.openByokRequiredModal(); closeMobileSidebar();" title="Shared Compute Credits — Bigger tasks use more credits. Attach your free personal API key for unlimited use.">
+                        <button type="button" class="sb-tool-chip" id="auraV44CreditBadge" onclick="if(window.AuraV40) AuraV40.openByokRequiredModal(); closeMobileSidebar();" title="Shared Compute Credits — Bigger tasks use more credits. Attach your free personal key for unlimited use.">
                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
                             <span id="auraV44CreditTxt">Credits</span>
                         </button>
