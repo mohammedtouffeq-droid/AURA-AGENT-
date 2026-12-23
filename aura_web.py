@@ -22,7 +22,9 @@ import sys
 import tempfile
 import threading
 import time
+import urllib.error
 import urllib.parse
+import urllib.request
 import zlib
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -577,12 +579,12 @@ class AuraWebHandler(BaseHTTPRequestHandler):
             path = parsed_url.path
         return path, query
 
-    def _apply_security_and_cors_headers(self) -> None:
+    def _apply_security_and_cors_headers(self, allow_popups: bool = False) -> None:
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "DENY")
         self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
         self.send_header("Permissions-Policy", "camera=(), geolocation=(), usb=(), bluetooth=()")
-        self.send_header("Cross-Origin-Opener-Policy", "same-origin")
+        self.send_header("Cross-Origin-Opener-Policy", "same-origin-allow-popups" if allow_popups else "same-origin")
         self.send_header("Cross-Origin-Resource-Policy", "same-origin")
         self.send_header("X-Permitted-Cross-Domain-Policies", "none")
         if bool(os.environ.get("VERCEL")) or (self.headers.get("X-Forwarded-Proto", "").lower() == "https"):
@@ -856,7 +858,7 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                 self.send_header("Content-Length", str(len(data)))
                 self.send_header("Cache-Control", "no-cache, must-revalidate")
                 self.send_header("Connection", "close")
-                self._apply_security_and_cors_headers()
+                self._apply_security_and_cors_headers(allow_popups=True)
                 self.end_headers()
                 self.wfile.write(data)
             else:
@@ -949,7 +951,7 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                 self.send_header("Content-Length", str(len(png_bytes)))
                 self.send_header("Cache-Control", "public, max-age=86400")
                 self.send_header("Connection", "close")
-                self._apply_security_and_cors_headers()
+                self._apply_security_and_cors_headers(allow_popups=True)
                 self.end_headers()
                 self.wfile.write(png_bytes)
                 return
@@ -964,7 +966,7 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                 self.send_header("Content-Type", "image/svg+xml; charset=utf-8")
                 self.send_header("Content-Length", str(len(svg_data)))
                 self.send_header("Connection", "close")
-                self._apply_security_and_cors_headers()
+                self._apply_security_and_cors_headers(allow_popups=True)
                 self.end_headers()
                 self.wfile.write(svg_data)
                 return
@@ -982,7 +984,7 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                 self.send_header("Content-Length", str(len(data)))
                 self.send_header("Cache-Control", "no-cache, must-revalidate")
                 self.send_header("Connection", "close")
-                self._apply_security_and_cors_headers()
+                self._apply_security_and_cors_headers(allow_popups=True)
                 self.end_headers()
                 self.wfile.write(data)
             else:
@@ -2340,15 +2342,23 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                 self._send_json({"success": False, "error": "Missing or invalid Firebase ID token."}, status=400)
                 return
             try:
-                lookup_resp = requests.post(
+                req_obj = urllib.request.Request(
                     f"https://identitytoolkit.googleapis.com/v1/accounts:lookup?key={fb_api_key}",
-                    json={"idToken": id_token},
-                    timeout=10,
+                    data=json.dumps({"idToken": id_token}).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
                 )
-                if lookup_resp.status_code != 200:
+                try:
+                    with urllib.request.urlopen(req_obj, timeout=10) as lookup_resp:
+                        lookup_status = lookup_resp.status
+                        lookup_raw = lookup_resp.read().decode("utf-8", errors="replace")
+                except urllib.error.HTTPError as http_err:
+                    lookup_status = http_err.code
+                    lookup_raw = http_err.read().decode("utf-8", errors="replace")
+                if lookup_status != 200:
                     self._send_json({"success": False, "error": "Google sign-in verification failed."}, status=401)
                     return
-                lookup_data = lookup_resp.json() or {}
+                lookup_data = json.loads(lookup_raw or "{}") or {}
                 fb_users = lookup_data.get("users") or []
                 if not fb_users or not isinstance(fb_users[0], dict):
                     self._send_json({"success": False, "error": "No verified Google user found for this token."}, status=401)

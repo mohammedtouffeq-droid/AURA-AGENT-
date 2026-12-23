@@ -11846,7 +11846,23 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                 }
                 const provider = new firebase.auth.GoogleAuthProvider();
                 provider.setCustomParameters({ prompt: 'select_account' });
-                await firebase.auth().signInWithRedirect(provider);
+                try {
+                    const popupRes = await firebase.auth().signInWithPopup(provider);
+                    if (popupRes && popupRes.user) {
+                        const idToken = await popupRes.user.getIdToken();
+                        if (idToken) {
+                            await _exchangeFirebaseToken(idToken);
+                            return;
+                        }
+                    }
+                } catch (popupErr) {
+                    const code = String((popupErr && popupErr.code) || '');
+                    if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
+                        await firebase.auth().signInWithRedirect(provider);
+                        return;
+                    }
+                    throw popupErr;
+                }
             } catch (err) {
                 if (authErrorMsg) {
                     authErrorMsg.textContent = err && err.message ? err.message : 'Google Sign-In failed.';
