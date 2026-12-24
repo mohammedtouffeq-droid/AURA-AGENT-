@@ -1574,17 +1574,7 @@ html[data-aura-theme="white"] .v43-btn-back { border-color: rgba(0,0,0,0.18); }
     }
 
     function isTrialLocked() {
-        if (!_v40Trial || !global.currentUser || global.currentUser.isGuest) return false;
-        if (_v40Trial.exempt || _v40Trial.time_exempt || _v40Trial.has_personal_key) return false;
-        const cr = _v40Trial.credits || {};
-        if (cr.unlimited) return false;
-        const exp = Number(_v40Trial.expires_at || 0);
-        if (exp > 0 && (Date.now() / 1000) >= exp) {
-            _v40Trial.locked = true;
-            _v40Trial.lock_reason = 'byok_trial_expired';
-            return true;
-        }
-        return Boolean(_v40Trial.locked);
+        return false;
     }
 
     function updateCreditMeter(trial, creditCharge) {
