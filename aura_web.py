@@ -1417,6 +1417,60 @@ class AuraWebHandler(BaseHTTPRequestHandler):
             from aura_permission_system import permission_manager
             self._send_json({"success": True, "history": permission_manager.get_history(user_id=user["id"])})
 
+        elif path == "/api/system/divisions":
+            user = self._get_auth_user()
+            import aura_divisions
+            self._send_json(aura_divisions.get_divisions_telemetry(user=user))
+
+        elif path == "/api/user/trust_ledger":
+            user = self._get_auth_user()
+            if not user:
+                self._send_json({"success": False, "error": "Authentication required"}, status=401)
+                return
+            from aura_permission_system import permission_manager
+            uid = int(user["id"])
+            uname = str(user.get("username") or "")
+            env_hdr = str(self.headers.get("X-Aura-Byok-Vault") or "").strip()
+            mem = self._resolve_membership(user)
+            key_st = _build_user_byok_status(user, envelope_header=env_hdr, membership=mem)
+            trial_obj = key_st.get("trial") if isinstance(key_st.get("trial"), dict) else {}
+            connected_map = key_st.get("connected") or {}
+            connected_list = [p for p, ok in connected_map.items() if ok]
+            has_pkey = bool(connected_list)
+            memories = aura_db.get_user_memories(uid)
+            perm_hist = permission_manager.get_history(user_id=uid)[-20:]
+            try:
+                mode_obj = permission_manager.get_security_mode(user_id=uid)
+                perm_mode = str(getattr(mode_obj, "value", mode_obj))
+            except Exception:
+                perm_mode = "ask_first"
+            try:
+                kill_active = bool(JARVIS_HUB.get_status(uid).get("halted", False))
+            except Exception:
+                kill_active = False
+            self._send_json({
+                "success": True,
+                "user_id": uid,
+                "username": uname,
+                "permission_mode": perm_mode,
+                "kill_switch_active": kill_active,
+                "key_isolation": {
+                    "has_personal_key": has_pkey,
+                    "strict_personal_key_only": has_pkey,
+                    "founder_server_keys_blocked": has_pkey,
+                    "connected_providers": connected_list,
+                    "masked": key_st.get("masked") or {},
+                },
+                "trial_24h": {
+                    "trial_days": trial_obj.get("trial_days", aura_db.BYOK_FREE_TRIAL_DAYS),
+                    "trial_seconds_remaining": trial_obj.get("trial_seconds_remaining", 0),
+                    "trial_expired": bool(trial_obj.get("trial_expired", False)),
+                },
+                "memory_count": len(memories),
+                "memories": memories[:50],
+                "recent_permission_decisions": perm_hist,
+            })
+
         elif path == "/api/os/telemetry":
             if not self._is_authorized_admin():
                 self._send_json({"success": False, "error": "Admin authentication required"}, status=401)
@@ -3139,6 +3193,23 @@ class AuraWebHandler(BaseHTTPRequestHandler):
             key = str(body.get("key", "")).strip()
             ok = aura_db.delete_user_memory(user["id"], key)
             self._send_json({"success": ok, "deleted": key})
+
+        elif path == "/api/user/memory/clear":
+            user = self._get_auth_user(body)
+            if not user:
+                self._send_json({"success": False, "error": "Authentication required"}, status=401)
+                return
+            uid = int(user["id"])
+            if bool(body.get("all")):
+                deleted_count = aura_db.clear_user_memories(uid)
+                self._send_json({"success": True, "cleared_all": True, "deleted_count": deleted_count})
+                return
+            key = str(body.get("key", "")).strip()
+            if not key:
+                self._send_json({"success": False, "error": "Specify 'key' or {'all': true}"}, status=400)
+                return
+            ok = aura_db.delete_user_memory(uid, key)
+            self._send_json({"success": ok, "cleared_all": False, "deleted": key})
 
         # 5A. LIVE WEB RESEARCH CITATIONS ENDPOINT (PERPLEXITY-GRADE)
         elif path == "/api/research/search":

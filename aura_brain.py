@@ -5130,13 +5130,16 @@ The unified pipeline processed your instruction across all core engines (**Time:
                     _QUICK_RESP_CACHE[cache_key] = (time.monotonic(), resp_obj)
             return resp_obj
 
+        call_started_mono = time.monotonic()
         if voice_fast:
-            total_budget = 12.0
+            total_budget = 7.5
         else:
-            total_budget = (13.0 if is_vercel else 13.5) if include_tools else (17.0 if is_vercel else 18.0)
-        deadline = time.monotonic() + total_budget
+            total_budget = (8.0 if is_vercel else 8.2) if include_tools else (8.5 if is_vercel else 8.8)
+        overall_wall_deadline = call_started_mono + (11.0 if is_vercel else 11.5)
+        deadline = call_started_mono + total_budget
         if deadline_override is not None:
             deadline = min(deadline, float(deadline_override))
+            overall_wall_deadline = min(overall_wall_deadline, float(deadline_override))
         primary_payload = _make_payload(compacted, use_tools=include_tools)
 
         # Build prioritized healthy attempts first; if all cooled, sample distinct fallback model buckets
@@ -5159,15 +5162,18 @@ The unified pipeline processed your instruction across all core engines (**Time:
                     ordered_pairs.append((mod, k_val))
 
         timed_out_models: set[str] = set()
+        invalid_keys_this_turn: set[str] = set()
         saw_429_burst = False
         for mod, k_val in ordered_pairs:
+            if k_val in invalid_keys_this_turn:
+                continue
             if not is_mocked_urlopen and mod in timed_out_models:
                 continue
             remaining = deadline - time.monotonic()
-            if remaining < 2.2:
+            if remaining < 1.8:
                 break
-            max_att = 5.5 if mod in (primary_model, "gemini-3-flash-preview", "gemini-flash-latest") else 4.0
-            attempt_timeout = max(2.2, min(max_att, remaining))
+            max_att = 3.2 if mod in (primary_model, "gemini-3-flash-preview", "gemini-flash-latest") else 2.4
+            attempt_timeout = max(1.8, min(max_att, remaining))
             mod_payload = _payload_for_model(primary_payload, mod, allow_thinking=True)
             try:
                 res_ok = _cache_and_return(_post_gemini(mod, k_val, mod_payload, attempt_timeout))
@@ -5191,6 +5197,9 @@ The unified pipeline processed your instruction across all core engines (**Time:
                 print(f"[*] AURA Gemini live HTTP {e.code} fallback for {mod}: {safe_err}")
                 self.last_cloud_error_code = int(e.code)
                 self.last_cloud_error_detail = safe_err[:180]
+                if e.code == 401 or (e.code == 400 and ("api_key_invalid" in safe_err.lower() or "api key not valid" in safe_err.lower())):
+                    invalid_keys_this_turn.add(k_val)
+                    continue
                 if e.code == 400 and "thinkingConfig" in (mod_payload.get("generationConfig") or {}):
                     try:
                         res_retry = _cache_and_return(_post_gemini(mod, k_val, primary_payload, max(2.2, min(max_att, deadline - time.monotonic()))))
@@ -5278,11 +5287,12 @@ The unified pipeline processed your instruction across all core engines (**Time:
                 self.last_cloud_error_detail = ""
                 return user_compat
         if strict_personal:
+            self.last_cloud_provider = "personal:error"
             self.last_key_source = "personal:error"
             code_note = f" (HTTP {self.last_cloud_error_code})" if self.last_cloud_error_code else ""
             detail_note = f" Detail: {self.last_cloud_error_detail}" if self.last_cloud_error_detail else ""
             msg = (
-                f"Your attached personal API key returned an upstream provider error{code_note} and AURA strictly isolates your account from shared server keys.{detail_note} "
+                f"Personal API Key Error: Your attached personal API key returned an upstream provider error{code_note} and AURA strictly isolates your account from shared server keys.{detail_note} "
                 "Please verify or update your personal Gemini, Groq, or OpenRouter key in Key Vault."
             )
             return {"candidates": [{"content": {"role": "model", "parts": [{"text": msg}]}}]}
@@ -5292,30 +5302,34 @@ The unified pipeline processed your instruction across all core engines (**Time:
                 if include_tools
                 else compacted
             )
-            compat_backup = self._try_openai_compat_fallback(
-                failover_contents,
-                sys_instruction["parts"][0]["text"],
-                timeout_s=8.0,
-                user_groq_key=user_groq,
-                user_openrouter_key=user_or,
-                allow_env_fallback=True,
-            )
-            if compat_backup is not None:
-                prov_lbl = compat_backup.pop("_aura_provider", "openai_compat")
-                self.last_cloud_provider = prov_lbl
-                self.last_key_source = "shared:" + prov_lbl.split(":")[0]
-                self.last_cloud_error_code = None
-                return compat_backup
-            secondary = self._try_pollinations_text_fallback(
-                failover_contents,
-                sys_instruction["parts"][0]["text"],
-                timeout_s=9.0,
-            )
-            if secondary is not None:
-                self.last_cloud_provider = "pollinations"
-                self.last_key_source = "shared:pollinations"
-                self.last_cloud_error_code = None
-                return secondary
+            rem_wall = overall_wall_deadline - time.monotonic()
+            if rem_wall >= 1.4:
+                compat_backup = self._try_openai_compat_fallback(
+                    failover_contents,
+                    sys_instruction["parts"][0]["text"],
+                    timeout_s=min(2.6, rem_wall),
+                    user_groq_key=user_groq,
+                    user_openrouter_key=user_or,
+                    allow_env_fallback=True,
+                )
+                if compat_backup is not None:
+                    prov_lbl = compat_backup.pop("_aura_provider", "openai_compat")
+                    self.last_cloud_provider = prov_lbl
+                    self.last_key_source = "shared:" + prov_lbl.split(":")[0]
+                    self.last_cloud_error_code = None
+                    return compat_backup
+            rem_wall2 = overall_wall_deadline - time.monotonic()
+            if rem_wall2 >= 1.4:
+                secondary = self._try_pollinations_text_fallback(
+                    failover_contents,
+                    sys_instruction["parts"][0]["text"],
+                    timeout_s=min(2.6, rem_wall2),
+                )
+                if secondary is not None:
+                    self.last_cloud_provider = "pollinations"
+                    self.last_key_source = "shared:pollinations"
+                    self.last_cloud_error_code = None
+                    return secondary
 
         return self._offline_autonomous_dispatch(contents, tools, user_prompt=offline_user_prompt)
 

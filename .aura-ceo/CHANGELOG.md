@@ -1,19 +1,13 @@
 # CHANGELOG — PROJECT AURA
 
-- **2026-12-24 (Day 02–03 / `v49.0` — Identity, 24h Trial, Strict Personal-Key Isolation & 100% Green Suite):**
-  - **Google Sign-In & First-Screen Auth (`index.html`, `aura_v40_launch.js`, `aura_db.py`, `aura_web.py`):**
-    - Fixed `detectClientDeviceLabel()` `ReferenceError` in `index.html` blocking Firebase Google token exchange.
-    - Added non-blocking monochrome `#heroAuthCard` inside `#welcomeHero` (Continue with Google + Username/Password Log In / Create Account) while keeping `#agent-app` and `#welcomeHero`'s closing `</div></div></div>` 100% intact for Open Agentic Web conformance.
-    - Added `POST /api/auth/set_username` and OAuth UID persistence (`settings_json.oauth_uid`) so new Google users claim a unique `@username` once and returning Google users resolve cleanly without duplicate accounts.
-    - Routed both new Google (`@username`) and new Username/Password registrations through the unified onboarding sequence: **Q1..Q7 -> Cinematic Demo Video -> Instagram-clean Profile/Bio/Highlights/Themes Setup -> API Key Vault Setup**.
-  - **24-Hour (1-Day) Free Trial & Strict Personal-Key Isolation (`aura_db.py`, `aura_web.py`, `aura_brain.py`, `coderx_engine.py`, `aura_membership.py`, `aura_v40_launch.js`):**
-    - Changed shared-key free trial from 5 days to **1 day (24 hours / 86,400s)** (`BYOK_FREE_TRIAL_DAYS = 1`) with a live 1-second `HH:MM:SS` countdown card (`#sidebarTrialCountdownCard`) in the sidebar and strict post-24h chat/CoderX lock until a personal API key is attached.
-    - Enforced **100% strict personal-key isolation**: once a user attaches any personal Gemini, Groq, or OpenRouter key (`has_personal_key`), Founder server keys (`GEMINI_API_KEY`, `GEMINI_API_KEYS`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`) and shared caches are completely deactivated (`strict_personal_key_only = True`) across `AuraBrain` and `CoderX` — never used even as a fallback on HTTP 401/429/5xx.
-  - **Full Repository Verification & Day 02–03 Governance (`pytest.ini`, `test_aura_v49_auth_trial_isolation.py`, `.aura-ceo/`):**
-    - Fixed cross-suite `sys.path` shadowing, Windows loopback TCP RST (`WinError 10053`) in `AuraLaptopBridge.do_POST`, CSP `127.0.0.1:5055` origin, and blocked-tool execution badges, bringing all **24 root test suites to 270/270 passing (0 failures)**.
-    - Published `.aura-ceo/FEATURE_MATRIX.json`, `.aura-ceo/COMPETITOR_ANALYSIS.md`, and `.aura-ceo/research/WEEK_01_MODULAR_ARCHITECTURE.md`.
+- **2026-12-24 (Week 01 Complete — Days 04–07 / `v49.3`):**
+  - **Day 04 (`aura_divisions.py`, `GET /api/system/divisions`, `.aura-ceo/PRODUCT_REQUIREMENTS.md`):** Added honest 8-division runtime capability & 8 GB RAM budget telemetry registry (`Core`, `Browser`, `Code`, `Desktop`, `Research`, `Memory`, `Studio`, `Guard`) and measurable Release Candidate acceptance gates.
+  - **Day 05 (`aura_brain.py`):** Bounded `_call_api` total wall-clock failover ceiling to `<= 11.5s` and added instant `HTTP 401` / `API_KEY_INVALID` dead-key short-circuit (`1` request instead of `7` sequential model retries) while preserving 100% strict personal-key isolation (`last_cloud_provider = "personal:error"`).
+  - **Day 06 (`aura_db.py`, `aura_web.py`):** Fixed authenticated `get_user_memories(user_id, search="")` and `save_user_memory(..., category="fact")` signatures for `tool_remember_fact` / `tool_recall_memory` / `tool_mem0_memory`, added `clear_user_memories()`, and shipped `GET /api/user/trust_ledger` + `POST /api/user/memory/clear`.
+  - **Day 07 (`test_aura_v49_week01_foundation.py`):** Added integrated end-to-end verification across all 8 divisions, 401 circuit breaker, user memory tools, CoderX workspace file execution, and Trust Ledger BYOK isolation transition (**273/273 root tests passing**).
+
+- **2026-12-24 (Day 02–03 / `v49.0–v49.2`):**
+  - Fixed `detectClientDeviceLabel()` `ReferenceError`, added non-blocking 1st-screen `#heroAuthCard` inside `#welcomeHero`, added `POST /api/auth/set_username` + `Q1..Q7 -> Demo Video -> Profile/Highlights/Themes -> API Key` onboarding, switched free trial to **24 hours (1 day)** with live sidebar `HH:MM:SS` countdown, enforced **100% strict personal-key isolation** across `AuraBrain` and `CoderX`, and achieved 100% green `270/270` pytest + live `check_site.mjs` `Result: PASS` on `https://www.aura-agent.xyz/`.
 
 - **2026-12-23 (Day 01 / `v48.9`):**
-  - Initialized `.aura-ceo/` executive structure and workspace `AGENTS.md`.
-  - Fixed `/api/auth/firebase` (`urllib.request`) and `/` COOP (`same-origin-allow-popups`) for Firebase Google Sign-In on `https://www.aura-agent.xyz/`.
-  - Confirmed Open Agentic Web Stage 1 conformance (`node conformance/check_site.mjs https://www.aura-agent.xyz/` -> `Result: PASS`).
+  - Initialized `.aura-ceo/` executive structure and `AGENTS.md`; fixed `/api/auth/firebase` stdlib `urllib` and `/` COOP `same-origin-allow-popups`.

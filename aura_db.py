@@ -1906,41 +1906,64 @@ def save_message(user_id: int, thread_id: str, role: str, content: str, tools: O
 # PER-USER MEMORY API
 # ===================================================================================
 
-def get_user_memories(user_id: int) -> List[Dict[str, Any]]:
+def get_user_memories(user_id: int, search: str = "") -> List[Dict[str, Any]]:
     conn = get_connection()
     c = conn.cursor()
-    c.execute("""
-        SELECT key, value, created_at
-        FROM user_memories
-        WHERE user_id = ?
-        ORDER BY created_at DESC
-    """, (user_id,))
+    q = str(search or "").strip()
+    if q:
+        like_pat = f"%{q}%"
+        c.execute("""
+            SELECT key, value, created_at
+            FROM user_memories
+            WHERE user_id = ? AND (LOWER(key) LIKE LOWER(?) OR LOWER(value) LIKE LOWER(?))
+            ORDER BY created_at DESC
+        """, (int(user_id), like_pat, like_pat))
+    else:
+        c.execute("""
+            SELECT key, value, created_at
+            FROM user_memories
+            WHERE user_id = ?
+            ORDER BY created_at DESC
+        """, (int(user_id),))
     rows = c.fetchall()
     conn.close()
     return [dict(r) for r in rows]
 
 
-def save_user_memory(user_id: int, key: str, value: str) -> bool:
+def save_user_memory(user_id: int, key: str, value: str, category: str = "fact") -> Dict[str, Any]:
+    clean_key = str(key or "").strip()[:120]
+    clean_val = str(value or "").strip()[:4000]
+    clean_cat = str(category or "fact").strip()[:40] or "fact"
     conn = get_connection()
     c = conn.cursor()
     c.execute("""
         INSERT INTO user_memories (user_id, key, value)
         VALUES (?, ?, ?)
         ON CONFLICT(user_id, key) DO UPDATE SET value = excluded.value, created_at = CURRENT_TIMESTAMP
-    """, (user_id, key.strip(), value.strip()))
+    """, (int(user_id), clean_key, clean_val))
     conn.commit()
     conn.close()
-    return True
+    return {"success": True, "key": clean_key, "value": clean_val, "category": clean_cat}
 
 
 def delete_user_memory(user_id: int, key: str) -> bool:
     conn = get_connection()
     c = conn.cursor()
-    c.execute("DELETE FROM user_memories WHERE user_id = ? AND key = ?", (user_id, key))
+    c.execute("DELETE FROM user_memories WHERE user_id = ? AND key = ?", (int(user_id), str(key or "").strip()))
     affected = c.rowcount > 0
     conn.commit()
     conn.close()
     return affected
+
+
+def clear_user_memories(user_id: int) -> int:
+    conn = get_connection()
+    c = conn.cursor()
+    c.execute("DELETE FROM user_memories WHERE user_id = ?", (int(user_id),))
+    deleted = max(0, int(c.rowcount or 0))
+    conn.commit()
+    conn.close()
+    return deleted
 
 
 def get_user_settings_dict(user_id: int) -> Dict[str, Any]:
