@@ -7543,6 +7543,10 @@
                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
                             <span style="font-size:11.5px;">Council</span>
                         </button>
+                        <button type="button" class="composer-pill-btn" id="btnComposerCoderMode" onclick="toggleComposerCoderMode()" title="Coder Mode — Deep Thinking + Observe/Plan/Execute/Verify + ProofGraph">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                            <span style="font-size:11.5px;">Coder</span>
+                        </button>
                         <button type="button" class="composer-pill-btn" id="btnComposerDesktopOS" onclick="openAuraDesktopOsModal()" title="Install Official AURA Desktop App (100% Safe · Standalone Window · Zero Code Downloads)" style="gap:5px;">
                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
                             <span id="composerDesktopOsLabel" style="font-size:11.5px;">Desktop App</span>
@@ -22717,6 +22721,18 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
             if (btn) btn.classList.toggle('mode-on', window._auraCouncilModeEnabled);
             if (typeof showBridgeToast === 'function') {
                 showBridgeToast(window._auraCouncilModeEnabled ? 'Liberty Council 4-Lens Synthesis ON.' : 'Liberty Council Mode OFF.', '#e5c17b');
+            }
+        }
+
+        function toggleComposerCoderMode(forceState) {
+            window._auraCoderModeEnabled = (typeof forceState === 'boolean') ? forceState : !window._auraCoderModeEnabled;
+            const btn = document.getElementById('btnComposerCoderMode');
+            if (btn) btn.classList.toggle('mode-on', window._auraCoderModeEnabled);
+            if (window._auraCoderModeEnabled) {
+                window._auraReasoningMode = 'deep';
+            }
+            if (typeof showBridgeToast === 'function') {
+                showBridgeToast(window._auraCoderModeEnabled ? 'Coder Mode ON: Deep Thinking + Observe/Plan/Execute/Verify + ProofGraph.' : 'Coder Mode OFF.', '#4f8cff');
             }
         }
 
