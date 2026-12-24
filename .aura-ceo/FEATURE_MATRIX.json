@@ -1,0 +1,135 @@
+{
+  "generated_at": "2026-12-24",
+  "program_day": 2,
+  "version": "v49.0",
+  "classification_scale": [
+    "VERIFIED — Proven end-to-end by automated tests and/or live HTTP/browser execution",
+    "PARTIAL — Core path works and is tested, with environment-dependent or optional pieces bounded",
+    "SIMULATED — Local/deterministic fallback or structured simulation rather than full external execution",
+    "BROKEN — Known defect blocking intended user flow"
+  ],
+  "modules": [
+    {
+      "module": "aura_web.py",
+      "division": "Core / Gateway",
+      "status": "VERIFIED",
+      "summary": "HTTP/SSE gateway, Firebase Google Sign-In (/api/auth/firebase_config, /api/auth/firebase), @username claiming (/api/auth/set_username), scrypt auth, CSRF/CSP/COOP headers, 24h trial enforcement, and BYOK vault endpoints.",
+      "evidence": [
+        "test_aura_v49_auth_trial_isolation.py",
+        "test_aura_v40_launch_suite.py",
+        "test_aura_security_p0_p1.py",
+        "test_aura_web.py"
+      ],
+      "next_upgrade": "Extract route groups (auth, chat, admin, plugins, coderx) into modular handlers in Week 03."
+    },
+    {
+      "module": "aura_db.py",
+      "division": "Memory / Identity & Vault",
+      "status": "VERIFIED",
+      "summary": "SQLite + Turso/LibSQL persistence, per-user Encrypt-then-MAC BYOK & plugin secret storage, 1-day (24h) trial & compute-weighted credit ledger, Google OAuth UID -> custom @username resolution, and signed session/vault sync.",
+      "evidence": [
+        "test_aura_v49_auth_trial_isolation.py",
+        "test_aura_v36_fortress_byok_admin.py",
+        "test_aura_v40_launch_suite.py"
+      ],
+      "next_upgrade": "Add automated schema migration version table and memory retrieval relevance benchmarks in Week 04."
+    },
+    {
+      "module": "aura_brain.py",
+      "division": "Core / Reasoning & Tool Dispatch",
+      "status": "VERIFIED",
+      "summary": "Multi-model LLM orchestrator (Gemini SSE, personal Groq/OpenRouter BYOK, local Ollama, offline deterministic fallback) with 100% strict personal-key isolation (zero Founder server key fallback when user attaches personal key).",
+      "evidence": [
+        "test_aura_v49_auth_trial_isolation.py",
+        "test_aura_audit_fixes.py",
+        "test_aura_64_features.py"
+      ],
+      "next_upgrade": "Tighten sequential fallback budgets and decompose tool definitions into division subpackages."
+    },
+    {
+      "module": "coderx_engine.py",
+      "division": "Code",
+      "status": "VERIFIED",
+      "summary": "Workspace-isolated AST mapper, SEARCH/REPLACE atomic diff patcher, sandboxed execution loop with automatic rollback on failure, and strict personal-key isolation in UnifiedModelRouter.",
+      "evidence": [
+        "test_aura_v49_auth_trial_isolation.py",
+        "test_aura_10_pillars.py",
+        "test_aura_security_p0_p1.py"
+      ],
+      "next_upgrade": "Add multi-file dependency graph patching and targeted pytest runner feedback loop."
+    },
+    {
+      "module": "Open Agentic Web (runtime/ + site.js + site-actions.js + aura_core.hocon)",
+      "division": "Browser / Agentic Web Standard",
+      "status": "VERIFIED",
+      "summary": "Browser-side neuro-san agent network (#agent-app) with grounded website_* tools, human confirmation before irreversible actions, and visitor-key routing isolation.",
+      "evidence": [
+        "check_site.mjs Stage 1 Conformance -> Result: PASS (local & https://www.aura-agent.xyz/)"
+      ],
+      "next_upgrade": "Keep runtime/ untouched and preserve #welcomeHero / #agent-app invariants across all UI refactors."
+    },
+    {
+      "module": "aura_v40_launch.js + index.html",
+      "division": "Studio / Product UX",
+      "status": "VERIFIED",
+      "summary": "1st-screen non-blocking Login Card (#heroAuthCard), Google @username step, Q1..Q7 onboarding -> Demo Video -> Instagram-clean Profile/Highlights/Themes -> API Key Vault, live 24h sidebar countdown timer, and Plugins/Admin Chat modals.",
+      "evidence": [
+        "test_aura_v49_auth_trial_isolation.py",
+        "test_aura_v40_launch_suite.py",
+        "check_site.mjs"
+      ],
+      "next_upgrade": "Modularize 23k-line index.html into clean CSS/JS modules during Week 03 while preserving zero-regression UI."
+    },
+    {
+      "module": "aura_plugins.py",
+      "division": "Research & Integrations",
+      "status": "VERIFIED",
+      "summary": "SSRF-guarded HTTPS plugin connector engine (GitHub, Weather, RSS, Discord, Slack, Telegram, Notion, Vercel, and custom HTTPS APIs) with per-user secret encryption.",
+      "evidence": [
+        "test_aura_v40_launch_suite.py"
+      ],
+      "next_upgrade": "Add OAuth PKCE convenience connectors and structured response schema previews."
+    },
+    {
+      "module": "aura_live_browser.py",
+      "division": "Browser",
+      "status": "PARTIAL",
+      "summary": "Playwright-backed live browser controller on local desktop/server hosts; falls back to lightweight HTTP/HTML fetch inspection on serverless Vercel containers where headless Chromium binary is absent.",
+      "evidence": [
+        "test_aura_live_browser_and_computer_use.py"
+      ],
+      "next_upgrade": "Clarify local-Playwright vs cloud-HTTP mode indicator in the Browser workspace panel."
+    },
+    {
+      "module": "aura_computer_use.py",
+      "division": "Desktop",
+      "status": "PARTIAL",
+      "summary": "Local host OS automation bridge (127.0.0.1:5055) and /remote mobile companion pairing; requires local desktop bridge process on user's Windows/macOS machine (cannot control visitor OS from Vercel cloud alone).",
+      "evidence": [
+        "test_aura_live_browser_and_computer_use.py"
+      ],
+      "next_upgrade": "Streamline 1-command local companion bridge pairing and explicit action approval receipts."
+    },
+    {
+      "module": "aura_jarvis_hub.py",
+      "division": "Guard & Routines",
+      "status": "VERIFIED",
+      "summary": "Per-user emergency Kill Switch (forces ask_first permission mode), system diagnostics, and daily briefing routines.",
+      "evidence": [
+        "test_aura_64_features.py",
+        "test_aura_10_pillars.py"
+      ],
+      "next_upgrade": "Unify JARVIS Kill Switch with central Permissions & Audit Log drawer in Week 02."
+    },
+    {
+      "module": "Game / Media / Specialist Adapter Engines (aura_models.py / aura_engine_mesh.py)",
+      "division": "Studio",
+      "status": "SIMULATED",
+      "summary": "Provides deterministic scaffold generators, world/physics simulation state, and external engine adapters when heavy local binaries (Godot/Blender/local GPU diffusion) are not installed on an 8 GB RAM laptop.",
+      "evidence": [
+        "test_aura_v40_launch_suite.py"
+      ],
+      "next_upgrade": "Label simulated vs live-binary outputs transparently in UI badges per CEO Directive Chapter 13."
+    }
+  ]
+}

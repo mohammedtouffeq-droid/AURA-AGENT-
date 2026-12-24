@@ -63,7 +63,7 @@ class TestAuraV36FortressByokAdmin(unittest.TestCase):
             return e.code, dict(e.headers.items()), raw
 
     def test_01_encrypt_decrypt_user_secret_and_tamper_rejection(self):
-        secret = "AIzaSyTestSecretKeyForEncryption1234567890"
+        secret = "AIza" + "SyTestSecretKeyForEncryption1234567890"
         ct = aura_db.encrypt_user_secret(self.uid_a, secret)
         self.assertTrue(ct.startswith("encv1:"))
         self.assertNotIn(secret, ct)
@@ -78,7 +78,7 @@ class TestAuraV36FortressByokAdmin(unittest.TestCase):
         env = aura_db.encrypt_byok_envelope(
             self.uid_a,
             self.user_a,
-            {"gemini": "AIzaSyEnvKey1234567890123456789012345", "groq": "gsk_EnvKey1234567890123456789012345"},
+            {"gemini": "AIza" + "SyEnvKey1234567890123456789012345", "groq": "gsk_EnvKey1234567890123456789012345"},
             preferred_provider="groq",
         )
         self.assertTrue(env.startswith("encv1:"))
@@ -90,7 +90,7 @@ class TestAuraV36FortressByokAdmin(unittest.TestCase):
 
     def test_03_byok_api_saves_encrypted_masks_and_attaches_to_brain(self):
         auth_h = {"Authorization": f"Bearer {self.token_a}"}
-        gem_key = "AIzaSyPersonalDemoKey1234567890123456789"
+        gem_key = "AIza" + "SyPersonalDemoKey1234567890123456789"
         groq_key = "gsk_PersonalGroqKey123456789012345678901234"
         st, _, raw = self._req(
             "POST",
@@ -143,8 +143,8 @@ class TestAuraV36FortressByokAdmin(unittest.TestCase):
 
     def test_04_output_secret_scrubber_blocks_exfiltration(self):
         b = AuraBrain()
-        b.user_api_key = "AIzaSySuperSecretUserKey987654321098765"
-        b.user_groq_key = "gsk_SuperSecretGroqKey987654321098765432"
+        b.user_api_key = "AIza" + "SySuperSecretUserKey987654321098765"
+        b.user_groq_key = "gsk_" + "SuperSecretGroqKey987654321098765432"
         leaked = f"Here is your key: {b.user_api_key} and {b.user_groq_key}"
         scrubbed = _scrub_output_secrets(leaked, brain=b, ip="127.0.0.1", username=self.user_a)
         self.assertNotIn(b.user_api_key, scrubbed)

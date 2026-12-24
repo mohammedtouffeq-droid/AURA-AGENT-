@@ -21,23 +21,39 @@
 
     let _v40Profile = null;
     let _v40Trial = null;
+    let _v40TrialTicker = null;
     let _v40PluginsData = null;
     let _v40ActivePluginCategory = 'All';
     let _v40EditingPluginId = null;
     let _v40AdminChatTimer = null;
 
-    // 7-step one-question-at-a-time onboarding state
+    // 7-step one-question-at-a-time onboarding + @username + Demo Video + Instagram-clean Profile + API Key Setup
+    let _obMode = 'questions'; // 'username' | 'questions' | 'profile_setup' | 'apikey_setup'
     let _obStep = 1;
     let _obPlayVideoAfter = false;
     let _obDraft = {
+        username: '',
         display_name: '',
         email: '',
         email_updates_opt_in: true,
         age: '',
         dob: '',
+        bio: '',
+        highlights: ['Code', 'Research', 'Security'],
         wallpaper: 'space_rot_01',
         theme: 'obsidian',
     };
+
+    const HIGHLIGHT_OPTIONS = [
+        { id: 'Code', label: 'Code', sub: 'Full-Stack & Systems' },
+        { id: 'Research', label: 'Research', sub: 'Live Web Citations' },
+        { id: 'Security', label: 'Security', sub: 'Red-Team Audits' },
+        { id: 'Browser', label: 'Browser', sub: 'Autonomous Web' },
+        { id: 'Automation', label: 'Automation', sub: 'Workflows & APIs' },
+        { id: 'Agents', label: 'Agents', sub: 'Multi-Agent Runs' },
+        { id: 'Design', label: 'Design', sub: 'UI & Architecture' },
+        { id: 'Study', label: 'Study', sub: 'First-Principles' },
+    ];
 
     const TOTAL_Q = 7;
 
@@ -581,16 +597,130 @@ html[data-aura-theme="white"] .v43-btn-back { border-color: rgba(0,0,0,0.18); }
         const center = document.getElementById('v43Center');
         if (!center) return;
 
-        if (fill) fill.style.width = `${Math.round((_obStep / TOTAL_Q) * 100)}%`;
-        if (counter) counter.textContent = `${String(_obStep).padStart(2, '0')} / 0${TOTAL_Q}`;
-
-        // Trigger smooth re-animation on every step
         center.style.animation = 'none';
         void center.offsetWidth;
         center.style.animation = 'v43SlideIn 0.34s cubic-bezier(0.16, 1, 0.3, 1)';
-        center.classList.toggle('wide', _obStep === 5 || _obStep === 6);
         const stageEl = document.getElementById(ONBOARD_ID);
-        if (stageEl) stageEl.classList.toggle('preview-wall', _obStep === 5);
+
+        if (_obMode === 'username') {
+            if (fill) fill.style.width = '8%';
+            if (counter) counter.textContent = 'HANDLE · @USERNAME';
+            center.classList.remove('wide');
+            if (stageEl) stageEl.classList.remove('preview-wall');
+            const suggested = (_obDraft.username || '').replace(/^@+/, '');
+            center.innerHTML =
+                `<div class="v43-eyebrow">Account Handle · Step 00</div>` +
+                `<h1 class="v43-q-title">Create your @username</h1>` +
+                `<p class="v43-q-sub">Choose a unique handle for your isolated AURA profile and workspace vault.</p>` +
+                `<div style="position:relative;display:flex;align-items:center;">` +
+                    `<span style="position:absolute;left:18px;font-size:19px;font-weight:600;opacity:0.55;font-family:var(--font-code,monospace);">@</span>` +
+                    `<input id="v43UsernameInput" class="v43-big-input" type="text" maxlength="32" autocomplete="off" spellcheck="false" autocapitalize="none" placeholder="your_handle" value="${esc(suggested)}" style="padding-left:42px;font-family:var(--font-code,monospace);" onkeydown="if(event.key==='Enter'){event.preventDefault();AuraV40.submitGoogleUsername();}">` +
+                `</div>` +
+                `<div class="v43-live-preview">3–32 characters: lowercase letters, numbers, underscores, dots, or hyphens.</div>` +
+                `<div id="v43QErr" class="v43-error"></div>` +
+                `<div class="v43-nav-bar">` +
+                    `<span></span>` +
+                    `<button type="button" class="v43-btn-next" id="v43SaveUnameBtn" onclick="AuraV40.submitGoogleUsername()">Claim @username &amp; Continue →</button>` +
+                `</div>`;
+            const uInp = document.getElementById('v43UsernameInput');
+            if (uInp) setTimeout(() => uInp.focus(), 60);
+            return;
+        }
+
+        if (_obMode === 'profile_setup') {
+            if (fill) fill.style.width = '88%';
+            if (counter) counter.textContent = 'PROFILE · THEMES';
+            center.classList.add('wide');
+            if (stageEl) stageEl.classList.remove('preview-wall');
+            const handle = ((global.currentUser && global.currentUser.username) || _obDraft.username || 'member').replace(/^@+/, '');
+            const disp = _obDraft.display_name || (global.currentUser && global.currentUser.display_name) || handle;
+            const initial = (disp[0] || 'A').toUpperCase();
+            const selHl = Array.isArray(_obDraft.highlights) ? _obDraft.highlights : [];
+            center.innerHTML =
+                `<div class="v43-eyebrow">Profile &amp; Workspace Aesthetic</div>` +
+                `<h1 class="v43-q-title">Your AURA Profile</h1>` +
+                `<p class="v43-q-sub">Minimalist profile card, focus highlights, and live workspace theme — clean and private.</p>` +
+                `<div class="v43-key-panel" style="gap:18px;">` +
+                    `<div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding-bottom:14px;border-bottom:1px solid rgba(128,128,128,0.16);">` +
+                        `<div style="width:68px;height:68px;border-radius:50%;border:1.5px solid currentColor;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;background:rgba(128,128,128,0.08);flex-shrink:0;">${esc(initial)}</div>` +
+                        `<div style="flex:1;min-width:200px;">` +
+                            `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">` +
+                                `<strong style="font-size:18px;letter-spacing:-0.02em;">${esc(disp)}</strong>` +
+                                `<span class="v40-badge">@${esc(handle)}</span>` +
+                                `<span class="v40-badge live">24H FREE TRIAL</span>` +
+                            `</div>` +
+                            `<input id="v43ProfileBioInput" class="v40-input" type="text" maxlength="160" placeholder="Add a short bio (e.g. Systems engineer, builder &amp; researcher)" value="${esc(_obDraft.bio || '')}" oninput="AuraV40.setDraftBio(this.value)" style="margin-top:10px;height:38px;">` +
+                        `</div>` +
+                    `</div>` +
+                    `<div>` +
+                        `<label class="v40-lbl">Focus Highlights (Pick up to 4)</label>` +
+                        `<div style="display:flex;gap:10px;flex-wrap:wrap;">` +
+                            HIGHLIGHT_OPTIONS.map(h => {
+                                const on = selHl.includes(h.id);
+                                return `<button type="button" onclick="AuraV40.toggleHighlight('${h.id}')" style="display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px 13px;border-radius:14px;border:${on ? '1.5px solid currentColor' : '1px solid rgba(128,128,128,0.22)'};background:${on ? 'rgba(128,128,128,0.14)' : 'transparent'};color:inherit;cursor:pointer;min-width:86px;transition:all 0.16s;">` +
+                                    `<span style="width:32px;height:32px;border-radius:50%;border:1px solid rgba(128,128,128,0.35);display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;font-family:var(--font-code,monospace);">${esc(h.label.slice(0,2).toUpperCase())}</span>` +
+                                    `<span style="font-size:12px;font-weight:600;">${esc(h.label)}</span>` +
+                                `</button>`;
+                            }).join('') +
+                        `</div>` +
+                    `</div>` +
+                    `<div>` +
+                        `<label class="v40-lbl">Active Theme</label>` +
+                        `<div style="display:flex;gap:8px;flex-wrap:wrap;">` +
+                            THEMES_LIST.map(t => (
+                                `<button type="button" class="v40-tab ${_obDraft.theme === t.id ? 'active' : ''}" onclick="AuraV40.pickObTheme('${t.id}')">` +
+                                    `<span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${t.bg};border:1px solid rgba(128,128,128,0.5);margin-right:6px;vertical-align:middle;"></span>` +
+                                    `${esc(t.name)}` +
+                                `</button>`
+                            )).join('') +
+                        `</div>` +
+                    `</div>` +
+                `</div>` +
+                `<div id="v43QErr" class="v43-error"></div>` +
+                `<div class="v43-nav-bar">` +
+                    `<button type="button" class="v43-btn-back" onclick="AuraV40.backToQuestionsFromProfile()">← Back</button>` +
+                    `<button type="button" class="v43-btn-next" onclick="AuraV40.saveProfileAndGoApiKey()">Save Profile &amp; API Key Setup →</button>` +
+                `</div>`;
+            return;
+        }
+
+        if (_obMode === 'apikey_setup') {
+            if (fill) fill.style.width = '100%';
+            if (counter) counter.textContent = 'FINAL · API KEY VAULT';
+            center.classList.remove('wide');
+            if (stageEl) stageEl.classList.remove('preview-wall');
+            center.innerHTML =
+                `<div class="v43-eyebrow">Final Step · 24-Hour Free Trial &amp; Personal Key Vault</div>` +
+                `<h1 class="v43-q-title">Connect your personal API key</h1>` +
+                `<p class="v43-q-sub">Every new account includes a <strong>24-hour (1-day) free trial</strong>. After 24 hours, chat locks until you attach your own free Gemini, Groq, or OpenRouter key — once attached, 100% of your requests run strictly on your own isolated key.</p>` +
+                `<div class="v43-key-panel">` +
+                    `<div style="font-size:13px;line-height:1.65;opacity:0.88;">` +
+                        `<strong>1.</strong> Open a free official provider link below ($0 free tier, no credit card).<br>` +
+                        `<strong>2.</strong> Click <strong>Create API Key</strong> and paste it below.<br>` +
+                        `<strong>3.</strong> Encrypted per-account — shared server keys deactivate 100% for your account the moment your key is attached.` +
+                    `</div>` +
+                    `<div style="display:flex;gap:10px;flex-wrap:wrap;">` +
+                        `<a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="v40-btn-pri">Get Free Gemini Key ↗</a>` +
+                        `<a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer" class="v40-btn-ghost">Get Free Groq Key ↗</a>` +
+                        `<a href="https://openrouter.ai/keys" target="_blank" rel="noopener noreferrer" class="v40-btn-ghost">OpenRouter Key ↗</a>` +
+                    `</div>` +
+                    `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">` +
+                        `<input id="v43ObKeyInput" class="v43-big-input" type="password" autocomplete="off" placeholder="Optional now: paste AIza..., gsk_..., or sk-or-..." style="height:46px;font-size:14px;flex:1;min-width:220px;">` +
+                        `<button type="button" class="v40-btn-pri" style="height:46px;padding:0 20px;" onclick="AuraV40.saveKeyFromInput('v43ObKeyInput','v43ObKeyNote')">Encrypt &amp; Attach</button>` +
+                    `</div>` +
+                    `<div id="v43ObKeyNote" style="font-size:12px;font-family:var(--font-code,monospace);opacity:0.76;min-height:16px;">Or start your 24-hour free trial now and add your key anytime from the sidebar countdown card.</div>` +
+                `</div>` +
+                `<div class="v43-nav-bar">` +
+                    `<button type="button" class="v43-btn-back" onclick="AuraV40.openProfileThemesSetup()">← Profile</button>` +
+                    `<button type="button" class="v43-btn-next" onclick="AuraV40.completeFinalOnboarding()">Enter AURA Workspace →</button>` +
+                `</div>`;
+            return;
+        }
+
+        if (fill) fill.style.width = `${Math.round((_obStep / TOTAL_Q) * 76)}%`;
+        if (counter) counter.textContent = `${String(_obStep).padStart(2, '0')} / 0${TOTAL_Q}`;
+        center.classList.toggle('wide', _obStep === 6 || _obStep === 7);
+        if (stageEl) stageEl.classList.toggle('preview-wall', _obStep === 6);
 
         const navHtml = (nextLabel) => (
             `<div class="v43-nav-bar">` +
@@ -639,8 +769,26 @@ html[data-aura-theme="white"] .v43-btn-back { border-color: rgba(0,0,0,0.18); }
                 `<div id="v43QErr" class="v43-error"></div>` +
                 navHtml('Next →');
         } else if (_obStep === 5) {
+            const selHl = Array.isArray(_obDraft.highlights) ? _obDraft.highlights : [];
             center.innerHTML =
-                `<div class="v43-eyebrow">Question 05 · Atmosphere</div>` +
+                `<div class="v43-eyebrow">Question 05 · Primary Craft</div>` +
+                `<h1 class="v43-q-title">What will you use AURA for most?</h1>` +
+                `<p class="v43-q-sub">Select up to 4 focus areas to configure your workspace profile highlights.</p>` +
+                `<div class="v43-theme-grid">` + HIGHLIGHT_OPTIONS.map(h => {
+                    const on = selHl.includes(h.id);
+                    return `<button type="button" class="v43-theme-card ${on ? 'selected' : ''}" onclick="AuraV40.toggleHighlight('${h.id}')">` +
+                        `<div style="display:flex;align-items:center;justify-content:space-between;">` +
+                            `<strong style="font-size:14px;">${esc(h.label)}</strong>` +
+                            `<span class="v40-badge">${on ? 'SELECTED' : 'SELECT'}</span>` +
+                        `</div>` +
+                        `<div style="font-size:12px;opacity:0.66;">${esc(h.sub)}</div>` +
+                    `</button>`;
+                }).join('') + `</div>` +
+                `<div id="v43QErr" class="v43-error"></div>` +
+                navHtml('Next →');
+        } else if (_obStep === 6) {
+            center.innerHTML =
+                `<div class="v43-eyebrow">Question 06 · Atmosphere</div>` +
                 `<h1 class="v43-q-title">Choose your starting Living Wallpaper</h1>` +
                 `<p class="v43-q-sub">Defaults to NASA Rotating Earth. Click any world below to preview it live behind the glass — 71 worlds available anytime in Settings.</p>` +
                 `<div class="v43-wp-grid">` + STARTER_WALLPAPERS.map(w => (
@@ -653,11 +801,11 @@ html[data-aura-theme="white"] .v43-btn-back { border-color: rgba(0,0,0,0.18); }
                     `</button>`
                 )).join('') + `</div>` +
                 navHtml('Next →');
-        } else if (_obStep === 6) {
+        } else {
             center.innerHTML =
-                `<div class="v43-eyebrow">Question 06 · Workspace Theme</div>` +
+                `<div class="v43-eyebrow">Question 07 · Workspace Theme</div>` +
                 `<h1 class="v43-q-title">Choose your workspace theme</h1>` +
-                `<p class="v43-q-sub">Switch instantly between Obsidian Black, Alabaster White, Midnight Blue, Graphite, Forest, or Charcoal. Changeable anytime in Settings.</p>` +
+                `<p class="v43-q-sub">Switch instantly between Obsidian Black, Alabaster White, Midnight Blue, Graphite, Forest, or Charcoal. Next: 60s AURA Demo, Clean Profile &amp; API Key Vault.</p>` +
                 `<div class="v43-theme-grid">` + THEMES_LIST.map(t => (
                     `<button type="button" class="v43-theme-card ${_obDraft.theme === t.id ? 'selected' : ''}" onclick="AuraV40.pickObTheme('${t.id}')">` +
                         `<div class="v43-theme-mini" style="background:${t.bg};">` +
@@ -678,29 +826,7 @@ html[data-aura-theme="white"] .v43-btn-back { border-color: rgba(0,0,0,0.18); }
                         `<div style="font-size:11.5px;opacity:0.64;">${esc(t.desc)}</div>` +
                     `</button>`
                 )).join('') + `</div>` +
-                navHtml('Next →');
-        } else {
-            center.innerHTML =
-                `<div class="v43-eyebrow">Question 07 · Free Personal API Key (5-Day Trial)</div>` +
-                `<h1 class="v43-q-title">Keep AURA 100% free forever</h1>` +
-                `<p class="v43-q-sub">Every account gets <strong>5 free days</strong> on our shared pool. Connect your own free Google AI Studio or Groq key now or within 5 days — after Day 5, AURA pauses answers strictly for accounts without a personal key.</p>` +
-                `<div class="v43-key-panel">` +
-                    `<div style="font-size:13px;line-height:1.65;opacity:0.88;">` +
-                        `<strong>Step 1.</strong> Open a free official provider link below ($0 free tier forever, no credit card).<br>` +
-                        `<strong>Step 2.</strong> Click <strong>Create API Key</strong> and copy it.<br>` +
-                        `<strong>Step 3.</strong> Paste below — encrypted with per-account authenticated encryption (strictly isolated to your account, never shared, never exposed in browser code or logs).` +
-                    `</div>` +
-                    `<div style="display:flex;gap:10px;flex-wrap:wrap;">` +
-                        `<a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="v40-btn-pri">Get Free Google AI Studio Key ↗</a>` +
-                        `<a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer" class="v40-btn-ghost">Get Free Groq Key ↗</a>` +
-                    `</div>` +
-                    `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">` +
-                        `<input id="v43ObKeyInput" class="v43-big-input" type="password" autocomplete="off" placeholder="Optional now: paste AIza... or gsk_..." style="height:46px;font-size:14px;flex:1;min-width:220px;">` +
-                        `<button type="button" class="v40-btn-pri" style="height:46px;padding:0 20px;" onclick="AuraV40.saveKeyFromInput('v43ObKeyInput','v43ObKeyNote')">Encrypt &amp; Save</button>` +
-                    `</div>` +
-                    `<div id="v43ObKeyNote" style="font-size:12px;font-family:var(--font-code,monospace);opacity:0.74;min-height:16px;">You can also click Finish now to start your 5-day free trial and add a key later in API Keys.</div>` +
-                `</div>` +
-                navHtml(_obPlayVideoAfter ? 'Watch AURA Intro Video →' : 'Finish Setup →');
+                navHtml(_obPlayVideoAfter ? 'Watch AURA Demo Video →' : 'Continue to Profile →');
         }
 
         const inp = document.getElementById('v43QInput');
@@ -751,19 +877,17 @@ html[data-aura-theme="white"] .v43-btn-back { border-color: rgba(0,0,0,0.18); }
         renderQuestion();
     }
 
-    async function finishOnboarding(skipped) {
-        const stage = document.getElementById(ONBOARD_ID);
-        if (stage) stage.classList.remove('open');
-        try { localStorage.setItem('aura_v40_onboard_done', '1'); } catch (_) {}
-
+    async function saveProfileDraftToServer(markDone) {
         const payload = {
             display_name: _obDraft.display_name || undefined,
             email: _obDraft.email || undefined,
             email_updates_opt_in: _obDraft.email_updates_opt_in,
             age: _obDraft.age || undefined,
             dob: _obDraft.dob || undefined,
+            bio: _obDraft.bio !== undefined ? _obDraft.bio : undefined,
+            highlights: Array.isArray(_obDraft.highlights) ? _obDraft.highlights : undefined,
             theme: _obDraft.theme || 'obsidian',
-            onboarding_completed: true,
+            onboarding_completed: Boolean(markDone),
         };
         if (global.currentUser) {
             const r = await apiCall('/api/user/profile', 'POST', payload);
@@ -774,32 +898,162 @@ html[data-aura-theme="white"] .v43-btn-back { border-color: rgba(0,0,0,0.18); }
                 if (typeof global.updateTimeGreeting === 'function') global.updateTimeGreeting();
             }
         }
+    }
 
-        const shouldPlayVideo = _obPlayVideoAfter && !skipped;
+    function openProfileThemesSetup() {
+        injectStyles();
+        ensureStage();
+        _obMode = 'profile_setup';
+        renderQuestion();
+        document.getElementById(ONBOARD_ID).classList.add('open');
+    }
+
+    function openApiKeyOnboardingStep() {
+        injectStyles();
+        ensureStage();
+        _obMode = 'apikey_setup';
+        renderQuestion();
+        document.getElementById(ONBOARD_ID).classList.add('open');
+    }
+
+    async function saveProfileAndGoApiKey() {
+        const bioEl = document.getElementById('v43ProfileBioInput');
+        if (bioEl) _obDraft.bio = bioEl.value.trim().slice(0, 160);
+        await saveProfileDraftToServer(true);
+        openApiKeyOnboardingStep();
+    }
+
+    async function completeFinalOnboarding() {
+        const keyInp = document.getElementById('v43ObKeyInput');
+        if (keyInp && keyInp.value.trim()) {
+            const ok = await saveKeyFromInput('v43ObKeyInput', 'v43ObKeyNote');
+            if (!ok) return;
+        }
+        const stage = document.getElementById(ONBOARD_ID);
+        if (stage) stage.classList.remove('open');
+        try { localStorage.setItem('aura_v40_onboard_done', '1'); } catch (_) {}
+        openWorkspaceGuide();
+    }
+
+    async function finishOnboarding(skipped) {
+        const stage = document.getElementById(ONBOARD_ID);
+        if (skipped) {
+            if (stage) stage.classList.remove('open');
+            try { localStorage.setItem('aura_v40_onboard_done', '1'); } catch (_) {}
+            await saveProfileDraftToServer(true);
+            return;
+        }
+
+        // Exact Founder Flow: Q1..Q7 -> Demo Video -> Profile/Themes Setup -> API Key Setup!
+        await saveProfileDraftToServer(false);
+        const shouldPlayVideo = _obPlayVideoAfter;
         _obPlayVideoAfter = false;
         const greetName = (_obDraft.display_name || (global.currentUser && (global.currentUser.display_name || global.currentUser.username)) || '');
 
         if (shouldPlayVideo && global.AuraCinematicIntro && typeof global.AuraCinematicIntro.play === 'function') {
+            if (stage) stage.classList.remove('open');
             global.AuraCinematicIntro.play({
                 username: greetName,
-                onFinish: function () { openWorkspaceGuide(); },
+                onFinish: function () { openProfileThemesSetup(); },
             });
-        } else if (!skipped) {
-            openWorkspaceGuide();
+        } else {
+            openProfileThemesSetup();
         }
+    }
+
+    async function submitGoogleUsername() {
+        const inp = document.getElementById('v43UsernameInput');
+        const err = document.getElementById('v43QErr');
+        const btn = document.getElementById('v43SaveUnameBtn');
+        const raw = (inp && inp.value || '').trim().toLowerCase().replace(/^@+/, '');
+        if (!raw || raw.length < 3 || raw.length > 32 || !/^[a-z0-9_.-]+$/.test(raw)) {
+            if (err) err.textContent = 'Enter 3–32 characters using lowercase letters, numbers, underscores, dots, or hyphens.';
+            return;
+        }
+        if (raw.startsWith('google_') || raw.startsWith('guest_')) {
+            if (err) err.textContent = 'Choose a personal @username handle (not starting with google_ or guest_).';
+            return;
+        }
+        if (btn) { btn.disabled = true; btn.textContent = 'Claiming @' + raw + '...'; }
+        if (err) err.textContent = '';
+        const r = await apiCall('/api/auth/set_username', 'POST', { username: raw });
+        if (!r.ok || !r.data || !r.data.success) {
+            if (err) err.textContent = (r.data && r.data.error) || 'Could not claim @username. Try another handle.';
+            if (btn) { btn.disabled = false; btn.textContent = 'Claim @username & Continue →'; }
+            return;
+        }
+        if (r.data.token) {
+            global.authToken = r.data.token;
+            try {
+                sessionStorage.setItem('aura_auth_token', r.data.token);
+            } catch (_) {}
+        }
+        if (r.data.csrf_token) {
+            global.csrfToken = r.data.csrf_token;
+            try { localStorage.setItem('aura_csrf_token', r.data.csrf_token); } catch (_) {}
+        }
+        if (global.currentUser) {
+            global.currentUser.username = r.data.username || raw;
+            global.currentUser.needs_username_setup = false;
+            if (r.data.account_proof && typeof global.saveAccountProof === 'function') {
+                global.saveAccountProof(global.currentUser.username, r.data.account_proof);
+            }
+            if (typeof global.updateUserUI === 'function') global.updateUserUI(global.currentUser);
+        }
+        _obDraft.username = r.data.username || raw;
+        _obMode = 'questions';
+        _obStep = 1;
+        _obPlayVideoAfter = true;
+        renderQuestion();
+    }
+
+    function startGoogleNewMemberFlow(user, needsUsername) {
+        injectStyles();
+        ensureStage();
+        const u = user || global.currentUser || {};
+        const baseSuggestion = String(u.display_name || (u.email ? u.email.split('@')[0] : '') || '')
+            .toLowerCase()
+            .replace(/[^a-z0-9_.-]+/g, '_')
+            .replace(/^_+|_+$/g, '')
+            .slice(0, 24);
+        _obDraft = {
+            username: (!String(u.username || '').startsWith('google_') && u.username) ? u.username : (baseSuggestion.length >= 3 ? baseSuggestion : ''),
+            display_name: u.display_name || (_v40Profile && _v40Profile.display_name) || '',
+            email: u.email || (_v40Profile && _v40Profile.email) || '',
+            email_updates_opt_in: true,
+            age: (_v40Profile && _v40Profile.age) ? String(_v40Profile.age) : '',
+            dob: (_v40Profile && _v40Profile.dob) || '',
+            bio: (_v40Profile && _v40Profile.bio) || '',
+            highlights: (_v40Profile && Array.isArray(_v40Profile.highlights) && _v40Profile.highlights.length) ? _v40Profile.highlights.slice(0, 4) : ['Code', 'Research', 'Security'],
+            wallpaper: localStorage.getItem('aura_active_wallpaper_id') || 'space_rot_01',
+            theme: localStorage.getItem('aura_v40_theme') || 'obsidian',
+        };
+        _obMode = needsUsername ? 'username' : 'questions';
+        _obStep = 1;
+        _obPlayVideoAfter = true;
+        if (typeof global.applyCuratedWallpaper === 'function') {
+            global.applyCuratedWallpaper(_obDraft.wallpaper);
+        }
+        renderQuestion();
+        document.getElementById(ONBOARD_ID).classList.add('open');
     }
 
     function startNewMemberJourney() {
         injectStyles();
         ensureStage();
+        const u = global.currentUser || {};
+        _obMode = 'questions';
         _obStep = 1;
         _obPlayVideoAfter = true;
         _obDraft = {
-            display_name: (_v40Profile && _v40Profile.display_name) || '',
-            email: (_v40Profile && _v40Profile.email) || '',
+            username: u.username || '',
+            display_name: (_v40Profile && _v40Profile.display_name) || u.display_name || '',
+            email: (_v40Profile && _v40Profile.email) || u.email || '',
             email_updates_opt_in: true,
             age: (_v40Profile && _v40Profile.age) ? String(_v40Profile.age) : '',
             dob: (_v40Profile && _v40Profile.dob) || '',
+            bio: (_v40Profile && _v40Profile.bio) || '',
+            highlights: (_v40Profile && Array.isArray(_v40Profile.highlights) && _v40Profile.highlights.length) ? _v40Profile.highlights.slice(0, 4) : ['Code', 'Research', 'Security'],
             wallpaper: localStorage.getItem('aura_active_wallpaper_id') || 'space_rot_01',
             theme: localStorage.getItem('aura_v40_theme') || 'obsidian',
         };
@@ -813,6 +1067,7 @@ html[data-aura-theme="white"] .v43-btn-back { border-color: rgba(0,0,0,0.18); }
     function openOnboarding(startStep) {
         injectStyles();
         ensureStage();
+        _obMode = 'questions';
         _obStep = Math.max(1, Math.min(TOTAL_Q, Number(startStep || 1)));
         _obPlayVideoAfter = (_obStep === 1);
         _obDraft = Object.assign(_obDraft, {
@@ -820,6 +1075,8 @@ html[data-aura-theme="white"] .v43-btn-back { border-color: rgba(0,0,0,0.18); }
             email: (_v40Profile && _v40Profile.email) || _obDraft.email || '',
             age: (_v40Profile && _v40Profile.age) ? String(_v40Profile.age) : (_obDraft.age || ''),
             dob: (_v40Profile && _v40Profile.dob) || _obDraft.dob || '',
+            bio: (_v40Profile && _v40Profile.bio) || _obDraft.bio || '',
+            highlights: (_v40Profile && Array.isArray(_v40Profile.highlights) && _v40Profile.highlights.length) ? _v40Profile.highlights.slice(0, 4) : (_obDraft.highlights || ['Code', 'Research', 'Security']),
             theme: (_v40Profile && _v40Profile.theme) || localStorage.getItem('aura_v40_theme') || 'obsidian',
         });
         renderQuestion();
@@ -857,7 +1114,7 @@ html[data-aura-theme="white"] .v43-btn-back { border-color: rgba(0,0,0,0.18); }
                         `<div class="v40-card"><span class="v40-badge" style="align-self:flex-start;">02 · LEFT SIDEBAR -> WALLPAPERS</span><strong>71 Living Worlds &amp; 6 Themes</strong><div style="font-size:12.5px;opacity:0.74;line-height:1.55;">Starts on NASA Rotating Earth. Open <strong>Wallpapers</strong> or <strong>Settings -> Appearance</strong> anytime to switch worlds or toggle Black, White, Blue, Graphite, Forest &amp; Charcoal themes.</div></div>` +
                         `<div class="v40-card"><span class="v40-badge" style="align-self:flex-start;">03 · SIDEBAR &amp; CHAT BAR -> PLUGINS</span><strong>Universal Real Plugins Hub</strong><div style="font-size:12.5px;opacity:0.74;line-height:1.55;">Plug real Gmail/Email, GitHub, Discord, Slack, Telegram, Notion, Vercel, Weather, RSS, or build custom connectors for ANY HTTPS API in the world.</div></div>` +
                         `<div class="v40-card"><span class="v40-badge" style="align-self:flex-start;">04 · SETTINGS -> DESKTOP APP</span><strong>Official Safe Desktop App</strong><div style="font-size:12.5px;opacity:0.74;line-height:1.55;">Install AURA straight onto your Desktop &amp; Start Menu as a verified standalone window — 100% virus-free, zero source code downloaded.</div></div>` +
-                        `<div class="v40-card"><span class="v40-badge" style="align-self:flex-start;">05 · SIDEBAR -> API KEYS</span><strong>5-Day Free Trial &amp; Encrypted Vault</strong><div style="font-size:12.5px;opacity:0.74;line-height:1.55;">Attach your own free Google AI Studio or Groq key within 5 days for unlimited free answers — encrypted exclusively to your account.</div></div>` +
+                        `<div class="v40-card"><span class="v40-badge" style="align-self:flex-start;">05 · SIDEBAR -> API KEYS</span><strong>24-Hour Free Trial &amp; Isolated Vault</strong><div style="font-size:12.5px;opacity:0.74;line-height:1.55;">Attach your own free Google AI Studio, Groq, or OpenRouter key within 24 hours for unlimited free answers — 100% isolated to your account with shared server keys deactivated.</div></div>` +
                         `<div class="v40-card"><span class="v40-badge" style="align-self:flex-start;">06 · SIDEBAR -> CHAT WITH ADMIN</span><strong>Direct Founder Support &amp; Plans</strong><div style="font-size:12.5px;opacity:0.74;line-height:1.55;">Message the AURA Founder privately inside the app anytime to request Plus / Pro / Ultra keys, renewals, or priority help.</div></div>` +
                     `</div>` +
                     `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-top:6px;">` +
@@ -1227,8 +1484,81 @@ html[data-aura-theme="white"] .v43-btn-back { border-color: rgba(0,0,0,0.18); }
         return true;
     }
 
+    function formatCountdownHMS(sec) {
+        const s = Math.max(0, Math.floor(Number(sec) || 0));
+        const hh = String(Math.floor(s / 3600)).padStart(2, '0');
+        const mm = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+        const ss = String(s % 60).padStart(2, '0');
+        return `${hh}:${mm}:${ss}`;
+    }
+
+    function renderSidebarTrialCountdown() {
+        const card = document.getElementById('sidebarTrialCountdownCard');
+        const titleEl = document.getElementById('sidebarTrialTitle');
+        const timerEl = document.getElementById('sidebarTrialTimer');
+        const metaEl = document.getElementById('sidebarTrialMeta');
+        if (!card || !_v40Trial || !global.currentUser || global.currentUser.isGuest) {
+            if (card) card.style.display = 'none';
+            return;
+        }
+        const t = _v40Trial;
+        const cr = t.credits || {};
+        if (t.exempt || cr.unlimited || t.time_exempt) {
+            if (t.has_personal_key || cr.unlimited_reason === 'personal_key') {
+                card.style.display = 'block';
+                card.style.borderColor = 'rgba(255,255,255,0.16)';
+                if (titleEl) titleEl.textContent = 'Personal Key Active';
+                if (timerEl) timerEl.textContent = 'UNLIMITED';
+                if (metaEl) metaEl.textContent = '100% isolated personal key · Server keys off';
+            } else {
+                card.style.display = 'none';
+            }
+            return;
+        }
+
+        card.style.display = 'block';
+        const nowSec = Date.now() / 1000;
+        const exp = Number(t.expires_at || 0);
+        const remSec = exp > 0 ? Math.max(0, Math.floor(exp - nowSec)) : Math.max(0, Number(t.remaining_seconds || 0));
+        if (remSec <= 0 || t.locked) {
+            t.locked = true;
+            if (!t.lock_reason) t.lock_reason = 'byok_trial_expired';
+            card.style.borderColor = 'rgba(248,113,113,0.48)';
+            if (titleEl) titleEl.textContent = '24h Trial Ended';
+            if (timerEl) timerEl.textContent = '00:00:00';
+            if (metaEl) metaEl.textContent = 'Chat locked — tap to attach free personal key';
+        } else {
+            card.style.borderColor = remSec < 3600 ? 'rgba(229,193,123,0.5)' : 'rgba(255,255,255,0.14)';
+            if (titleEl) titleEl.textContent = '24h Free Trial';
+            if (timerEl) timerEl.textContent = formatCountdownHMS(remSec);
+            const crRem = typeof cr.remaining === 'number' ? cr.remaining : 100;
+            if (metaEl) metaEl.textContent = `${crRem} shared credits · Add personal key anytime`;
+        }
+    }
+
+    function ensureSidebarTrialTicker() {
+        if (_v40TrialTicker) clearInterval(_v40TrialTicker);
+        renderSidebarTrialCountdown();
+        _v40TrialTicker = setInterval(renderSidebarTrialCountdown, 1000);
+    }
+
+    function isTrialLocked() {
+        if (!_v40Trial || !global.currentUser || global.currentUser.isGuest) return false;
+        if (_v40Trial.exempt || _v40Trial.time_exempt || _v40Trial.has_personal_key) return false;
+        const cr = _v40Trial.credits || {};
+        if (cr.unlimited) return false;
+        const exp = Number(_v40Trial.expires_at || 0);
+        if (exp > 0 && (Date.now() / 1000) >= exp) {
+            _v40Trial.locked = true;
+            _v40Trial.lock_reason = 'byok_trial_expired';
+            return true;
+        }
+        return Boolean(_v40Trial.locked);
+    }
+
     function updateCreditMeter(trial, creditCharge) {
         if (trial) _v40Trial = trial;
+        ensureSidebarTrialTicker();
         const t = _v40Trial;
         const badge = document.getElementById('auraV44CreditBadge');
         const txt = document.getElementById('auraV44CreditTxt');
@@ -1239,7 +1569,7 @@ html[data-aura-theme="white"] .v43-btn-back { border-color: rgba(0,0,0,0.18); }
             txt.textContent = isOwner ? 'Owner · Unlimited' : 'Personal Key · ∞';
             badge.title = isOwner
                 ? 'Owner (@ig.ahmed.irl): 100% unlimited shared & personal compute.'
-                : 'Your own encrypted personal API key is active — unlimited compute at $0 cost.';
+                : 'Your own encrypted personal API key is active — 100% isolated compute, server keys disabled.';
             badge.style.borderColor = 'rgba(255,255,255,0.22)';
             return;
         }
@@ -1247,12 +1577,12 @@ html[data-aura-theme="white"] .v43-btn-back { border-color: rgba(0,0,0,0.18); }
         const tot = typeof cr.total_limit === 'number' ? cr.total_limit : 100;
         const dRem = typeof cr.daily_remaining === 'number' ? cr.daily_remaining : 0;
         const dCap = typeof cr.daily_cap === 'number' ? cr.daily_cap : 35;
-        const days = typeof t.days_left === 'number' ? t.days_left : 5;
+        const hrs = typeof t.hours_left === 'number' ? t.hours_left : 24;
         const lastInfo = (creditCharge && creditCharge.cost)
             ? ` · Last turn: -${creditCharge.cost} cr (${creditCharge.tier_label || 'Q'})`
             : '';
         txt.textContent = `Credits: ${rem}/${tot}`;
-        badge.title = `Shared Compute Pool: ${rem}/${tot} total · Today left: ${dRem}/${dCap} · Trial: ${days}d left${lastInfo}. Bigger questions use more credits. Click to attach your own $0 free API key for unlimited use.`;
+        badge.title = `Shared Compute Pool: ${rem}/${tot} total · Today left: ${dRem}/${dCap} · 24h Trial: ${hrs}h left${lastInfo}. Click to attach your own $0 free API key for unlimited use.`;
         badge.style.borderColor = rem <= 15 ? 'rgba(255,255,255,0.58)' : 'rgba(255,255,255,0.16)';
     }
 
@@ -1436,6 +1766,9 @@ html[data-aura-theme="white"] .v43-btn-back { border-color: rgba(0,0,0,0.18); }
         const savedTheme = _v40Profile.theme || localStorage.getItem('aura_v40_theme') || 'obsidian';
         applyFullAppTheme(savedTheme);
         if (_v40Trial) updateCreditMeter(_v40Trial);
+        if (authData.user.needs_username_setup) {
+            startGoogleNewMemberFlow(authData.user, true);
+        }
     }
 
     injectStyles();
@@ -1463,6 +1796,24 @@ html[data-aura-theme="white"] .v43-btn-back { border-color: rgba(0,0,0,0.18); }
     global.AuraV40 = {
         onAuthReady: onAuthReady,
         startNewMemberJourney: startNewMemberJourney,
+        startGoogleNewMemberFlow: startGoogleNewMemberFlow,
+        submitGoogleUsername: submitGoogleUsername,
+        openProfileThemesSetup: openProfileThemesSetup,
+        openApiKeyOnboardingStep: openApiKeyOnboardingStep,
+        saveProfileAndGoApiKey: saveProfileAndGoApiKey,
+        completeFinalOnboarding: completeFinalOnboarding,
+        backToQuestionsFromProfile: function () { _obMode = 'questions'; _obStep = TOTAL_Q; renderQuestion(); },
+        setDraftBio: function (v) { _obDraft.bio = String(v || '').slice(0, 160); },
+        toggleHighlight: function (hid) {
+            const cur = Array.isArray(_obDraft.highlights) ? _obDraft.highlights.slice() : [];
+            const idx = cur.indexOf(hid);
+            if (idx >= 0) cur.splice(idx, 1);
+            else if (cur.length < 4) cur.push(hid);
+            _obDraft.highlights = cur;
+            renderQuestion();
+        },
+        isTrialLocked: isTrialLocked,
+        renderSidebarTrialCountdown: renderSidebarTrialCountdown,
         openOnboarding: openOnboarding,
         finishOnboarding: finishOnboarding,
         obStep: obStep,

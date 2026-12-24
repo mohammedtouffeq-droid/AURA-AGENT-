@@ -67,9 +67,9 @@ MEMBERSHIP_TIERS: Dict[str, Dict[str, Any]] = {
         "theme": "standard",
         "accent": "#7aa2ff",
         "feature_coverage": "Core Starter",
-        "tagline": "5-day shared trial, then free forever with your own free Google AI Studio or Groq key. Includes 3 live plugins & Desktop OS bridge.",
+        "tagline": "24-hour (1-day) shared trial, then free forever with your own free Google AI Studio or Groq key. Includes 3 live plugins & Desktop OS bridge.",
         "features": [
-            "5-Day Trial -> Free Forever with Your Own Free AI Studio / Groq Key",
+            "1-Day (24h) Trial -> Free Forever with Your Own Free AI Studio / Groq Key",
             "Up to 3 Real Live Connected Plugins (Email, GitHub, Weather, RSS & More)",
             "Universal Desktop OS Automation Bridge (127.0.0.1:5055)",
             "NASA Space & Core Wallpapers + Full App Themes (Black, White, Blue)",
@@ -97,9 +97,9 @@ MEMBERSHIP_TIERS: Dict[str, Dict[str, Any]] = {
         "feature_coverage": "+40% Brain · Plus Luxury Suite",
         "unlocked_wallpapers_label": "12 Exclusive Plus 4K Atelier Wallpapers",
         "unlocked_voices": ["VOX Executive", "VOX Studio Neutral"],
-        "tagline": "Zero-wait managed cloud keys (no 5-day lock), unlimited real plugins + custom API builder, 3-pass zero-bug self-healer, and all 71 living worlds.",
+        "tagline": "Zero-wait managed cloud keys (no 24-hour lock), unlimited real plugins + custom API builder, 3-pass zero-bug self-healer, and all 71 living worlds.",
         "features": [
-            "Zero-Wait Managed Cloud Keys Included (No 5-Day BYOK Lock)",
+            "Zero-Wait Managed Cloud Keys Included (No 24-Hour BYOK Lock)",
             "Unlimited Live Connected Plugins + Custom Universal API / Webhook Builder",
             "3-Pass Relentless Zero-Bug Code Self-Healer + Full-Stack Project Export",
             "100 Chats / Day (24h Rolling) · 20-Day Validity · All 71 Living Wallpapers",

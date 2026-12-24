@@ -97,11 +97,30 @@ def _atomic_write_bytes(file_path: Path, data: bytes) -> None:
 class UnifiedModelRouter:
     """
     Routes between Gemini Cloud API (using header authentication so API keys never
-    appear in URLs or logs) and local Ollama.
+    appear in URLs or logs), personal Groq/OpenRouter BYOK keys, and local Ollama.
+    Enforces strict user-key isolation: when a personal user key is attached,
+    Founder server environment keys (GEMINI_API_KEY, GROQ_API_KEY, OPENROUTER_API_KEY)
+    are 100% deactivated and never used even as a fallback.
     """
-    def __init__(self, ollama_url: str = "http://127.0.0.1:11434"):
+    def __init__(
+        self,
+        ollama_url: str = "http://127.0.0.1:11434",
+        user_gemini_key: str = "",
+        user_groq_key: str = "",
+        user_openrouter_key: str = "",
+        strict_personal_key_only: bool = False,
+    ):
         self.ollama_url = ollama_url
-        self.gemini_key = os.environ.get("GEMINI_API_KEY", "")
+        self.user_gemini_key = str(user_gemini_key or "").strip()
+        self.user_groq_key = str(user_groq_key or "").strip()
+        self.user_openrouter_key = str(user_openrouter_key or "").strip()
+        self.strict_personal_key_only = bool(
+            strict_personal_key_only
+            or self.user_gemini_key
+            or self.user_groq_key
+            or self.user_openrouter_key
+        )
+        self.gemini_key = "" if self.strict_personal_key_only else os.environ.get("GEMINI_API_KEY", "")
 
     def is_ollama_available(self) -> bool:
         try:
@@ -121,6 +140,39 @@ class UnifiedModelRouter:
             return []
 
     def generate(self, prompt: str, system_prompt: str = "", model_preference: str = "auto") -> str:
+        if self.strict_personal_key_only:
+            last_err = ""
+            if self.user_gemini_key:
+                try:
+                    return self._call_gemini(prompt, system_prompt, api_key=self.user_gemini_key)
+                except Exception as e:
+                    last_err = f"Personal Gemini key error: {e}"
+            if self.user_groq_key:
+                try:
+                    return self._call_openai_compat(
+                        prompt,
+                        system_prompt,
+                        endpoint="https://api.groq.com/openai/v1/chat/completions",
+                        model_id="llama-3.3-70b-versatile",
+                        token=self.user_groq_key,
+                    )
+                except Exception as e:
+                    last_err = f"Personal Groq key error: {e}"
+            if self.user_openrouter_key:
+                try:
+                    return self._call_openai_compat(
+                        prompt,
+                        system_prompt,
+                        endpoint="https://openrouter.ai/api/v1/chat/completions",
+                        model_id="google/gemini-2.5-flash",
+                        token=self.user_openrouter_key,
+                    )
+                except Exception as e:
+                    last_err = f"Personal OpenRouter key error: {e}"
+            raise RuntimeError(
+                last_err or "Strict Personal-Key Isolation active: no valid personal API key succeeded (server keys blocked)."
+            )
+
         active_key = self.gemini_key or os.environ.get("GEMINI_API_KEY", "")
         if model_preference == "ollama" or (not active_key and self.is_ollama_available()):
             return self._call_ollama(prompt, system_prompt)
@@ -138,8 +190,33 @@ class UnifiedModelRouter:
 
         raise RuntimeError("No active LLM provider found: Please provide GEMINI_API_KEY or start Ollama.")
 
+    def _call_openai_compat(self, prompt: str, system_prompt: str, endpoint: str, model_id: str, token: str) -> str:
+        msgs = []
+        if system_prompt:
+            msgs.append({"role": "system", "content": system_prompt})
+        msgs.append({"role": "user", "content": prompt})
+        payload = json.dumps({"model": model_id, "messages": msgs, "temperature": 0.2}).encode("utf-8")
+        req = urllib.request.Request(
+            endpoint,
+            data=payload,
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {token}",
+                "User-Agent": "AURA-CoderX/2.1",
+            },
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            return data["candidates"][0]["content"]["parts"][0]["text"] if "candidates" in data else data["choices"][0]["message"]["content"]
+
     def _call_gemini(self, prompt: str, system_prompt: str = "", api_key: Optional[str] = None) -> str:
-        key = api_key or self.gemini_key or os.environ.get("GEMINI_API_KEY", "")
+        if self.strict_personal_key_only:
+            key = (api_key or self.user_gemini_key or "").strip()
+            if not key:
+                raise RuntimeError("Personal Gemini API key missing under strict personal-key isolation.")
+        else:
+            key = api_key or self.gemini_key or os.environ.get("GEMINI_API_KEY", "")
         url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
         full_content = f"{system_prompt}\n\n{prompt}" if system_prompt else prompt
         payload = {
@@ -408,9 +485,21 @@ class CoderXStateGraph:
     ANALYZE -> MAP_SYMBOLS -> CODE/PATCH -> SYNTAX_CHECK -> EXECUTE -> [IF ERROR: SELF_HEAL] -> FINALIZE
     Restores original file state if validation does not succeed within `max_iterations`.
     """
-    def __init__(self, workspace: Path = WORKSPACE_DIR):
+    def __init__(
+        self,
+        workspace: Path = WORKSPACE_DIR,
+        user_gemini_key: str = "",
+        user_groq_key: str = "",
+        user_openrouter_key: str = "",
+        strict_personal_key_only: bool = False,
+    ):
         self.workspace = Path(workspace)
-        self.router = UnifiedModelRouter()
+        self.router = UnifiedModelRouter(
+            user_gemini_key=user_gemini_key,
+            user_groq_key=user_groq_key,
+            user_openrouter_key=user_openrouter_key,
+            strict_personal_key_only=strict_personal_key_only,
+        )
         self.patcher = AiderDiffPatcher()
         self.runner = TerminalSandboxRunner()
 

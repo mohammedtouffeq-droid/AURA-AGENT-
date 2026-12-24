@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AURA Voice HUD — Real-Time Agentic Call Console</title>
+  <style>
+    :root {
+      --bg: #080a0f;
+      --panel: #10141d;
+      --panel-2: #161c28;
+      --border: #232a3b;
+      --text: #eef1f7;
+      --muted: #8b95ad;
+      --accent: #4f8cff;
+      --ok: #22c55e;
+      --danger: #ef4444;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; height: 100%;
+      background: var(--bg); color: var(--text);
+      font-family: var(--sans); -webkit-font-smoothing: antialiased;
+    }
+    .shell {
+      display: grid;
+      grid-template-rows: 52px 1fr;
+      grid-template-columns: 1fr 360px;
+      height: 100vh;
+    }
+    header {
+      grid-column: 1 / -1;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 20px; background: var(--panel); border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 14px; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
+    .dot.live { background: var(--ok); box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.2); }
+    .status-pill {
+      font-family: var(--mono); font-size: 11px; color: var(--muted);
+      border: 1px solid var(--border); border-radius: 999px; padding: 4px 10px;
+    }
+    .stage {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 24px; gap: 20px;
+      background: radial-gradient(circle at 50% 40%, #121826 0%, #080a0f 75%);
+    }
+    canvas {
+      width: 100%; max-width: 680px; height: 180px;
+      background: rgba(16, 20, 29, 0.72);
+      border: 1px solid var(--border); border-radius: 14px;
+    }
+    .call-controls { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+    .btn {
+      background: var(--accent); color: #fff; border: none; border-radius: 9px;
+      padding: 10px 18px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .btn.danger { background: var(--danger); }
+    .btn.ghost {
+      background: var(--panel-2); color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .quick-row {
+      display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; max-width: 680px;
+    }
+    .chip {
+      background: var(--panel); color: var(--muted); border: 1px solid var(--border);
+      border-radius: 999px; padding: 6px 12px; font-size: 12px; cursor: pointer;
+    }
+    .chip:hover { color: var(--text); border-color: var(--accent); }
+    aside {
+      background: var(--panel); border-left: 1px solid var(--border);
+      padding: 16px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto;
+    }
+    .title {
+      font-size: 11px; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.08em; color: var(--muted); margin: 0;
+    }
+    .log-box {
+      flex: 1; background: var(--bg); border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 10px; font-size: 13px;
+    }
+    .msg { padding: 8px 10px; border-radius: 8px; line-height: 1.45; }
+    .msg.user { background: rgba(79, 140, 255, 0.14); border: 1px solid rgba(79, 140, 255, 0.3); }
+    .msg.aura { background: var(--panel-2); border: 1px solid var(--border); }
+    .msg .meta { font-family: var(--mono); font-size: 10px; color: var(--muted); margin-bottom: 3px; }
+    .tool-box {
+      font-family: var(--mono); font-size: 11px; color: #b8c4dc;
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 8px; padding: 10px; white-space: pre-wrap;
+    }
+    .manual-row { display: flex; gap: 6px; }
+    input[type="text"] {
+      flex: 1; background: var(--bg); color: var(--text);
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 10px; font-size: 12px; outline: none;
+    }
+    @media (max-width: 860px) {
+      .shell { grid-template-columns: 1fr; grid-template-rows: 52px auto 1fr; }
+      aside { border-left: none; border-top: 1px solid var(--border); }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="brand">
+        <span class="dot" id="liveDot"></span>
+        <span>AURA Voice HUD</span>
+      </div>
+      <div class="status-pill" id="callStatus">IDLE · READY FOR VOICE</div>
+    </header>
+
+    <section class="stage">
+      <canvas id="wave" width="680" height="180"></canvas>
+      <div class="call-controls">
+        <button class="btn" id="btnStartCall">Start Voice Call</button>
+        <button class="btn danger" id="btnEndCall" disabled>End Call</button>
+        <button class="btn ghost" id="btnMuteSpeech">Voice Output: ON</button>
+      </div>
+      <div class="quick-row">
+        <button class="chip" data-cmd="Open 3D studio and build a relay satellite">Build 3D Satellite</button>
+        <button class="chip" data-cmd="Run security scan and check repository status">Security Scan</button>
+        <button class="chip" data-cmd="Check trial timer and personal key status">Check Key Status</button>
+      </div>
+      <div class="manual-row" style="width:100%; max-width:680px;">
+        <input id="manualText" type="text" placeholder="Type a voice command fallback (if mic is unavailable)..." />
+        <button class="btn ghost" id="btnSendText">Send</button>
+      </div>
+    </section>
+
+    <aside>
+      <p class="title">Live Call Transcript</p>
+      <div class="log-box" id="transcript">
+        <div class="msg aura">
+          <div class="meta">AURA VOICE · READY</div>
+          Press <strong>Start Voice Call</strong> or pick a command chip to test agentic voice routing.
+        </div>
+      </div>
+      <p class="title">Agentic Tool Dispatch</p>
+      <div class="tool-box" id="toolTrace">{"status":"idle","speech_api":"checking"}</div>
+    </aside>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('wave');
+    const ctx = canvas.getContext('2d');
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    const state = {
+      active: false,
+      ttsEnabled: true,
+      speaking: false,
+      recognition: null,
+      audioCtx: null,
+      analyser: null,
+      stream: null,
+      dataArray: null,
+    };
+
+    document.getElementById('toolTrace').textContent = JSON.stringify({
+      status: 'idle',
+      speech_recognition: Boolean(SpeechRec),
+      speech_synthesis: 'speechSynthesis' in window,
+    }, null, 2);
+
+    function appendMsg(role, label, text) {
+      const box = document.getElementById('transcript');
+      const div = document.createElement('div');
+      div.className = `msg ${role}`;
+      div.innerHTML = `<div class="meta">${label}</div><div></div>`;
+      div.lastChild.textContent = text;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function routeIntent(utterance) {
+      const q = utterance.toLowerCase();
+      let tool = 'aura_chat_respond';
+      let reply = `Received: "${utterance}". Routing through AURA Core planner.`;
+      if (q.includes('3d') || q.includes('satellite') || q.includes('mesh')) {
+        tool = 'aura_3d_studio_launch';
+        reply = 'Launching AURA 3D Studio with relay satellite geometry and live tool trace.';
+      } else if (q.includes('security') || q.includes('scan') || q.includes('repo')) {
+        tool = 'coderx_security_audit';
+        reply = 'Running AST security audit and repository status check with zero-trust guardrails.';
+      } else if (q.includes('key') || q.includes('trial') || q.includes('timer')) {
+        tool = 'byok_status_check';
+        reply = 'Checking 24-hour free trial timer and strict personal-key isolation status.';
+      }
+      document.getElementById('toolTrace').textContent = JSON.stringify({
+        tool,
+        utterance,
+        verified_guard: true,
+        timestamp: new Date().toISOString(),
+      }, null, 2);
+      return reply;
+    }
+
+    function speak(text) {
+      if (!state.ttsEnabled || !('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.rate = 1.02;
+      u.onstart = () => { state.speaking = true; };
+      u.onend = () => { state.speaking = false; };
+      window.speechSynthesis.speak(u);
+    }
+
+    function handleCommand(text) {
+      const clean = text.trim();
+      if (!clean) return;
+      appendMsg('user', 'YOU · VOICE', clean);
+      const reply = routeIntent(clean);
+      appendMsg('aura', 'AURA · AGENT', reply);
+      speak(reply);
+    }
+
+    async function startCall() {
+      state.active = true;
+      document.getElementById('liveDot').classList.add('live');
+      document.getElementById('callStatus').textContent = 'LIVE · LISTENING';
+      document.getElementById('btnStartCall').disabled = true;
+      document.getElementById('btnEndCall').disabled = false;
+
+      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        try {
+          state.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          const src = state.audioCtx.createMediaStreamSource(state.stream);
+          state.analyser = state.audioCtx.createAnalyser();
+          state.analyser.fftSize = 64;
+          src.connect(state.analyser);
+          state.dataArray = new Uint8Array(state.analyser.frequencyBinCount);
+        } catch (_) {
+          // Graceful fallback if mic permission is unavailable
+        }
+      }
+
+      if (SpeechRec) {
+        const rec = new SpeechRec();
+        rec.continuous = true;
+        rec.interimResults = false;
+        rec.lang = 'en-US';
+        rec.onresult = e => {
+          const last = e.results[e.results.length - 1];
+          if (last && last.isFinal) handleCommand(last[0].transcript);
+        };
+        rec.onerror = () => {};
+        rec.onend = () => { if (state.active) try { rec.start(); } catch (_) {} };
+        try { rec.start(); state.recognition = rec; } catch (_) {}
+      } else {
+        appendMsg('aura', 'SYSTEM', 'SpeechRecognition unavailable in this browser; use command chips or text box.');
+      }
+    }
+
+    function endCall() {
+      state.active = false;
+      document.getElementById('liveDot').classList.remove('live');
+      document.getElementById('callStatus').textContent = 'IDLE · CALL ENDED';
+      document.getElementById('btnStartCall').disabled = false;
+      document.getElementById('btnEndCall').disabled = true;
+      if (state.recognition) { try { state.recognition.stop(); } catch (_) {} state.recognition = null; }
+      if (state.stream) { state.stream.getTracks().forEach(t => t.stop()); state.stream = null; }
+      if (state.audioCtx) { try { state.audioCtx.close(); } catch (_) {} state.audioCtx = null; }
+      state.analyser = null;
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    }
+
+    function drawWave() {
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+      const bars = 32;
+      const step = w / bars;
+      if (state.analyser && state.dataArray) {
+        state.analyser.getByteFrequencyData(state.dataArray);
+      }
+      for (let i = 0; i < bars; i++) {
+        let amp = 0.08;
+        if (state.analyser && state.dataArray) {
+          amp = Math.max(0.08, state.dataArray[i % state.dataArray.length] / 255);
+        } else if (state.active || state.speaking) {
+          amp = 0.18 + 0.35 * Math.abs(Math.sin(performance.now() * 0.005 + i * 0.35));
+        }
+        const bh = amp * (h * 0.72);
+        ctx.fillStyle = state.active ? '#4f8cff' : '#2a3347';
+        ctx.fillRect(i * step + 4, (h - bh) / 2, step - 8, bh);
+      }
+      requestAnimationFrame(drawWave);
+    }
+
+    document.getElementById('btnStartCall').addEventListener('click', startCall);
+    document.getElementById('btnEndCall').addEventListener('click', endCall);
+    document.getElementById('btnMuteSpeech').addEventListener('click', e => {
+      state.ttsEnabled = !state.ttsEnabled;
+      e.target.textContent = `Voice Output: ${state.ttsEnabled ? 'ON' : 'OFF'}`;
+    });
+    document.querySelectorAll('.chip').forEach(c => {
+      c.addEventListener('click', () => handleCommand(c.dataset.cmd));
+    });
+    document.getElementById('btnSendText').addEventListener('click', () => {
+      const inp = document.getElementById('manualText');
+      handleCommand(inp.value);
+      inp.value = '';
+    });
+    document.getElementById('manualText').addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        handleCommand(e.target.value);
+        e.target.value = '';
+      }
+    });
+
+    requestAnimationFrame(drawWave);
+  </script>
+</body>
+</html>

@@ -1032,7 +1032,7 @@ def login_or_register_oauth_user(
         return {"success": False, "error": "Verified Google account email and UID are required."}
 
     uid_digest = hashlib.sha256(clean_uid.encode("utf-8")).hexdigest()[:12]
-    username = f"google_{uid_digest}"
+    default_username = f"google_{uid_digest}"
     pretty_name = str(display_name or "").strip()[:64] or clean_email.split("@", 1)[0].capitalize()
     now_ts = time.time()
     clean_dev = str(device_label or "").strip()[:80]
@@ -1042,10 +1042,25 @@ def login_or_register_oauth_user(
     try:
         c.execute(
             "SELECT id, username, password_hash, salt, display_name, settings_json, COALESCE(role, 'user') as role, COALESCE(is_banned, 0) as is_banned, COALESCE(ban_reason, '') as ban_reason FROM users WHERE username = ?",
-            (username,),
+            (default_username,),
         )
         row = c.fetchone()
+        if not row:
+            c.execute(
+                "SELECT id, username, password_hash, salt, display_name, settings_json, COALESCE(role, 'user') as role, COALESCE(is_banned, 0) as is_banned, COALESCE(ban_reason, '') as ban_reason FROM users WHERE settings_json LIKE ?",
+                (f"%{clean_uid}%",),
+            )
+            for cand in c.fetchall():
+                try:
+                    cand_st = json.loads(cand["settings_json"] or "{}")
+                except Exception:
+                    cand_st = {}
+                if isinstance(cand_st, dict) and str(cand_st.get("oauth_uid") or "") == clean_uid:
+                    row = cand
+                    break
+
         is_new_user = False
+        needs_username_setup = False
 
         if row:
             if int(row["is_banned"] or 0) == 1:
@@ -1057,21 +1072,48 @@ def login_or_register_oauth_user(
                     "error": f"This AURA account has been suspended by the administrator.{detail}",
                 }
             user_id = int(row["id"])
+            username = str(row["username"])
             role = str(row["role"] or "user")
             hashed = str(row["password_hash"])
             salt = str(row["salt"])
+            try:
+                existing_st = json.loads(row["settings_json"] or "{}")
+            except Exception:
+                existing_st = {}
+            if not isinstance(existing_st, dict):
+                existing_st = {}
+            prof_st = existing_st.get("profile") if isinstance(existing_st.get("profile"), dict) else {}
+            if prof_st.get("display_name"):
+                pretty_name = str(prof_st["display_name"]).strip()[:64] or pretty_name
+            elif row["display_name"]:
+                pretty_name = str(row["display_name"]).strip()[:64] or pretty_name
+            needs_username_setup = bool(
+                existing_st.get("needs_username_setup")
+                or (username.startswith("google_") and not existing_st.get("custom_username_set"))
+            )
             c.execute(
                 "UPDATE users SET display_name = ?, last_login_at = ?, last_seen_at = ?, login_count = COALESCE(login_count, 0) + 1, last_device = ? WHERE id = ?",
                 (pretty_name, now_ts, now_ts, clean_dev, user_id),
             )
         else:
             is_new_user = True
+            needs_username_setup = True
+            username = default_username
             random_pw = secrets.token_urlsafe(32)
             hashed, salt = hash_password(random_pw)
             settings_obj = {
                 "oauth_provider": "firebase_google",
                 "oauth_uid": clean_uid,
                 "email": clean_email,
+                "needs_username_setup": True,
+                "trial_started_at": now_ts,
+                "profile": {
+                    "display_name": pretty_name[:48],
+                    "email": clean_email[:120],
+                    "email_updates_opt_in": True,
+                    "theme": "obsidian",
+                    "onboarding_completed": False,
+                },
             }
             c.execute(
                 """
@@ -1104,6 +1146,7 @@ def login_or_register_oauth_user(
             "token": token,
             "account_proof": _issue_account_proof(username, hashed, salt),
             "is_new_user": is_new_user,
+            "needs_username_setup": needs_username_setup,
             "vault_restored": vault_restored,
             "user": {
                 "id": user_id,
@@ -1112,10 +1155,84 @@ def login_or_register_oauth_user(
                 "email": clean_email,
                 "role": role,
                 "auth_provider": "google",
+                "needs_username_setup": needs_username_setup,
             },
         }
     except Exception as e:
         return {"success": False, "error": str(e)}
+    finally:
+        conn.close()
+
+
+def set_user_username(user_id: int, new_username: str) -> Dict[str, Any]:
+    """Sets or updates an authenticated user's unique @username handle and rotates their session token."""
+    if not isinstance(new_username, str):
+        return {"success": False, "status": 400, "error": "Username must be a string."}
+    clean_u = new_username.strip().lower().lstrip("@")
+    if len(clean_u) < 3 or len(clean_u) > 32:
+        return {"success": False, "status": 400, "error": "Username must be between 3 and 32 characters."}
+    if not all(ch.isalnum() or ch in ("_", ".", "-") for ch in clean_u):
+        return {"success": False, "status": 400, "error": "Username may only contain letters, numbers, underscores, dots, or hyphens."}
+    if clean_u.startswith(("google_", "guest_")):
+        return {"success": False, "status": 400, "error": "Please choose a personal @username handle (not starting with google_ or guest_)."}
+    if clean_u in ("admin", "root", "system", "support"):
+        return {"success": False, "status": 409, "error": "This @username is reserved. Please choose another."}
+
+    conn = get_connection()
+    c = conn.cursor()
+    try:
+        c.execute(
+            "SELECT id, username, password_hash, salt, display_name, settings_json, COALESCE(role, 'user') as role FROM users WHERE id = ?",
+            (int(user_id),),
+        )
+        row = c.fetchone()
+        if not row:
+            return {"success": False, "status": 404, "error": "Account not found."}
+
+        c.execute("SELECT id FROM users WHERE LOWER(username) = ? AND id != ?", (clean_u, int(user_id)))
+        if c.fetchone():
+            return {"success": False, "status": 409, "error": "This @username is already taken. Please choose another."}
+
+        try:
+            settings_obj = json.loads(row["settings_json"] or "{}")
+        except Exception:
+            settings_obj = {}
+        if not isinstance(settings_obj, dict):
+            settings_obj = {}
+        settings_obj["needs_username_setup"] = False
+        settings_obj["custom_username_set"] = True
+
+        display_name = str(row["display_name"] or clean_u).strip()[:64] or clean_u
+        role = str(row["role"] or "user")
+        hashed = str(row["password_hash"])
+        salt = str(row["salt"])
+
+        c.execute(
+            "UPDATE users SET username = ?, settings_json = ? WHERE id = ?",
+            (clean_u, json.dumps(settings_obj), int(user_id)),
+        )
+        token, expires_at = _issue_signed_session_token(int(user_id), clean_u, display_name, role)
+        c.execute("INSERT INTO auth_sessions (token, user_id, expires_at) VALUES (?, ?, ?)", (token, int(user_id), expires_at))
+        conn.commit()
+        return {
+            "success": True,
+            "username": clean_u,
+            "token": token,
+            "account_proof": _issue_account_proof(clean_u, hashed, salt),
+            "needs_username_setup": False,
+            "user": {
+                "id": int(user_id),
+                "username": clean_u,
+                "display_name": display_name,
+                "email": str(settings_obj.get("email") or ""),
+                "role": role,
+                "needs_username_setup": False,
+            },
+        }
+    except sqlite3.IntegrityError:
+        return {"success": False, "status": 409, "error": "This @username is already taken. Please choose another."}
+    except Exception as e:
+        return {"success": False, "status": 500, "error": str(e)}
     finally:
         conn.close()
 
@@ -3695,7 +3812,7 @@ def get_byok_adoption_stats() -> Dict[str, Any]:
 # ---------------------------------------------------------------------------
 # V40–V44 LAUNCH SUITE: USER PROFILE, COMPUTE-WEIGHTED SHARED CREDITS & ADMIN CHAT
 # ---------------------------------------------------------------------------
-BYOK_FREE_TRIAL_DAYS = 5
+BYOK_FREE_TRIAL_DAYS = 1
 BYOK_FREE_TRIAL_SECONDS = BYOK_FREE_TRIAL_DAYS * 24 * 60 * 60
 BYOK_TRIAL_SHARED_DAILY_CAP = 15
 SHARED_CREDIT_POOL_FREE = 100
@@ -3886,6 +4003,8 @@ def get_user_profile(user: Optional[Dict[str, Any]]) -> Dict[str, Any]:
             "email_updates_opt_in": True,
             "age": None,
             "dob": "",
+            "bio": "",
+            "highlights": [],
             "theme": "obsidian",
             "onboarding_completed": False,
         }
@@ -3894,12 +4013,16 @@ def get_user_profile(user: Optional[Dict[str, Any]]) -> Dict[str, Any]:
     theme = str(prof.get("theme") or "obsidian").strip().lower()
     if theme not in ALLOWED_THEMES:
         theme = "obsidian"
+    raw_hl = prof.get("highlights") if isinstance(prof.get("highlights"), list) else []
+    clean_hl = [str(x).strip()[:28] for x in raw_hl if str(x).strip()][:4]
     return {
         "display_name": str(prof.get("display_name") or "").strip()[:48],
         "email": str(prof.get("email") or "").strip()[:120],
         "email_updates_opt_in": bool(prof.get("email_updates_opt_in", True)),
         "age": prof.get("age") if isinstance(prof.get("age"), int) else None,
         "dob": str(prof.get("dob") or "").strip()[:16],
+        "bio": str(prof.get("bio") or "").strip()[:160],
+        "highlights": clean_hl,
         "theme": theme,
         "onboarding_completed": bool(prof.get("onboarding_completed", False)),
     }
@@ -3935,6 +4058,10 @@ def update_user_profile(user: Dict[str, Any], updates: Dict[str, Any]) -> Dict[s
             cur["dob"] = dob_s
         elif not dob_s:
             cur["dob"] = ""
+    if "bio" in updates:
+        cur["bio"] = str(updates.get("bio") or "").strip()[:160]
+    if "highlights" in updates and isinstance(updates.get("highlights"), list):
+        cur["highlights"] = [str(x).strip()[:28] for x in updates["highlights"] if str(x).strip()][:4]
     if "theme" in updates:
         th = str(updates.get("theme") or "obsidian").strip().lower()
         if th in ALLOWED_THEMES:

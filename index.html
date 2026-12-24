@@ -7090,6 +7090,13 @@
                     </div>
                 </div>
             </div>
+            <div class="sidebar-sub-card" id="sidebarTrialCountdownCard" style="display:none; cursor:pointer; margin-bottom:6px; border-color:rgba(255,255,255,0.14);" onclick="if(window.AuraV40) AuraV40.openByokRequiredModal(); closeMobileSidebar();" title="24-Hour Free Trial Countdown — Click to attach your own free personal API key for unlimited isolated compute">
+                <div class="sidebar-sub-top">
+                    <span class="sidebar-sub-name" id="sidebarTrialTitle">24h Free Trial</span>
+                    <span class="sidebar-sub-days" id="sidebarTrialTimer" style="font-family:var(--font-code,monospace); font-variant-numeric:tabular-nums;">24:00:00</span>
+                </div>
+                <div class="sidebar-sub-meta" id="sidebarTrialMeta">Attach your free API key anytime for unlimited use</div>
+            </div>
             <div class="sidebar-sub-card" id="sidebarSubCard" onclick="openModelSettings('membership')" title="View Active Subscription & Quota">
                 <div class="sidebar-sub-top">
                     <span class="sidebar-sub-name" id="sidebarSubName">AURA Sovereign</span>
@@ -7225,7 +7232,7 @@
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#e4e4e7" stroke-width="2" style="flex-shrink:0;"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
                 <div style="line-height:1.4;">
                     <strong id="dailyByokBannerTitle" style="color:#ffffff;">Connect Your Free Personal API Key</strong>
-                    <span id="dailyByokBannerMsg" style="color:#a1a1aa; margin-left:6px;">5-day free trial included. Add your own free Google AI Studio or Groq key anytime — encrypted privately to your account only.</span>
+                    <span id="dailyByokBannerMsg" style="color:#a1a1aa; margin-left:6px;">24-hour (1-day) free trial included. Add your own free Google AI Studio or Groq key anytime — encrypted privately to your account only.</span>
                 </div>
             </div>
             <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
@@ -7366,6 +7373,32 @@
                     </div>
                     <h1 class="hero-title" id="heroGreetingTitle">What are we building today?</h1>
                     <p class="hero-subtitle" id="heroGreetingSubtitle">Engineering workspace, live web research, and security audits — crafted by Liberty.</p>
+
+                    <section id="heroAuthCard" aria-label="Sign in to AURA" style="width:100%; max-width:396px; margin:16px auto 20px; padding:16px 18px; border-radius:16px; background:rgba(14,14,18,0.78); border:1px solid rgba(255,255,255,0.11); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); text-align:left; box-sizing:border-box;">
+                        <p style="margin:0 0 11px; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                            <span style="font-size:13px; font-weight:600; color:var(--text-primary,#f4f4f5); letter-spacing:-0.01em;">Sign in to AURA</span>
+                            <span style="font-size:10.5px; font-family:var(--font-code,monospace); color:var(--text-muted,#a1a1aa);">24H FREE TRIAL</span>
+                        </p>
+                        <button type="button" id="btnHeroGoogleSignIn" onclick="signInWithGoogle('hero')" style="width:100%; height:40px; background:#ffffff; border:1px solid rgba(255,255,255,0.25); border-radius:10px; color:#111827; font-weight:600; cursor:pointer; font-size:13px; display:flex; align-items:center; justify-content:center; gap:9px; transition:opacity 0.16s;">
+                            <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/></svg>
+                            <span>Continue with Google</span>
+                        </button>
+                        <p style="margin:10px 0; display:flex; align-items:center; gap:8px; opacity:0.55;">
+                            <span style="flex:1; height:1px; background:rgba(255,255,255,0.18);"></span>
+                            <span style="font-size:10px; text-transform:uppercase; letter-spacing:0.1em;">or username</span>
+                            <span style="flex:1; height:1px; background:rgba(255,255,255,0.18);"></span>
+                        </p>
+                        <p style="margin:0 0 10px; display:flex; gap:6px; padding:3px; border-radius:9px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08);">
+                            <button type="button" id="heroTabLogin" onclick="switchHeroAuthMode('login')" style="flex:1; height:29px; border-radius:7px; border:none; background:rgba(255,255,255,0.14); color:#f4f4f5; font-size:12px; font-weight:600; cursor:pointer;">Log In</button>
+                            <button type="button" id="heroTabRegister" onclick="switchHeroAuthMode('register')" style="flex:1; height:29px; border-radius:7px; border:none; background:transparent; color:#a1a1aa; font-size:12px; font-weight:600; cursor:pointer;">Create Account</button>
+                        </p>
+                        <p id="heroAuthErrorMsg" style="display:none; margin:0 0 9px; padding:7px 10px; border-radius:8px; background:rgba(239,68,68,0.14); border:1px solid rgba(248,113,113,0.35); color:#fca5a5; font-size:11.5px; line-height:1.4;"></p>
+                        <form id="heroAuthForm" onsubmit="handleHeroAuthSubmit(event)" style="display:flex; flex-direction:column; gap:8px; margin:0;">
+                            <input type="text" id="heroAuthUsername" placeholder="Username (@handle)" autocomplete="username" autocapitalize="none" spellcheck="false" required minlength="3" style="width:100%; height:37px; padding:0 12px; border-radius:9px; border:1px solid rgba(255,255,255,0.14); background:rgba(255,255,255,0.04); color:#f4f4f5; font-size:12.5px; box-sizing:border-box; outline:none;">
+                            <input type="password" id="heroAuthPassword" placeholder="Password" autocomplete="current-password" required minlength="1" style="width:100%; height:37px; padding:0 12px; border-radius:9px; border:1px solid rgba(255,255,255,0.14); background:rgba(255,255,255,0.04); color:#f4f4f5; font-size:12.5px; box-sizing:border-box; outline:none;">
+                            <button type="submit" id="btnHeroAuthSubmit" style="width:100%; height:37px; border-radius:9px; border:1px solid rgba(255,255,255,0.2); background:rgba(255,255,255,0.1); color:#f4f4f5; font-size:12.5px; font-weight:600; cursor:pointer;">Log In</button>
+                        </form>
+                    </section>
                     
                     <div class="hero-minimal-chips">
                         <button type="button" class="hero-chip" onclick="sendQuickPrompt('Build a dark minimalist scientific calculator web app in HTML CSS JS')">
@@ -11766,6 +11799,79 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
             authOverlay.style.display = 'none';
         }
 
+        function detectClientDeviceLabel() {
+            try {
+                const ua = String((navigator && navigator.userAgent) || '');
+                const plat = String((navigator && ((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform)) || '').trim();
+                if (/iPad|Tablet/i.test(ua)) return 'iPad / Tablet';
+                if (/iPhone/i.test(ua)) return 'iPhone (iOS)';
+                if (/Android/i.test(ua)) return /Mobile/i.test(ua) ? 'Android Phone' : 'Android Tablet';
+                if (/Mac/i.test(plat) || /Macintosh/i.test(ua)) return 'MacBook / macOS';
+                if (/Win/i.test(plat) || /Windows/i.test(ua)) return 'Windows PC / Laptop';
+                if (/Linux/i.test(plat) || /Linux/i.test(ua)) return 'Linux Workstation';
+                return plat ? plat.slice(0, 48) : 'Web Browser';
+            } catch (_) {
+                return 'Web Browser';
+            }
+        }
+        window.detectClientDeviceLabel = detectClientDeviceLabel;
+
+        let _heroAuthMode = 'login';
+        function syncHeroAuthCardVisibility() {
+            const card = document.getElementById('heroAuthCard');
+            if (!card) return;
+            const signedInReal = Boolean(currentUser && currentUser.username && !currentUser.isGuest);
+            card.style.display = signedInReal ? 'none' : 'block';
+        }
+
+        function switchHeroAuthMode(mode) {
+            _heroAuthMode = mode === 'register' ? 'register' : 'login';
+            const tIn = document.getElementById('heroTabLogin');
+            const tUp = document.getElementById('heroTabRegister');
+            const pwd = document.getElementById('heroAuthPassword');
+            const sub = document.getElementById('btnHeroAuthSubmit');
+            const err = document.getElementById('heroAuthErrorMsg');
+            if (err) err.style.display = 'none';
+            if (tIn && tUp) {
+                tIn.style.background = _heroAuthMode === 'login' ? 'rgba(255,255,255,0.14)' : 'transparent';
+                tIn.style.color = _heroAuthMode === 'login' ? '#f4f4f5' : '#a1a1aa';
+                tUp.style.background = _heroAuthMode === 'register' ? 'rgba(255,255,255,0.14)' : 'transparent';
+                tUp.style.color = _heroAuthMode === 'register' ? '#f4f4f5' : '#a1a1aa';
+            }
+            if (pwd) {
+                pwd.minLength = _heroAuthMode === 'register' ? 8 : 1;
+                pwd.placeholder = _heroAuthMode === 'register' ? 'Password (min 8 chars, letters + numbers)' : 'Password';
+                pwd.autocomplete = _heroAuthMode === 'register' ? 'new-password' : 'current-password';
+            }
+            if (sub) sub.textContent = _heroAuthMode === 'register' ? 'Create Account' : 'Log In';
+        }
+
+        async function handleHeroAuthSubmit(e) {
+            e.preventDefault();
+            const hu = document.getElementById('heroAuthUsername');
+            const hp = document.getElementById('heroAuthPassword');
+            const herr = document.getElementById('heroAuthErrorMsg');
+            const hbtn = document.getElementById('btnHeroAuthSubmit');
+            if (!hu || !hp) return;
+            switchAuthTab(_heroAuthMode);
+            authUsername.value = hu.value;
+            authPassword.value = hp.value;
+            if (herr) herr.style.display = 'none';
+            if (hbtn) { hbtn.disabled = true; hbtn.textContent = _heroAuthMode === 'register' ? 'Creating account...' : 'Logging in...'; }
+            try {
+                await handleAuthSubmit({ preventDefault: function () {} });
+                if (authErrorMsg && authErrorMsg.style.display === 'block' && authErrorMsg.innerText) {
+                    if (herr) { herr.textContent = authErrorMsg.innerText; herr.style.display = 'block'; }
+                } else {
+                    hu.value = '';
+                    hp.value = '';
+                }
+            } finally {
+                if (hbtn) { hbtn.disabled = false; hbtn.textContent = _heroAuthMode === 'register' ? 'Create Account' : 'Log In'; }
+                syncHeroAuthCardVisibility();
+            }
+        }
+
         let _firebaseAuthInitialized = false;
         async function _initFirebaseAuth() {
             if (_firebaseAuthInitialized && window.firebase && firebase.apps && firebase.apps.length) {
@@ -11810,7 +11916,7 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
             csrfToken = data.csrf_token || '';
             currentUser = data.user;
             try {
-                localStorage.setItem('aura_auth_token', authToken);
+                sessionStorage.setItem('aura_auth_token', authToken);
                 if (csrfToken) localStorage.setItem('aura_csrf_token', csrfToken);
             } catch (_) {}
             if (currentUser && currentUser.username && data.account_proof) {
@@ -11820,7 +11926,13 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                 await saveUserVault(data.user_vault);
             }
             updateUserUI(currentUser);
+            syncHeroAuthCardVisibility();
             authOverlay.style.display = 'none';
+            const needsUsername = Boolean(data.needs_username_setup || (currentUser && currentUser.needs_username_setup));
+            const isNewGoogle = Boolean(data.is_new_user || needsUsername);
+            if (isNewGoogle && window.AuraV40 && typeof window.AuraV40.startGoogleNewMemberFlow === 'function') {
+                window.AuraV40.startGoogleNewMemberFlow(currentUser, needsUsername);
+            }
             cachedThreads = [];
             lastDeletedThreadIds.clear();
             restoreScopedActiveThread(currentUser.username);
@@ -11828,12 +11940,23 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
             await loadThreads(true);
             if (currentThreadId) await loadThreadMessages(currentThreadId);
             startPermissionPolling();
+            try {
+                const meRes = await apiFetch('/api/auth/me');
+                if (meRes && meRes.ok) {
+                    const meData = await safeParseJson(meRes);
+                    if (window.AuraV40 && typeof window.AuraV40.onAuthReady === 'function') {
+                        window.AuraV40.onAuthReady(meData);
+                    }
+                }
+            } catch (_) {}
             return true;
         }
 
-        async function signInWithGoogle() {
-            const btn = document.getElementById('btnGoogleSignIn');
+        async function signInWithGoogle(source) {
+            const btn = document.getElementById(source === 'hero' ? 'btnHeroGoogleSignIn' : 'btnGoogleSignIn');
+            const heroErr = document.getElementById('heroAuthErrorMsg');
             if (authErrorMsg) authErrorMsg.style.display = 'none';
+            if (heroErr) heroErr.style.display = 'none';
             const oldHtml = btn ? btn.innerHTML : '';
             if (btn) {
                 btn.disabled = true;
@@ -11864,9 +11987,14 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                     throw popupErr;
                 }
             } catch (err) {
+                const errTxt = err && err.message ? err.message : 'Google Sign-In failed.';
                 if (authErrorMsg) {
-                    authErrorMsg.textContent = err && err.message ? err.message : 'Google Sign-In failed.';
+                    authErrorMsg.textContent = errTxt;
                     authErrorMsg.style.display = 'block';
+                }
+                if (heroErr && source === 'hero') {
+                    heroErr.textContent = errTxt;
+                    heroErr.style.display = 'block';
                 }
                 if (btn) {
                     btn.disabled = false;
@@ -11914,7 +12042,10 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                     csrfToken = data.csrf_token || '';
                     currentUser = Object.assign({}, data.user || { username: guestUser }, { isGuest: true });
                     try {
-                        if (authToken) sessionStorage.setItem('aura_auth_token', authToken);
+                        if (authToken) {
+                            sessionStorage.setItem('aura_auth_token', authToken);
+                        }
+                        if (csrfToken) localStorage.setItem('aura_csrf_token', csrfToken);
                     } catch (e) {}
                     if (data.user_vault) {
                         await saveUserVault(data.user_vault);
@@ -11989,7 +12120,7 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
             const endpoint = authMode === 'register' ? '/api/auth/register' : '/api/auth/login';
 
             const parsedVault = await loadIsolatedUserVault(u);
-            const loginPayload = { username: u, password: p };
+            const loginPayload = { username: u, password: p, device_label: detectClientDeviceLabel() };
             if (authMode === 'login') {
                 const storedProof = await loadAccountProofAsync(u);
                 if (storedProof) {
@@ -12023,7 +12154,10 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                     cachedThreads = [];
                     lastDeletedThreadIds.clear();
                     try {
-                        if (authToken) sessionStorage.setItem('aura_auth_token', authToken);
+                        if (authToken) {
+                            sessionStorage.setItem('aura_auth_token', authToken);
+                        }
+                        if (csrfToken) localStorage.setItem('aura_csrf_token', csrfToken);
                     } catch (e) {}
 
                     // Post-authentication account-isolated history sync (never runs before auth; strictly keyed by username)
@@ -12063,15 +12197,25 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                     }
 
                     updateUserUI(currentUser);
+                    syncHeroAuthCardVisibility();
                     authOverlay.style.display = 'none';
                     if (authMode === 'register' && window.AuraV40 && typeof window.AuraV40.startNewMemberJourney === 'function') {
-                        // Exact new-member sequence: Create Account -> Q1..Q7 (1 by 1) -> 60s Intro Video -> Workspace Guidelines!
+                        // Exact new-member sequence: Create Account -> Q1..Q7 -> Demo Video -> Profile/Themes -> API Key Setup!
                         window.AuraV40.startNewMemberJourney();
                     } else if (window.AuraCinematicIntro && typeof window.AuraCinematicIntro.play === 'function') {
                         window.AuraCinematicIntro.play({
                             username: (currentUser && (currentUser.display_name || currentUser.username)) || u
                         });
                     }
+                    try {
+                        const meAfter = await apiFetch('/api/auth/me');
+                        if (meAfter && meAfter.ok) {
+                            const meData = await safeParseJson(meAfter);
+                            if (window.AuraV40 && typeof window.AuraV40.onAuthReady === 'function') {
+                                window.AuraV40.onAuthReady(meData);
+                            }
+                        }
+                    } catch (_) {}
                     await refreshActiveModelLabel();
                     authUsername.value = '';
                     authPassword.value = '';
@@ -12147,6 +12291,7 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
             if (typeof refreshMembershipStatus === 'function') {
                 refreshMembershipStatus();
             }
+            syncHeroAuthCardVisibility();
         }
 
         async function verifyAuth() {
@@ -12231,6 +12376,7 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
             } catch (e) {}
             // Keep public workspace & Open Agentic Web runtime accessible without blocking visitors on first load.
             authOverlay.style.display = 'none';
+            syncHeroAuthCardVisibility();
             return false;
         }
 
@@ -12769,8 +12915,11 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
             closeMobileSidebar();
             userName.innerText = 'User';
             userAvatar.innerText = 'U';
+            const trialCard = document.getElementById('sidebarTrialCountdownCard');
+            if (trialCard) trialCard.style.display = 'none';
+            syncHeroAuthCardVisibility();
             if (typeof updateTimeGreeting === 'function') updateTimeGreeting();
-            authOverlay.style.display = 'flex';
+            authOverlay.style.display = 'none';
             switchAuthTab('login');
         }
 
@@ -13376,6 +13525,11 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                     }
                     return;
                 }
+            }
+
+            if (!text.startsWith('/') && window.AuraV40 && typeof window.AuraV40.isTrialLocked === 'function' && window.AuraV40.isTrialLocked()) {
+                window.AuraV40.openByokRequiredModal(null, 'Your 24-hour (1-day) AURA shared-key free trial has ended. Connect your own free Google AI Studio, Groq, or OpenRouter API key to unlock unlimited isolated chat.');
+                return;
             }
 
             isSending = true;
@@ -22784,7 +22938,7 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
             }, 900);
         })();
     </script>
-    <script src="/aura_v40_launch.js?v=44"></script>
+    <script src="/aura_v40_launch.js?v=49"></script>
     <!-- AURA v48: Split-Screen Pro Studio (Live App Preview + Verified Execution Proof, Zero Emojis) -->
     <style>
         #auraProStudioDrawer {

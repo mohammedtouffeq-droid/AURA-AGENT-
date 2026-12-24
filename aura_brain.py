@@ -2029,12 +2029,28 @@ def tool_hermes_structured_agent(prompt: str, schema_type: str = "json_function_
         return {"success": False, "error": f"Hermes agent error: {e}"}
 
 
+import threading as _byok_threading
+_ACTIVE_USER_BYOK_CTX = _byok_threading.local()
+
+
+def _current_coderx_byok_kwargs() -> Dict[str, Any]:
+    ctx = getattr(_ACTIVE_USER_BYOK_CTX, "keys", None)
+    if not isinstance(ctx, dict):
+        return {}
+    return {
+        "user_gemini_key": str(ctx.get("gemini") or ""),
+        "user_groq_key": str(ctx.get("groq") or ""),
+        "user_openrouter_key": str(ctx.get("openrouter") or ""),
+        "strict_personal_key_only": bool(ctx.get("strict")),
+    }
+
+
 def tool_autonomous_code_loop(goal: str, target_filename: str, test_command: str = "", max_iterations: int = 5, user_id: Optional[int] = None) -> Dict[str, Any]:
     """Workspace-scoped self-healing coding loop with automatic rollback on failure."""
     try:
         from coderx_engine import CoderXStateGraph
         ws = _resolve_workspace_dir(user_id)
-        engine = CoderXStateGraph(workspace=ws)
+        engine = CoderXStateGraph(workspace=ws, **_current_coderx_byok_kwargs())
         res = engine.run(
             goal=goal,
             target_filename=target_filename,
@@ -2053,7 +2069,7 @@ def tool_coderx_build(goal: str, target_filename: str, test_command: str = "", m
     """CoderX workspace-isolated code generator and validator."""
     from coderx_engine import CoderXStateGraph
     ws = _resolve_workspace_dir(user_id)
-    engine = CoderXStateGraph(workspace=ws)
+    engine = CoderXStateGraph(workspace=ws, **_current_coderx_byok_kwargs())
     return engine.run(
         goal=goal,
         target_filename=target_filename,
@@ -3694,6 +3710,7 @@ class AuraBrain:
         self.user_groq_key: str = ""
         self.user_openrouter_key: str = ""
         self.user_preferred_provider: str = "auto"
+        self.strict_personal_key_only: bool = False
         self.provider = provider or "gemini"
         self.model = model or MODEL_NAME
         self.temperature: float = 0.3
@@ -4890,29 +4907,46 @@ The unified pipeline processed your instruction across all core engines (**Time:
         user_or = _clean_api_key(getattr(self, "user_openrouter_key", ""))
         user_pref_prov = str(getattr(self, "user_preferred_provider", "auto") or "auto").strip().lower()
         has_user_compat_key = bool(user_groq or user_or)
-        has_configured_pool_key = any(
+        strict_personal = bool(
+            getattr(self, "strict_personal_key_only", False)
+            or (user_byok and not user_byok.startswith("YOUR_"))
+            or has_user_compat_key
+        )
+        _ACTIVE_USER_BYOK_CTX.keys = {
+            "gemini": user_byok,
+            "groq": user_groq,
+            "openrouter": user_or,
+            "strict": strict_personal,
+        }
+        if strict_personal:
+            # CRITICAL FOUNDER DIRECTIVE: When a user attaches their personal API key,
+            # Founder server keys (GEMINI_API_KEY, GEMINI_API_KEYS, GROQ_API_KEY, OPENROUTER_API_KEY)
+            # are 100% deactivated and NEVER used even as a fallback.
+            primary_key = ""
+        has_configured_pool_key = (not strict_personal) and any(
             _clean_api_key(candidate_key) and not _clean_api_key(candidate_key).startswith("YOUR_")
             for candidate_key in API_KEY_POOL
         )
-        if (not primary_key or primary_key.startswith("YOUR_")) and not user_byok and not has_user_compat_key and (bool(API_KEY) or not has_configured_pool_key):
+        if not strict_personal and (not primary_key or primary_key.startswith("YOUR_")) and (bool(API_KEY) or not has_configured_pool_key):
             return self._offline_autonomous_dispatch(contents, tools, user_prompt=offline_user_prompt)
         key_pool: List[str] = []
-        if user_byok and len(user_byok) >= 20 and not user_byok.startswith("YOUR_"):
+        if user_byok and len(user_byok) >= 16 and not user_byok.startswith("YOUR_"):
             key_pool.append(user_byok)
         pool_candidates: List[str] = []
-        if primary_key and not primary_key.startswith("YOUR_") and primary_key not in key_pool:
-            pool_candidates.append(primary_key)
-        for candidate_key in API_KEY_POOL:
-            k = (candidate_key or "").strip()
-            if k and not k.startswith("YOUR_") and k not in key_pool and k not in pool_candidates:
-                pool_candidates.append(k)
-        # Rotate shared keys evenly per request across concurrent users
-        if len(pool_candidates) > 1 and not user_byok and primary_key == API_KEY:
-            with _KEY_COOLDOWN_LOCK:
-                rot = _KEY_RR_SEQ[0] % len(pool_candidates)
-                _KEY_RR_SEQ[0] += 1
-            pool_candidates = pool_candidates[rot:] + pool_candidates[:rot]
-        key_pool.extend(pool_candidates)
+        if not strict_personal:
+            if primary_key and not primary_key.startswith("YOUR_") and primary_key not in key_pool:
+                pool_candidates.append(primary_key)
+            for candidate_key in API_KEY_POOL:
+                k = (candidate_key or "").strip()
+                if k and not k.startswith("YOUR_") and k not in key_pool and k not in pool_candidates:
+                    pool_candidates.append(k)
+            # Rotate shared keys evenly per request across concurrent users
+            if len(pool_candidates) > 1 and not user_byok and primary_key == API_KEY:
+                with _KEY_COOLDOWN_LOCK:
+                    rot = _KEY_RR_SEQ[0] % len(pool_candidates)
+                    _KEY_RR_SEQ[0] += 1
+                pool_candidates = pool_candidates[rot:] + pool_candidates[:rot]
+            key_pool.extend(pool_candidates)
 
         compacted = self._compact_contents_for_api(contents, strip_tools_history=False)
         include_tools = self._should_include_tools_for_contents(compacted, tools)
@@ -4975,19 +5009,20 @@ The unified pipeline processed your instruction across all core engines (**Time:
 
         is_mocked_urlopen = not getattr(urllib.request.urlopen, "__module__", "").startswith("urllib.")
 
-        # If user explicitly selected their own personal Groq or OpenRouter key as preferred, route there first!
-        if not is_mocked_urlopen and user_pref_prov in ("groq", "openrouter") and ((user_pref_prov == "groq" and user_groq) or (user_pref_prov == "openrouter" and user_or)):
+        # If user explicitly selected their own personal Groq or OpenRouter key (or has no Gemini key under strict_personal), route directly to their personal key!
+        if (user_pref_prov in ("groq", "openrouter") and ((user_pref_prov == "groq" and user_groq) or (user_pref_prov == "openrouter" and user_or))) or (strict_personal and not key_pool and has_user_compat_key):
             direct_compat = self._try_openai_compat_fallback(
                 compacted,
                 sys_instruction["parts"][0]["text"],
                 timeout_s=10.0,
-                user_groq_key=user_groq if user_pref_prov == "groq" else "",
-                user_openrouter_key=user_or if user_pref_prov == "openrouter" else "",
+                user_groq_key=user_groq if (user_pref_prov == "groq" or not user_or) else (user_groq if user_pref_prov != "openrouter" else ""),
+                user_openrouter_key=user_or if (user_pref_prov == "openrouter" or not user_groq) else (user_or if user_pref_prov != "groq" else ""),
                 allow_env_fallback=False,
             )
             if direct_compat is not None:
-                self.last_cloud_provider = direct_compat.pop("_aura_provider", f"personal:{user_pref_prov}")
-                self.last_key_source = f"personal:{user_pref_prov}"
+                prov_lbl = direct_compat.pop("_aura_provider", f"personal:{user_pref_prov}")
+                self.last_cloud_provider = prov_lbl
+                self.last_key_source = f"personal:{prov_lbl.split(':')[0]}"
                 self.last_cloud_error_code = None
                 self.last_cloud_error_detail = ""
                 return direct_compat
@@ -5223,12 +5258,12 @@ The unified pipeline processed your instruction across all core engines (**Time:
                         continue
 
         # Secondary multi-provider cloud LLM failover:
-        # 1) User's own personal Groq / OpenRouter keys run EVEN when tools were requested (so BYOK always answers!)
-        # 2) Optional server GROQ_API_KEY / OPENROUTER_API_KEY env backup, then Pollinations.
+        # 1) User's own personal Groq / OpenRouter keys run EVEN when tools were requested (allow_env_fallback=False!)
+        # 2) STRICT ISOLATION: If strict_personal is True, NEVER fall back to Founder server GROQ_API_KEY / OPENROUTER_API_KEY / Pollinations!
         is_test_key = str(primary_key).lower().startswith(("your_", "key-", "test", "mock"))
-        if not is_mocked_urlopen and has_user_compat_key and deadline_override is None:
+        if has_user_compat_key and deadline_override is None:
             user_compat = self._try_openai_compat_fallback(
-                compacted,
+                self._compact_contents_for_api(contents, strip_tools_history=True) if include_tools else compacted,
                 sys_instruction["parts"][0]["text"],
                 timeout_s=10.0,
                 user_groq_key=user_groq,
@@ -5242,6 +5277,15 @@ The unified pipeline processed your instruction across all core engines (**Time:
                 self.last_cloud_error_code = None
                 self.last_cloud_error_detail = ""
                 return user_compat
+        if strict_personal:
+            self.last_key_source = "personal:error"
+            code_note = f" (HTTP {self.last_cloud_error_code})" if self.last_cloud_error_code else ""
+            detail_note = f" Detail: {self.last_cloud_error_detail}" if self.last_cloud_error_detail else ""
+            msg = (
+                f"Your attached personal API key returned an upstream provider error{code_note} and AURA strictly isolates your account from shared server keys.{detail_note} "
+                "Please verify or update your personal Gemini, Groq, or OpenRouter key in Key Vault."
+            )
+            return {"candidates": [{"content": {"role": "model", "parts": [{"text": msg}]}}]}
         if not is_mocked_urlopen and not is_test_key and deadline_override is None:
             failover_contents = (
                 self._compact_contents_for_api(contents, strip_tools_history=True)
@@ -6010,13 +6054,26 @@ The unified pipeline processed your instruction across all core engines (**Time:
                 if "[VERIFIED EXECUTION]" not in final_reply and not strict_raw_req:
                     proof_parts: List[str] = []
                     if self.last_tools:
-                        tool_names = ", ".join(dict.fromkeys(str(t.get("name", "tool")) for t in self.last_tools[-5:]))
-                        proof_parts.append(f"Tools run: `{tool_names}`")
+                        verified_tools = [
+                            str(t.get("name", "tool"))
+                            for t in self.last_tools[-5:]
+                            if not (
+                                isinstance((t.get("output") if t.get("output") is not None else t.get("result")), dict)
+                                and (
+                                    (t.get("output") if t.get("output") is not None else t.get("result")).get("blocked")
+                                    or (t.get("output") if t.get("output") is not None else t.get("result")).get("skipped")
+                                )
+                            )
+                        ]
+                        if verified_tools:
+                            tool_names = ", ".join(dict.fromkeys(verified_tools))
+                            proof_parts.append(f"Tools run: `{tool_names}`")
                     code_audit = self._verify_generated_code_reply(final_reply)
                     if code_audit:
                         proof_parts.append(code_audit)
                     if proof_parts:
-                        proof_parts.append(f"Provider: `{getattr(self, 'last_cloud_provider', 'aura-core')}`")
+                        prov_label = getattr(self, "last_cloud_provider", "") or "aura-core"
+                        proof_parts.append(f"Provider: `{prov_label}`")
                         final_reply += "\n\n---\n**[VERIFIED EXECUTION]** " + " | ".join(proof_parts)
                 return final_reply
 

@@ -185,6 +185,11 @@ def _create_user_brain(user: Dict[str, Any], envelope_header: str = "") -> AuraB
             brain.user_groq_key = str(byok_keys["groq"]).strip()
         if byok_keys.get("openrouter"):
             brain.user_openrouter_key = str(byok_keys["openrouter"]).strip()
+        has_any_personal = bool(brain.user_api_key or brain.user_groq_key or brain.user_openrouter_key)
+        brain.strict_personal_key_only = has_any_personal
+        if has_any_personal:
+            # Strict User-Key Isolation: completely clear Founder server key on this brain instance
+            brain.api_key = ""
         brain.user_preferred_provider = str(byok_bundle.get("preferred_provider") or "auto").strip().lower()
         prefs = (user.get("settings") or {}).get("preferences") or {}
         if "temperature" in prefs:
@@ -291,7 +296,7 @@ def _enforce_shared_compute_quota(
     else:
         err_code = "byok_trial_expired"
         msg = (
-            "Your 5-day AURA shared-key free trial has ended. Connect your own free personal "
+            "Your 24-hour (1-day) AURA shared-key free trial has ended. Connect your own free personal "
             "Google AI Studio (https://aistudio.google.com/app/apikey) or Groq (https://console.groq.com/keys) "
             "API key in API Keys to continue chatting — 100% free forever, encrypted exclusively to your account."
         )
@@ -490,14 +495,14 @@ def _get_allowed_origins() -> set:
 
 CSP_HEADER_VALUE = (
     "default-src 'self'; "
-    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://www.gstatic.com blob:; "
+    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://www.gstatic.com https://apis.google.com https://accounts.google.com blob:; "
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; "
     "font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net data:; "
     "img-src 'self' data: blob: https:; "
     "media-src 'self' blob: data: https://upload.wikimedia.org https://images-assets.nasa.gov https://svs.gsfc.nasa.gov; "
     "worker-src 'self' blob:; "
     "frame-src 'self' https: http://127.0.0.1:* http://localhost:* blob: data:; "
-    "connect-src 'self' https: http://127.0.0.1:* http://localhost:*; "
+    "connect-src 'self' https: http://127.0.0.1:5055 http://127.0.0.1:* http://localhost:*; "
     "frame-ancestors 'none'; "
     "base-uri 'self'; "
     "object-src 'none'"
@@ -1122,7 +1127,13 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                 env_hdr = str(self.headers.get("X-Aura-Byok-Vault") or "").strip()
                 byok_status = _build_user_byok_status(user, envelope_header=env_hdr, membership=mem)
                 profile = aura_db.get_user_profile(user)
+                raw_st = user.get("settings") if isinstance(user.get("settings"), dict) else {}
+                needs_uname = bool(
+                    raw_st.get("needs_username_setup")
+                    or (str(user.get("username") or "").startswith("google_") and not raw_st.get("custom_username_set"))
+                )
                 safe_user = dict(user)
+                safe_user["needs_username_setup"] = needs_uname
                 if profile.get("display_name"):
                     safe_user["display_name"] = profile["display_name"]
                 if isinstance(safe_user.get("settings"), dict):
@@ -2395,6 +2406,29 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                     self._send_json(res, status=status)
             except Exception as exc:
                 self._send_json({"success": False, "error": f"Firebase verification error: {exc}"}, status=502)
+
+        elif path == "/api/auth/set_username":
+            user = self._get_auth_user(body)
+            if not user:
+                self._send_json({"success": False, "error": "Authentication required"}, status=401)
+                return
+            if not _check_ip_rate_limit(self._get_client_ip(), "set_username", max_hits=20, window_sec=300.0):
+                self._send_json({"success": False, "error": "Too many username attempts. Please wait a moment."}, status=429)
+                return
+            desired = str(body.get("username", "") or "")
+            res = aura_db.set_user_username(int(user["id"]), desired)
+            res["storage_status"] = aura_db.get_storage_status()
+            if res.get("success") and res.get("token"):
+                uid = int(user["id"])
+                res["csrf_token"] = aura_db.compute_csrf_token(res["token"])
+                res["user_vault"] = aura_db.export_user_vault(uid)
+                extra = [("Set-Cookie", self._build_session_cookie(res["token"]))]
+                ap_cookie = self._build_updated_account_proof_cookie(res["username"], res.get("account_proof", ""))
+                if ap_cookie:
+                    extra.append(("Set-Cookie", ap_cookie))
+                self._send_json(res, status=200, extra_headers=extra)
+            else:
+                self._send_json(res, status=int(res.get("status") or 400))
 
         elif path == "/api/auth/restore_vault":
             user = self._get_auth_user(body)
@@ -3715,7 +3749,32 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                 self._send_json({"success": False, "error": "Target filename must stay inside your workspace"}, status=403)
                 return
             from coderx_engine import CoderXStateGraph
-            engine = CoderXStateGraph(workspace=user_ws)
+            env_hdr_cx = str(self.headers.get("X-Aura-Byok-Vault") or "").strip()
+            cx_bundle = aura_db.extract_user_byok_keys(user, envelope_header=env_hdr_cx)
+            cx_keys = cx_bundle.get("keys") if isinstance(cx_bundle.get("keys"), dict) else {}
+            cx_has_personal = any(bool(str(cx_keys.get(k) or "").strip()) for k in ("gemini", "groq", "openrouter"))
+            if not cx_has_personal:
+                cx_mem = self._resolve_membership(user)
+                cx_trial = aura_db.evaluate_byok_trial_status(user, membership=cx_mem, has_personal_key=False)
+                if cx_trial.get("locked"):
+                    self._send_json(
+                        {
+                            "success": False,
+                            "error": cx_trial.get("lock_reason") or "byok_trial_expired",
+                            "byok_required": True,
+                            "trial": cx_trial,
+                            "message": "Your 24-hour (1-day) AURA free trial has ended. Connect your free personal API key to continue.",
+                        },
+                        status=403,
+                    )
+                    return
+            engine = CoderXStateGraph(
+                workspace=user_ws,
+                user_gemini_key=str(cx_keys.get("gemini") or "").strip(),
+                user_groq_key=str(cx_keys.get("groq") or "").strip(),
+                user_openrouter_key=str(cx_keys.get("openrouter") or "").strip(),
+                strict_personal_key_only=cx_has_personal,
+            )
             res = engine.run(
                 goal=goal,
                 target_filename=filename,
