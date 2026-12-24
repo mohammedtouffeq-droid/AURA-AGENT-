@@ -97,6 +97,8 @@ class _DomExtractor(HTMLParser):
         self._in_heading = False
         self._heading_buf: List[str] = []
         self.elements: List[Dict[str, Any]] = []
+        self.forms: List[Dict[str, Any]] = []
+        self._current_form: Optional[Dict[str, Any]] = None
         self.meta_desc: str = ""
 
     def handle_starttag(self, tag: str, attrs: List[Tuple[str, Optional[str]]]) -> None:
@@ -109,6 +111,19 @@ class _DomExtractor(HTMLParser):
             return
         if t == "title":
             self._in_title = True
+        elif t == "form" and len(self.forms) < 12:
+            raw_act = attr_map.get("action", "").strip()
+            act_url = urllib.parse.urljoin(self.base_url, raw_act) if raw_act else self.base_url
+            method = (attr_map.get("method") or "GET").strip().upper()
+            self._current_form = {
+                "form_index": len(self.forms),
+                "id": attr_map.get("id", "")[:64],
+                "action_url": act_url[:260],
+                "method": method,
+                "fields": [],
+                "requires_human_confirmation": method != "GET",
+            }
+            self.forms.append(self._current_form)
         elif t == "meta" and attr_map.get("name", "").lower() == "description" and attr_map.get("content"):
             self.meta_desc = attr_map["content"].strip()[:300]
         elif t in ("h1", "h2", "h3"):
@@ -123,6 +138,7 @@ class _DomExtractor(HTMLParser):
                 "index": idx,
                 "tag": t,
                 "type": attr_map.get("type", ""),
+                "name": attr_map.get("name", "")[:64],
                 "text": (
                     attr_map.get("aria-label")
                     or attr_map.get("placeholder")
@@ -138,7 +154,24 @@ class _DomExtractor(HTMLParser):
                 "h": 34,
             }
             if t in ("input", "textarea", "select"):
-                if attr_map.get("type", "").lower() != "hidden":
+                ftype = attr_map.get("type", "").lower()
+                if self._current_form is not None and ftype != "hidden" and len(self._current_form["fields"]) < 24:
+                    fname = (attr_map.get("name") or attr_map.get("id") or f"field_{len(self._current_form['fields']) + 1}")[:64]
+                    sensitive = any(
+                        tok in (fname.lower() + " " + ftype + " " + el["text"].lower())
+                        for tok in ("password", "card", "cvv", "otp", "payment", "transfer", "delete")
+                    )
+                    if sensitive:
+                        self._current_form["requires_human_confirmation"] = True
+                    self._current_form["fields"].append({
+                        "name": fname,
+                        "tag": t,
+                        "type": ftype or ("textarea" if t == "textarea" else "text"),
+                        "label": el["text"],
+                        "required": "required" in attr_map,
+                        "sensitive": sensitive,
+                    })
+                if ftype != "hidden":
                     if not el["text"]:
                         el["text"] = f"{t} ({el['type'] or 'text'})"
                     self.elements.append(el)
@@ -152,6 +185,8 @@ class _DomExtractor(HTMLParser):
             return
         if t == "title":
             self._in_title = False
+        elif t == "form":
+            self._current_form = None
         elif t in ("h1", "h2", "h3") and self._in_heading:
             self._in_heading = False
             h_txt = " ".join("".join(self._heading_buf).split()).strip()
@@ -397,6 +432,8 @@ class BrowserTabState:
     meta_desc: str = ""
     headings: List[str] = field(default_factory=list)
     elements: List[Dict[str, Any]] = field(default_factory=list)
+    forms: List[Dict[str, Any]] = field(default_factory=list)
+    prepared_drafts: List[Dict[str, Any]] = field(default_factory=list)
     engine: str = "standby"
     status: str = "ready"
     updated_at: float = field(default_factory=time.time)
@@ -407,6 +444,7 @@ class BrowserTabState:
             "title": self.title or self.url or "New Tab",
             "url": self.url,
             "engine": self.engine,
+            "execution_mode_honest": "playwright_local_chromium" if self.engine == "playwright" else "serverless_https_dom",
             "status": self.status,
             "can_back": self.history_index > 0,
             "can_forward": 0 <= self.history_index < len(self.history) - 1,
@@ -422,6 +460,8 @@ class BrowserTabState:
             "meta_desc": self.meta_desc,
             "headings": list(self.headings[:10]),
             "elements": list(self.elements[:36]),
+            "forms": list(self.forms[:8]),
+            "prepared_drafts": list(self.prepared_drafts[-5:]),
             "screenshot_b64": self.screenshot_b64 if include_screenshot else "",
         }
 
@@ -601,6 +641,8 @@ class LiveBrowserManager:
             tab.headings = list(snap["headings"])[:12]
         if isinstance(snap.get("elements"), list):
             tab.elements = list(snap["elements"])[:36]
+        if isinstance(snap.get("forms"), list):
+            tab.forms = list(snap["forms"])[:8]
         tab.engine = str(snap.get("engine") or tab.engine or "cloud_dom")
         tab.status = "ready"
         tab.updated_at = time.time()
@@ -657,12 +699,14 @@ class LiveBrowserManager:
             title = (" ".join(parser.title_parts).strip() or urllib.parse.urlparse(final_url).netloc or final_url)[:160]
             page_text = " ".join(parser.text_parts).strip()[:5000]
             elements = parser.elements[:36]
+            forms = parser.forms[:8]
             headings = parser.headings[:10]
             meta_desc = parser.meta_desc
         else:
             title = urllib.parse.urlparse(final_url).netloc or final_url
             page_text = raw_html[:4000]
             elements = []
+            forms = []
             headings = []
             meta_desc = ""
 
@@ -676,6 +720,7 @@ class LiveBrowserManager:
             "meta_desc": meta_desc,
             "headings": headings,
             "elements": elements,
+            "forms": forms,
             "scroll": {"x": 0, "y": clamped_y, "max_y": max_y},
             "viewport": dict(VIEWPORT_DEFAULT),
             "screenshot_b64": thumb,
@@ -749,6 +794,49 @@ class LiveBrowserManager:
         )
         return self.get_state(uid)
 
+    _IRREVERSIBLE_KEYWORDS = (
+        "pay now", "purchase", "buy now", "place order", "confirm order", "checkout",
+        "transfer", "send money", "delete account", "remove account", "permanently delete",
+        "drop database", "revoke", "submit payment",
+    )
+
+    def prepare_form_draft(
+        self,
+        user_id: Any,
+        values: Dict[str, str],
+        *,
+        form_index: int = 0,
+        tab_id: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Stages form field values safely in draft state without auto-submitting irreversible POST mutations."""
+        uid = self._uid(user_id)
+        sess = self._get_session(uid)
+        with self._lock:
+            tab = self._resolve_tab(sess, tab_id)
+            form_spec = tab.forms[form_index] if 0 <= int(form_index) < len(tab.forms) else None
+            sanitized_vals: Dict[str, str] = {}
+            sensitive_masked: List[str] = []
+            for k, v in (values or {}).items():
+                ks = str(k or "").strip()[:64]
+                if not ks:
+                    continue
+                is_sens = any(tok in ks.lower() for tok in ("password", "card", "cvv", "otp", "token", "secret"))
+                sanitized_vals[ks] = "[MASKED_UNTIL_USER_CONFIRM]" if is_sens else str(v or "")[:400]
+                if is_sens:
+                    sensitive_masked.append(ks)
+            draft = {
+                "form_index": int(form_index),
+                "action_url": (form_spec or {}).get("action_url", tab.url),
+                "method": (form_spec or {}).get("method", "POST"),
+                "staged_fields": sanitized_vals,
+                "sensitive_fields_masked": sensitive_masked,
+                "submitted": False,
+                "requires_human_confirmation": True if form_spec is None else bool(form_spec.get("requires_human_confirmation", True)),
+                "prepared_at": time.time(),
+            }
+            tab.prepared_drafts.append(draft)
+        return {"success": True, "draft": draft, "tab_id": tab.id}
+
     def perform_action(
         self,
         user_id: Any,
@@ -765,6 +853,7 @@ class LiveBrowserManager:
         submit: bool = False,
         clear: bool = False,
         element_index: Optional[int] = None,
+        confirmed: bool = False,
     ) -> Dict[str, Any]:
         uid = self._uid(user_id)
         t0 = time.perf_counter()
@@ -787,6 +876,23 @@ class LiveBrowserManager:
             if chosen_el and x is None and y is None:
                 x = chosen_el.get("x")
                 y = chosen_el.get("y")
+
+        # Human-in-the-loop gate for irreversible clicks or form submissions
+        if not confirmed and act in ("click", "type"):
+            probe_label = " ".join([
+                str((chosen_el or {}).get("text") or ""),
+                str(text or "") if act == "click" else "",
+                str(selector or ""),
+            ]).lower()
+            matched_kw = next((kw for kw in self._IRREVERSIBLE_KEYWORDS if kw in probe_label), "")
+            if matched_kw:
+                return {
+                    "success": False,
+                    "confirmation_required": True,
+                    "irreversible_reason": f"Action targets irreversible control matching '{matched_kw}'. Explicit user confirmation (`confirmed=True`) is required.",
+                    "target_element": chosen_el or {"selector": selector, "text": text},
+                    "tab_id": tid,
+                }
 
         pw_avail, _ = self._pw.is_available()
         used_playwright = False

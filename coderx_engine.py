@@ -413,6 +413,83 @@ class AiderDiffPatcher:
         _atomic_write_text(resolved_target, new_content, encoding="utf-8")
         return {"success": True, "applied_count": applied_count, "bytes_written": len(new_content)}
 
+    @classmethod
+    def apply_multi_file_transaction(
+        cls,
+        file_operations: Dict[str, str],
+        workspace_root: Path,
+        verify_python_syntax: bool = True,
+    ) -> Dict[str, Any]:
+        """
+        Atomically applies SEARCH/REPLACE patches (or full-file creation when target doesn't exist
+        and no SEARCH markers are present) across multiple files inside `workspace_root`.
+        If ANY file fails path bounds, SEARCH matching, or Python AST syntax validation,
+        ZERO files are modified on disk (all-or-nothing transaction).
+        """
+        ws = Path(workspace_root).resolve()
+        ws.mkdir(parents=True, exist_ok=True)
+        if not isinstance(file_operations, dict) or not file_operations:
+            return {"success": False, "error": "file_operations must be a non-empty mapping of relative_path -> patch_or_content."}
+
+        staged_writes: List[Tuple[Path, str, bool, Optional[bytes]]] = []
+        for rel_path, op_text in file_operations.items():
+            try:
+                target = (ws / str(rel_path)).resolve()
+                target.relative_to(ws)
+            except (OSError, ValueError, TypeError):
+                return {"success": False, "error": f"Target file escapes workspace boundary: {rel_path}"}
+            if target == ws:
+                return {"success": False, "error": f"Invalid target file path: {rel_path}"}
+
+            existed = target.exists() and target.is_file()
+            orig_bytes = target.read_bytes() if existed else None
+            blocks = list(cls.BLOCK_REGEX.finditer(op_text or ""))
+
+            if blocks:
+                if not existed:
+                    return {"success": False, "error": f"Cannot apply SEARCH/REPLACE patch to non-existent file: {rel_path}"}
+                new_content = target.read_text(encoding="utf-8", errors="replace")
+                for match in blocks:
+                    s_blk, r_blk = match.group(1), match.group(2)
+                    if s_blk in new_content:
+                        new_content = new_content.replace(s_blk, r_blk, 1)
+                    else:
+                        return {"success": False, "error": f"Search target not found in {rel_path}:\n{s_blk[:120]}"}
+            else:
+                new_content = str(op_text or "")
+
+            if verify_python_syntax and target.suffix == ".py":
+                try:
+                    ast.parse(new_content)
+                except SyntaxError as syn:
+                    return {
+                        "success": False,
+                        "error": f"Transaction aborted: Python SyntaxError in {rel_path} line {syn.lineno}: {syn.msg}",
+                    }
+            staged_writes.append((target, new_content, existed, orig_bytes))
+
+        written: List[Tuple[Path, bool, Optional[bytes]]] = []
+        try:
+            for target, new_content, existed, orig_bytes in staged_writes:
+                _atomic_write_text(target, new_content, encoding="utf-8")
+                written.append((target, existed, orig_bytes))
+        except Exception as exc:
+            for target, existed, orig_bytes in reversed(written):
+                try:
+                    if existed and orig_bytes is not None:
+                        _atomic_write_bytes(target, orig_bytes)
+                    elif not existed and target.exists():
+                        target.unlink()
+                except OSError:
+                    pass
+            return {"success": False, "error": f"Disk write failed; rolled back transaction: {exc}"}
+
+        return {
+            "success": True,
+            "files_committed": [p.relative_to(ws).as_posix() for p, _, _, _ in staged_writes],
+            "file_count": len(staged_writes),
+        }
+
 
 # ---------------------------------------------------------------------------------
 # 4. SUBPROCESS RUNNER (Direct Argv Execution Preferred; Bounded Output & Timeout)
@@ -621,13 +698,39 @@ class CoderXStateGraph:
                 })
 
                 if run_result["success"]:
+                    companion_test_out = ""
+                    if not custom_cmd and target_filename.endswith(".py") and not target_path.name.startswith("test_"):
+                        stem = target_path.stem
+                        candidates = [
+                            target_path.parent / f"test_{stem}.py",
+                            workspace_root / f"test_{stem}.py",
+                            workspace_root / "tests" / f"test_{stem}.py",
+                        ]
+                        comp_test = next((c for c in candidates if c.is_file()), None)
+                        if comp_test is not None:
+                            comp_res = self.runner.execute([sys.executable, "-m", "unittest", str(comp_test)], cwd=workspace_root)
+                            history.append({
+                                "iteration": iteration,
+                                "stage": "COMPANION_UNITTEST",
+                                "test_file": comp_test.relative_to(workspace_root).as_posix(),
+                                "exit_code": comp_res["exit_code"],
+                                "stderr": comp_res["stderr"][:240],
+                            })
+                            if not comp_res["success"]:
+                                last_error = (
+                                    f"Companion unit test {comp_test.name} failed (exit {comp_res['exit_code']}):\n"
+                                    f"{comp_res['stderr']}\n{comp_res['stdout']}"
+                                )
+                                continue
+                            companion_test_out = f"\n[Companion Test {comp_test.name}: PASS]"
+
                     return {
                         "success": True,
                         "status": "COMPLETED_WITHOUT_ERRORS",
                         "iterations_taken": iteration,
                         "target_file": str(target_path),
                         "code_preview": code[:300],
-                        "terminal_output": run_result["stdout"],
+                        "terminal_output": (run_result["stdout"] or "") + companion_test_out,
                         "duration_sec": round(time.time() - start_time, 2),
                         "history": history,
                     }
