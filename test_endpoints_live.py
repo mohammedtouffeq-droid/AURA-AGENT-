@@ -6,8 +6,9 @@ import sys
 from pathlib import Path
 from http.server import HTTPServer
 
-ROOT = Path(r"C:\Users\hp\AURA-Agent")
-sys.path.insert(0, str(ROOT))
+ROOT = Path(__file__).resolve().parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 from aura_web import AuraWebHandler
 import aura_db

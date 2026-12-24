@@ -10,8 +10,9 @@ import secrets
 from pathlib import Path
 import sys
 
-ROOT = Path(r"C:\Users\hp\AURA-Agent")
-sys.path.insert(0, str(ROOT))
+ROOT = Path(__file__).resolve().parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 import aura_db
 from aura_web import make_server, _resolve_workspace_dir

@@ -130,12 +130,12 @@ ALL_57_ENGINES = ALL_63_ENGINES
 ALL_52_ENGINES = ALL_63_ENGINES
 ALL_43_ENGINES = ALL_63_ENGINES
 
-# Add engine folders to sys.path
+# Add engine folders to sys.path (append so third-party engines never shadow AURA root modules)
 for item in ALL_63_ENGINES:
     key = item[0]
     p = ENGINES_DIR / key
-    if p.exists():
-        sys.path.insert(0, str(p))
+    if p.exists() and str(p) not in sys.path:
+        sys.path.append(str(p))
 
 
 class UniversalEngineBridge:

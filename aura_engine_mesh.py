@@ -91,12 +91,12 @@ class AuraEngineMeshBus:
             if is_mounted:
                 eng_path_str = str(eng_path)
                 if eng_path_str not in sys.path:
-                    sys.path.insert(0, eng_path_str)
+                    sys.path.append(eng_path_str)
 
                 # Check common package/src subpaths
                 sub_src = eng_path / "src"
                 if sub_src.exists() and str(sub_src) not in sys.path:
-                    sys.path.insert(0, str(sub_src))
+                    sys.path.append(str(sub_src))
 
                 sub_pkg = eng_path / "packages"
                 if sub_pkg.exists():
@@ -104,9 +104,9 @@ class AuraEngineMeshBus:
                         if p.is_dir():
                             p_src = p / "src"
                             if p_src.exists() and str(p_src) not in sys.path:
-                                sys.path.insert(0, str(p_src))
+                                sys.path.append(str(p_src))
                             elif str(p) not in sys.path:
-                                sys.path.insert(0, str(p))
+                                sys.path.append(str(p))
 
                 total_files_counted += actual_files
 

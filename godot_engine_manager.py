@@ -53,10 +53,16 @@ class GodotEngineManager:
     """Manages the portable Godot 4.3 executable, CLI execution, and game launch."""
 
     def __init__(self, executable_path: Optional[Path] = None):
+        env_exe = os.environ.get("AURA_GODOT_EXE", "").strip()
+        sibling_exe = ROOT_DIR.parent / "AURA-Agent" / "engines" / "godot" / "godot.exe"
         if executable_path:
             self.exe_path = executable_path
+        elif env_exe and Path(env_exe).is_file():
+            self.exe_path = Path(env_exe)
         elif GODOT_EXE.exists() and GODOT_EXE.is_file():
             self.exe_path = GODOT_EXE
+        elif sibling_exe.exists() and sibling_exe.is_file():
+            self.exe_path = sibling_exe
         else:
             # Check system PATH for cross-platform godot binary (Linux/macOS)
             system_godot = shutil.which("godot") or shutil.which("godot4")
