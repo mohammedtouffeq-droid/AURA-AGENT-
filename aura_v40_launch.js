@@ -629,50 +629,81 @@ html[data-aura-theme="white"] .v43-btn-back { border-color: rgba(0,0,0,0.18); }
 
         if (_obMode === 'profile_setup') {
             if (fill) fill.style.width = '88%';
-            if (counter) counter.textContent = 'PROFILE · THEMES';
+            if (counter) counter.textContent = 'PROFILE · SOCIAL & THEMES';
             center.classList.add('wide');
             if (stageEl) stageEl.classList.remove('preview-wall');
             const handle = ((global.currentUser && global.currentUser.username) || _obDraft.username || 'member').replace(/^@+/, '');
             const disp = _obDraft.display_name || (global.currentUser && global.currentUser.display_name) || handle;
             const initial = (disp[0] || 'A').toUpperCase();
             const selHl = Array.isArray(_obDraft.highlights) ? _obDraft.highlights : [];
+            const banners = [
+                { id: 'obsidian', name: 'Obsidian', css: 'linear-gradient(120deg,#0f172a,#1e293b)' },
+                { id: 'midnight', name: 'Midnight', css: 'linear-gradient(120deg,#0b132b,#1c2541)' },
+                { id: 'forest', name: 'Forest', css: 'linear-gradient(120deg,#071a14,#13382c)' },
+                { id: 'charcoal', name: 'Charcoal', css: 'linear-gradient(120deg,#18181b,#27272a)' }
+            ];
+            const activeBanner = banners.find(b => b.id === (_obDraft.banner || 'obsidian')) || banners[0];
+            const socials = _obDraft.socials || {};
             center.innerHTML =
-                `<div class="v43-eyebrow">Profile &amp; Workspace Aesthetic</div>` +
-                `<h1 class="v43-q-title">Your AURA Profile</h1>` +
-                `<p class="v43-q-sub">Minimalist profile card, focus highlights, and live workspace theme — clean and private.</p>` +
-                `<div class="v43-key-panel" style="gap:18px;">` +
-                    `<div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding-bottom:14px;border-bottom:1px solid rgba(128,128,128,0.16);">` +
-                        `<div style="width:68px;height:68px;border-radius:50%;border:1.5px solid currentColor;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;background:rgba(128,128,128,0.08);flex-shrink:0;">${esc(initial)}</div>` +
-                        `<div style="flex:1;min-width:200px;">` +
-                            `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">` +
-                                `<strong style="font-size:18px;letter-spacing:-0.02em;">${esc(disp)}</strong>` +
-                                `<span class="v40-badge">@${esc(handle)}</span>` +
-                                `<span class="v40-badge live">24H FREE TRIAL</span>` +
+                `<div class="v43-eyebrow">Full Builder Profile · Social Links &amp; Workspace Aesthetic</div>` +
+                `<h1 class="v43-q-title">Your AURA Identity</h1>` +
+                `<p class="v43-q-sub">Combined Instagram Highlights + LinkedIn Headline + X/GitHub Links + Private Workspace Theme.</p>` +
+                `<div class="v43-key-panel" style="gap:16px;padding:0;overflow:hidden;">` +
+                    `<div style="height:86px;background:${activeBanner.css};position:relative;display:flex;align-items:flex-end;justify-content:flex-end;padding:10px 14px;gap:6px;">` +
+                        banners.map(b => `<button type="button" onclick="AuraV40.setProfileField('banner','${b.id}',true)" style="padding:3px 9px;font-size:10px;border-radius:999px;border:1px solid rgba(255,255,255,0.28);background:${(_obDraft.banner || 'obsidian') === b.id ? 'rgba(255,255,255,0.22)' : 'rgba(0,0,0,0.35)'};color:#fff;cursor:pointer;">${esc(b.name)}</button>`).join('') +
+                    `</div>` +
+                    `<div style="padding:0 18px 18px;margin-top:-36px;display:flex;flex-direction:column;gap:15px;">` +
+                        `<div style="display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;">` +
+                            `<div style="width:72px;height:72px;border-radius:50%;border:3px solid #0e1118;background:#1a2030;color:#fff;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700;flex-shrink:0;">${esc(initial)}</div>` +
+                            `<div style="flex:1;min-width:200px;padding-top:24px;">` +
+                                `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">` +
+                                    `<strong style="font-size:19px;letter-spacing:-0.02em;">${esc(disp)}</strong>` +
+                                    `<span class="v40-badge">@${esc(handle)}</span>` +
+                                    `<span class="v40-badge live">24H FREE TRIAL</span>` +
+                                `</div>` +
                             `</div>` +
-                            `<input id="v43ProfileBioInput" class="v40-input" type="text" maxlength="160" placeholder="Add a short bio (e.g. Systems engineer, builder &amp; researcher)" value="${esc(_obDraft.bio || '')}" oninput="AuraV40.setDraftBio(this.value)" style="margin-top:10px;height:38px;">` +
                         `</div>` +
-                    `</div>` +
-                    `<div>` +
-                        `<label class="v40-lbl">Focus Highlights (Pick up to 4)</label>` +
-                        `<div style="display:flex;gap:10px;flex-wrap:wrap;">` +
-                            HIGHLIGHT_OPTIONS.map(h => {
-                                const on = selHl.includes(h.id);
-                                return `<button type="button" onclick="AuraV40.toggleHighlight('${h.id}')" style="display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px 13px;border-radius:14px;border:${on ? '1.5px solid currentColor' : '1px solid rgba(128,128,128,0.22)'};background:${on ? 'rgba(128,128,128,0.14)' : 'transparent'};color:inherit;cursor:pointer;min-width:86px;transition:all 0.16s;">` +
-                                    `<span style="width:32px;height:32px;border-radius:50%;border:1px solid rgba(128,128,128,0.35);display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;font-family:var(--font-code,monospace);">${esc(h.label.slice(0,2).toUpperCase())}</span>` +
-                                    `<span style="font-size:12px;font-weight:600;">${esc(h.label)}</span>` +
-                                `</button>`;
-                            }).join('') +
+                        `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;">` +
+                            `<div><label class="v40-lbl">Headline / Role (LinkedIn Style)</label><input id="v43ProfileHeadlineInput" class="v40-input" type="text" maxlength="90" placeholder="e.g. AI Founder &amp; Full-Stack Builder" value="${esc(_obDraft.headline || '')}" oninput="AuraV40.setProfileField('headline',this.value)"></div>` +
+                            `<div><label class="v40-lbl">Location</label><input id="v43ProfileLocationInput" class="v40-input" type="text" maxlength="60" placeholder="e.g. Hyderabad, India" value="${esc(_obDraft.location || '')}" oninput="AuraV40.setProfileField('location',this.value)"></div>` +
                         `</div>` +
-                    `</div>` +
-                    `<div>` +
-                        `<label class="v40-lbl">Active Theme</label>` +
-                        `<div style="display:flex;gap:8px;flex-wrap:wrap;">` +
-                            THEMES_LIST.map(t => (
-                                `<button type="button" class="v40-tab ${_obDraft.theme === t.id ? 'active' : ''}" onclick="AuraV40.pickObTheme('${t.id}')">` +
-                                    `<span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${t.bg};border:1px solid rgba(128,128,128,0.5);margin-right:6px;vertical-align:middle;"></span>` +
-                                    `${esc(t.name)}` +
-                                `</button>`
-                            )).join('') +
+                        `<div>` +
+                            `<label class="v40-lbl">Bio (Instagram / X Style)</label>` +
+                            `<input id="v43ProfileBioInput" class="v40-input" type="text" maxlength="160" placeholder="Building autonomous systems, shipping fast, learning every day." value="${esc(_obDraft.bio || '')}" oninput="AuraV40.setDraftBio(this.value)">` +
+                        `</div>` +
+                        `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;">` +
+                            `<div><label class="v40-lbl">GitHub URL / Handle</label><input id="v43SocGithub" class="v40-input" type="text" maxlength="120" placeholder="github.com/username" value="${esc(socials.github || '')}" oninput="AuraV40.setSocialField('github',this.value)"></div>` +
+                            `<div><label class="v40-lbl">Website / Portfolio</label><input id="v43SocWeb" class="v40-input" type="text" maxlength="120" placeholder="https://your-site.com" value="${esc(socials.website || '')}" oninput="AuraV40.setSocialField('website',this.value)"></div>` +
+                            `<div><label class="v40-lbl">X (Twitter) / Instagram</label><input id="v43SocX" class="v40-input" type="text" maxlength="80" placeholder="@handle" value="${esc(socials.x || '')}" oninput="AuraV40.setSocialField('x',this.value)"></div>` +
+                            `<div><label class="v40-lbl">LinkedIn Profile</label><input id="v43SocLinkedin" class="v40-input" type="text" maxlength="120" placeholder="linkedin.com/in/username" value="${esc(socials.linkedin || '')}" oninput="AuraV40.setSocialField('linkedin',this.value)"></div>` +
+                        `</div>` +
+                        `<div>` +
+                            `<label class="v40-lbl">Focus Highlights (Pick up to 4)</label>` +
+                            `<div style="display:flex;gap:10px;flex-wrap:wrap;">` +
+                                HIGHLIGHT_OPTIONS.map(h => {
+                                    const on = selHl.includes(h.id);
+                                    return `<button type="button" onclick="AuraV40.toggleHighlight('${h.id}')" style="display:flex;flex-direction:column;align-items:center;gap:5px;padding:9px 12px;border-radius:14px;border:${on ? '1.5px solid currentColor' : '1px solid rgba(128,128,128,0.22)'};background:${on ? 'rgba(128,128,128,0.14)' : 'transparent'};color:inherit;cursor:pointer;min-width:82px;transition:all 0.16s;">` +
+                                        `<span style="width:30px;height:30px;border-radius:50%;border:1px solid rgba(128,128,128,0.35);display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;font-family:var(--font-code,monospace);">${esc(h.label.slice(0,2).toUpperCase())}</span>` +
+                                        `<span style="font-size:12px;font-weight:600;">${esc(h.label)}</span>` +
+                                    `</button>`;
+                                }).join('') +
+                            `</div>` +
+                        `</div>` +
+                        `<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">` +
+                            `<div>` +
+                                `<label class="v40-lbl">Active Theme</label>` +
+                                `<div style="display:flex;gap:8px;flex-wrap:wrap;">` +
+                                    THEMES_LIST.map(t => (
+                                        `<button type="button" class="v40-tab ${_obDraft.theme === t.id ? 'active' : ''}" onclick="AuraV40.pickObTheme('${t.id}')">` +
+                                            `<span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${t.bg};border:1px solid rgba(128,128,128,0.5);margin-right:6px;vertical-align:middle;"></span>` +
+                                            `${esc(t.name)}` +
+                                        `</button>`
+                                    )).join('') +
+                                `</div>` +
+                            `</div>` +
+                            `<label style="display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer;">` +
+                                `<input type="checkbox" ${_obDraft.public_card !== false ? 'checked' : ''} onchange="AuraV40.setProfileField('public_card',this.checked)"> Show Builder Card on Public Links` +
+                            `</label>` +
                         `</div>` +
                     `</div>` +
                 `</div>` +
@@ -1804,6 +1835,14 @@ html[data-aura-theme="white"] .v43-btn-back { border-color: rgba(0,0,0,0.18); }
         completeFinalOnboarding: completeFinalOnboarding,
         backToQuestionsFromProfile: function () { _obMode = 'questions'; _obStep = TOTAL_Q; renderQuestion(); },
         setDraftBio: function (v) { _obDraft.bio = String(v || '').slice(0, 160); },
+        setProfileField: function (k, v, rerender) {
+            _obDraft[k] = typeof v === 'string' ? v.slice(0, 160) : v;
+            if (rerender) renderQuestion();
+        },
+        setSocialField: function (k, v) {
+            if (!_obDraft.socials || typeof _obDraft.socials !== 'object') _obDraft.socials = {};
+            _obDraft.socials[k] = String(v || '').slice(0, 120);
+        },
         toggleHighlight: function (hid) {
             const cur = Array.isArray(_obDraft.highlights) ? _obDraft.highlights.slice() : [];
             const idx = cur.indexOf(hid);
