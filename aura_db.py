@@ -62,14 +62,14 @@ def _resolve_shared_deployment_seed(include_legacy_url: bool = False) -> str:
     all serverless containers of a deployment (returns '' if none exist).
     Excludes volatile `VERCEL_PROJECT_PRODUCTION_URL` by default so custom domain
     changes never invalidate lifetime login proofs or sessions.
+    Database connection settings (TURSO_* / AURA_DATABASE_URL) are intentionally
+    excluded so attaching or rotating a durable database never logs users out or
+    makes their encrypted vault keys undecryptable.
     """
     env_keys = [
         "AURA_SESSION_SECRET",
         "AURA_VAULT_SECRET",
         "AURA_CSRF_SECRET",
-        "TURSO_AUTH_TOKEN",
-        "AURA_DATABASE_URL",
-        "TURSO_DATABASE_URL",
         "GEMINI_API_KEY",
         "VERCEL_PROJECT_ID",
         "VERCEL_ORG_ID",
