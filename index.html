@@ -73,7 +73,7 @@
         }
         #welcomeHero { min-height: 92vh; display: flex; flex-direction: column; justify-content: center; }
         #chatStream:not(:empty) { min-height: 76vh; }
-        .assistant { margin-top: 240vh; max-width: 720px; margin-left: auto; margin-right: auto; border-radius: 14px; padding: 14px 16px; background: rgba(16, 20, 29, 0.68); opacity: 0.88; }
+        .assistant { margin-top: 24px; flex-shrink: 0; max-width: 720px; margin-left: auto; margin-right: auto; border-radius: 14px; padding: 14px 16px; background: rgba(16, 20, 29, 0.68); opacity: 0.88; }
         #agent-app.ns-composed-app [data-ns-slot="chat"] { height: 180px; }
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
@@ -7427,21 +7427,6 @@
                 </div>
 
             </div>
-
-            <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
-                <h2 id="assistant-heading">Ask AURA Core (Open Agentic Web Assistant)</h2>
-                <p>Inspect active AURA Core engines and workspace state, run Red-Team static security audits on code snippets, queue engineering missions, or stamp verified release snapshots.</p>
-                <p class="assistant-note">Your messages and this page's data go directly to the AI provider configured in the settings below. You explicitly confirm any irreversible action before it runs.</p>
-                <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
-                <div id="agent-app">
-                    <div data-ns-slot="header"></div>
-                    <div class="assistant-panels">
-                        <div data-ns-slot="chat"></div>
-                        <div data-ns-slot="agents"></div>
-                    </div>
-                    <div data-ns-slot="settings"></div>
-                </div>
-            </section>
         </div>
 
         <!-- Floating Bottom Input Dock (Antigravity-Style Model Left + JARVIS Right) -->
@@ -7617,6 +7602,21 @@
                 AURA by Liberty · Press <span style="font-family:var(--font-code);color:#cbd5e1;">Ctrl+K</span> for Command Palette · Click Stop anytime during generation.
             </div>
         </div>
+
+        <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+            <h2 id="assistant-heading">Ask AURA Core (Open Agentic Web Assistant)</h2>
+            <p>Inspect active AURA Core engines and workspace state, run Red-Team static security audits on code snippets, queue engineering missions, or stamp verified release snapshots.</p>
+            <p class="assistant-note">Your messages and this page's data go directly to the AI provider configured in the settings below. You explicitly confirm any irreversible action before it runs.</p>
+            <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+            <div id="agent-app">
+                <div data-ns-slot="header"></div>
+                <div class="assistant-panels">
+                    <div data-ns-slot="chat"></div>
+                    <div data-ns-slot="agents"></div>
+                </div>
+                <div data-ns-slot="settings"></div>
+            </div>
+        </section>
     </main>
 
     <!-- Cursor / Linear Keyboard Command Palette (Ctrl+K / Cmd+K) -->
