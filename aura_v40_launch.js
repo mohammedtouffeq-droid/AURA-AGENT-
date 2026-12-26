@@ -560,6 +560,7 @@ html[data-aura-theme="white"] .v43-btn-back { border-color: rgba(0,0,0,0.18); }
     }
 
     function applyFullAppTheme(themeId) {
+        if (!themeId) return;
         const t = THEMES_LIST.find(x => x.id === themeId) || THEMES_LIST[0];
         const clean = t.id;
         const root = document.documentElement;
@@ -1982,4 +1983,5 @@ html[data-aura-theme="white"] .v43-btn-back { border-color: rgba(0,0,0,0.18); }
 
     global.openAdminSupportChat = openAdminChat;
     global.openUniversalPluginsHub = openPluginsModal;
+    try { const _savedTheme = localStorage.getItem('aura_v40_theme'); if (_savedTheme) applyFullAppTheme(_savedTheme); } catch (_) {}
 })(window);
