@@ -577,8 +577,9 @@ html[data-aura-theme="white"] .v43-btn-back { border-color: rgba(0,0,0,0.18); }
             document.head.appendChild(dyn);
         }
         dyn.textContent = `
-            html, body, .main-workspace, .main-chat-viewport, #chatContainer { background-color: ${t.bg} !important; color: ${t.fg} !important; }
-            .aura-wallpaper-layer::after { background: ${t.bg} !important; opacity: 0.48 !important; }
+            html, body, .main-workspace { background-color: ${t.bg} !important; color: ${t.fg} !important; }
+            .main-chat-viewport, #chatContainer { background-color: transparent !important; color: ${t.fg} !important; }
+            .aura-wallpaper-layer::after { background: ${t.bg} !important; opacity: 0.44 !important; }
             .sidebar, aside.sidebar { background-color: ${t.side} !important; color: ${t.fg} !important; }
             .input-dock-card, .hero-chip, .composer-pill-btn { background-color: ${t.card}; color: ${t.fg}; }
         `;
@@ -760,6 +761,10 @@ html[data-aura-theme="white"] .v43-btn-back { border-color: rgba(0,0,0,0.18); }
                                             `${esc(t.name)}` +
                                         `</button>`
                                     )).join('') +
+                                `</div>` +
+                                `<div style="margin-top:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">` +
+                                    `<input type="file" id="v43CustomWpFile" accept="image/*,video/*" style="display:none;" onchange="AuraV40.uploadCustomWallpaper(this)">` +
+                                    `<button type="button" class="v40-btn-ghost" style="padding:5px 12px;font-size:11.5px;" onclick="document.getElementById('v43CustomWpFile').click()">Upload Custom Wallpaper (Image / Video)</button>` +
                                 `</div>` +
                             `</div>` +
                             `<label style="display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer;">` +
