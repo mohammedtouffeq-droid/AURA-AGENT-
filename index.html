@@ -71,7 +71,7 @@
             gap: 14px;
             margin-top: 12px;
         }
-        .assistant { position: fixed; top: 250vh; left: 0; right: 0; z-index: 1; max-width: 720px; margin: 0 auto; border-radius: 14px; padding: 14px 16px; background: rgba(16, 20, 29, 0.68); }
+        .main-chat-viewport > section#assistant.assistant, .assistant { position: fixed !important; top: 250vh !important; left: 0; right: 0; z-index: 1; max-width: 720px; margin: 0 auto; border-radius: 14px; padding: 14px 16px; background: rgba(16, 20, 29, 0.68); }
         #agent-app.ns-composed-app [data-ns-slot="chat"] { height: 180px; }
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
