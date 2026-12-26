@@ -61,7 +61,7 @@
       ]
     },
     {
-      "source": "/(|index\\.html|sw\\.js|aura_wallpapers\\.js|aura_offline_mobile\\.js|aura_work_ide\\.js|aura_cinematic_intro\\.js|aura_ultra_100\\.js|aura_v40_launch\\.js|wp_hacker_blue\\.jpg|wp_hacker_green\\.jpg)",
+      "source": "/(|index\\.html|sw\\.js|aura_wallpapers\\.js|aura_offline_mobile\\.js|aura_work_ide\\.js|aura_cinematic_intro\\.js|aura_ultra_100\\.js|aura_v40_launch\\.js|aura_signature_ui\\.js|wp_hacker_blue\\.jpg|wp_hacker_green\\.jpg)",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }
       ]
@@ -77,11 +77,11 @@
       "destination": "/api/index?__aura_path__=/v1/$1"
     },
     {
-      "source": "/(manifest\\.json|sw\\.js|aura_wallpapers\\.js|aura_offline_mobile\\.js|aura_work_ide\\.js|aura_cinematic_intro\\.js|aura_ultra_100\\.js|aura_v40_launch\\.js|wp_hacker_blue\\.jpg|wp_hacker_green\\.jpg|remote|admin|admin\\.html)",
+      "source": "/(manifest\\.json|sw\\.js|aura_wallpapers\\.js|aura_offline_mobile\\.js|aura_work_ide\\.js|aura_cinematic_intro\\.js|aura_ultra_100\\.js|aura_v40_launch\\.js|aura_signature_ui\\.js|wp_hacker_blue\\.jpg|wp_hacker_green\\.jpg|remote|admin|admin\\.html)",
       "destination": "/api/index?__aura_path__=/$1"
     },
     {
-      "source": "/((?!api/|v1/|manifest\\.json|sw\\.js|aura_wallpapers\\.js|aura_offline_mobile\\.js|aura_work_ide\\.js|aura_cinematic_intro\\.js|aura_ultra_100\\.js|aura_v40_launch\\.js|wp_hacker_blue\\.jpg|wp_hacker_green\\.jpg|remote|admin|agent-manifest\\.json|aura_core\\.network\\.json|aura_core\\.hocon|links\\.json|agent-mcp\\.json|\\.well-known/|bridge/|runtime/|site\\.js|site-actions\\.js|aura-agentic-api\\.js).*)",
+      "source": "/((?!api/|v1/|manifest\\.json|sw\\.js|aura_wallpapers\\.js|aura_offline_mobile\\.js|aura_work_ide\\.js|aura_cinematic_intro\\.js|aura_ultra_100\\.js|aura_v40_launch\\.js|aura_signature_ui\\.js|wp_hacker_blue\\.jpg|wp_hacker_green\\.jpg|remote|admin|agent-manifest\\.json|aura_core\\.network\\.json|aura_core\\.hocon|links\\.json|agent-mcp\\.json|\\.well-known/|bridge/|runtime/|site\\.js|site-actions\\.js|aura-agentic-api\\.js).*)",
       "destination": "/index.html"
     }
   ]

@@ -1,14 +1,19 @@
 # CHANGELOG — PROJECT AURA
 
-- **2026-12-24 (Week 02 Part 1 — Days 08–11 / `v49.4`):**
-  - **Day 08–09 (`aura_live_browser.py`):** Added structured `<form>` DOM extraction (`action_url`, `method`, sensitive field detection, `requires_human_confirmation`), safe non-submitting `prepare_form_draft()` with `[MASKED_UNTIL_USER_CONFIRM]` secret redaction, honest `execution_mode_honest` tab metadata, and human-in-the-loop irreversible click/submit confirmation gating (`confirmed=True` required for payment/checkout/delete controls).
-  - **Day 10–11 (`coderx_engine.py`, `test_aura_v49_week02_browser_coderx.py`):** Added `AiderDiffPatcher.apply_multi_file_transaction()` for all-or-nothing multi-file patching with Python AST syntax validation and byte-for-byte rollback, plus automatic companion `test_<module>.py` unit-test execution & self-healing inside `CoderXStateGraph.run()` (**276/276 root tests passing**).
+- **2026-12-26 (`v50.0` — Dedicated Login Gate, Clean Composer, 9-State Deep Coder & 4 Signature Systems):**
+  - **1st-Screen Full-Viewport Login Page Gate (`index.html`, `aura_signature_ui.js`, `aura_db.py`):**
+    - Added `<body class="aura-auth-gate-active">` + `#auraLoginGateScreen` so unauthenticated visitors never drop straight into the chat box; they choose **Continue with Google**, **Username & Password (`Log In` / `Create Account`)**, or **Continue as Guest** first, while `<section id="assistant">` (`#agent-app`) stays uncovered below the `100dvh` fold for Open Agentic Web Stage 1 conformance.
+    - Extended `export_user_vault()` and `restore_user_vault()` to include `aura_project_twin` and `aura_artifact_mesh` alongside chats, messages, memories, and projects so both Google and Username/Password accounts keep 100% unified durable data.
+  - **Clean Chat Composer ("wo dibba") & Live Thinking + Execution Trace (`aura_signature_ui.js`, `aura_web.py`, `aura_brain.py`):**
+    - Streamlined the chat input bar into crisp primary pills (`Engine`, `Coder`, `Deep Research`, `Proof & Twin`, `+ More`) while keeping all legacy control IDs intact.
+    - Added live SSE `trace_step` streaming (`SCAN_REPO`, `PLAN`, `EXECUTE_STEP`, `FINAL_VERIFY`, `DONE`) rendered in a collapsible Antigravity-style **Thinking & Verified Actions** accordion above every assistant reply.
+    - Granted complex coding, research, and architecture turns an extended **Deep-Work Budget** (`45s` model budget, `8192` max output tokens, `thinkingLevel = "HIGH"`) while keeping casual chats fast (`<= 11.5s`).
+  - **Deep Coder Roadmap & 4 Signature Capabilities (`aura_signature_core.py`, `test_aura_v50_login_coder_signature.py`):**
+    - **`CapabilityRouter` + `AuthorityHierarchyGuard` + `VerificationLadder`:** Task complexity & local-Ollama/BYOK routing, OWASP untrusted-file prompt-injection quarantine, and deterministic Python AST / JSON / JS / HTML syntax verification.
+    - **`ProofGraphEngine`:** Decomposes answers into atomic claims bound to live citations, deterministic math calculations (`calc_*`), tool observations, and verification checks with honest `evidence_coverage_pct`.
+    - **`TimeMachineLedger`:** Automatic pre-write SHA-256 file snapshots + unified diff previews + **1-Click `Undo` (`POST /api/signature/time_machine/rollback`)** restoring workspace files byte-for-byte.
+    - **`ProjectTwinStore`:** Inspectable user-owned project memory cards (`DECISION`, `CONSTRAINT`, `ARCHITECTURE`, `PREFERENCE`) with conflict notes and `[Edit]`, `[Mark Outdated]`, `[Change Scope]`, `[Forget]`.
+    - **`ArtifactMeshRegistry`:** Captures versioned deliverables (`code_patch`, `decision_matrix`, `research_brief`, `specification`) with 1-click `.md` download (`GET /api/signature/artifacts/export`).
 
-- **2026-12-24 (Week 01 Complete — Days 04–07 / `v49.3`):**
-  - Shipped `aura_divisions.py` + `GET /api/system/divisions` (verified `39.9 MB` RSS live on Vercel, 9x under 350 MB 8 GB-laptop budget), `.aura-ceo/PRODUCT_REQUIREMENTS.md`, `<= 11.5s` failover ceiling + 1-call HTTP 401 circuit breaker in `aura_brain.py`, authenticated memory search/save fix in `aura_db.py`, and `GET /api/user/trust_ledger` + `POST /api/user/memory/clear`.
-
-- **2026-12-24 (Day 02–03 / `v49.0–v49.2`):**
-  - Fixed `detectClientDeviceLabel()` `ReferenceError`, added non-blocking 1st-screen `#heroAuthCard` inside `#welcomeHero`, added `POST /api/auth/set_username` + `Q1..Q7 -> Demo Video -> Profile/Highlights/Themes -> API Key` onboarding, switched free trial to **24 hours (1 day)** with live sidebar `HH:MM:SS` countdown, enforced **100% strict personal-key isolation** across `AuraBrain` and `CoderX`, and verified `check_site.mjs` `Result: PASS` live on `https://www.aura-agent.xyz/`.
-
-- **2026-12-23 (Day 01 / `v48.9`):**
-  - Initialized `.aura-ceo/` executive structure and `AGENTS.md`; fixed `/api/auth/firebase` stdlib `urllib` and `/` COOP `same-origin-allow-popups`.
+- **2026-12-24 (`v49.0–v49.4`):**
+  - Google Sign-In (`detectClientDeviceLabel`), `@username` + Q1..Q7 onboarding, 1-day (24h) free trial + 100% strict BYOK personal-key isolation, 8-division telemetry (`/api/system/divisions`), Trust Ledger (`/api/user/trust_ledger`), Browser `<form>` staging & irreversible action gate, and CoderX multi-file atomic rollback.

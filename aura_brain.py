@@ -3715,6 +3715,8 @@ class AuraBrain:
         self.model = model or MODEL_NAME
         self.temperature: float = 0.3
         self.thinking_level: Optional[str] = None
+        self.deep_work_mode: bool = False
+        self.max_output_tokens: int = 4096
         self.voice_turn_mode: bool = False
         self.user_id: Optional[int] = None
         self.user_role: str = "admin"  # Overridden to tenant role ('user'/'admin') by aura_web._create_user_brain
@@ -3726,6 +3728,8 @@ class AuraBrain:
         self.last_cloud_error_detail: str = ""
         self.history: List[Dict[str, Any]] = []
         self.last_tools: List[Dict[str, Any]] = []
+        self.last_checkpoints: List[Dict[str, Any]] = []
+        self.trace_callback: Optional[Any] = None
 
     @staticmethod
     def _ollama_schema_value(value: Any) -> Any:
@@ -4988,9 +4992,12 @@ The unified pipeline processed your instruction across all core engines (**Time:
         }
 
         def _make_payload(use_contents: List[Dict[str, Any]], use_tools: bool) -> Dict[str, Any]:
+            gen_cfg: Dict[str, Any] = {"temperature": float(self.temperature)}
+            if getattr(self, "deep_work_mode", False):
+                gen_cfg["maxOutputTokens"] = max(4096, int(getattr(self, "max_output_tokens", 8192) or 8192))
             pl: Dict[str, Any] = {
                 "contents": use_contents,
-                "generationConfig": {"temperature": float(self.temperature)},
+                "generationConfig": gen_cfg,
                 "systemInstruction": sys_instruction,
             }
             if use_tools and tools:
@@ -5056,7 +5063,8 @@ The unified pipeline processed your instruction across all core engines (**Time:
                     },
                     method="POST",
                 )
-                chunk_timeout = min(max(3.0, timeout_s), 5.2)
+                is_deep_req = bool(getattr(self, "deep_work_mode", False))
+                chunk_timeout = min(max(6.0, timeout_s), 18.0) if is_deep_req else min(max(3.0, timeout_s), 5.2)
                 text_chunks: List[str] = []
                 extra_parts: List[Dict[str, Any]] = []
                 last_cand: Dict[str, Any] = {}
@@ -5131,11 +5139,16 @@ The unified pipeline processed your instruction across all core engines (**Time:
             return resp_obj
 
         call_started_mono = time.monotonic()
+        is_deep_mode = bool(getattr(self, "deep_work_mode", False))
         if voice_fast:
             total_budget = 7.5
+            overall_wall_deadline = call_started_mono + 10.5
+        elif is_deep_mode:
+            total_budget = 40.0 if is_vercel else 45.0
+            overall_wall_deadline = call_started_mono + (50.0 if is_vercel else 58.0)
         else:
             total_budget = (8.0 if is_vercel else 8.2) if include_tools else (8.5 if is_vercel else 8.8)
-        overall_wall_deadline = call_started_mono + (11.0 if is_vercel else 11.5)
+            overall_wall_deadline = call_started_mono + (11.0 if is_vercel else 11.5)
         deadline = call_started_mono + total_budget
         if deadline_override is not None:
             deadline = min(deadline, float(deadline_override))
@@ -5172,7 +5185,10 @@ The unified pipeline processed your instruction across all core engines (**Time:
             remaining = deadline - time.monotonic()
             if remaining < 1.8:
                 break
-            max_att = 3.2 if mod in (primary_model, "gemini-3-flash-preview", "gemini-flash-latest") else 2.4
+            if is_deep_mode:
+                max_att = 22.0 if mod in (primary_model, "gemini-3-flash-preview", "gemini-flash-latest") else 14.0
+            else:
+                max_att = 3.2 if mod in (primary_model, "gemini-3-flash-preview", "gemini-flash-latest") else 2.4
             attempt_timeout = max(1.8, min(max_att, remaining))
             mod_payload = _payload_for_model(primary_payload, mod, allow_thinking=True)
             try:
@@ -6148,7 +6164,54 @@ The unified pipeline processed your instruction across all core engines (**Time:
                         else:
                             result = tool_func(**kwargs)
                     else:
+                        pre_cp = None
+                        before_txt_snap = ""
+                        cp_target_path = None
+                        if self.user_id is not None and func_name in ("tool_write_file", "tool_edit_file", "tool_coderx_build"):
+                            try:
+                                from aura_signature_core import TimeMachineLedger
+                                ws_u = _resolve_workspace_dir(int(self.user_id))
+                                raw_fp = str(kwargs.get("filepath") or kwargs.get("target_filename") or "").strip()
+                                if raw_fp:
+                                    cand_p = Path(raw_fp)
+                                    cp_target_path = cand_p.resolve() if cand_p.is_absolute() else (ws_u / cand_p).resolve()
+                                    if cp_target_path.exists() and cp_target_path.is_file():
+                                        before_txt_snap = cp_target_path.read_text(encoding="utf-8", errors="replace")[:512000]
+                                    pre_cp = TimeMachineLedger.create_pre_write_checkpoint(
+                                        int(self.user_id),
+                                        ws_u,
+                                        cp_target_path,
+                                        action_kind=func_name,
+                                        summary=f"{func_name} on {cp_target_path.name}",
+                                        proposed_after_content=str(kwargs.get("content")) if "content" in kwargs else None,
+                                    )
+                            except Exception:
+                                pre_cp = None
+                        t_exec_start = time.perf_counter()
                         result = tool_func(**kwargs)
+                        t_exec_ms = int((time.perf_counter() - t_exec_start) * 1000)
+                        if pre_cp and cp_target_path is not None and isinstance(result, dict) and result.get("success", True):
+                            try:
+                                from aura_signature_core import TimeMachineLedger
+                                TimeMachineLedger.finalize_post_write_checkpoint(pre_cp["checkpoint_id"], cp_target_path, before_txt_snap)
+                                self.last_checkpoints.append(pre_cp)
+                                result["checkpoint_id"] = pre_cp["checkpoint_id"]
+                            except Exception:
+                                pass
+                        cb = getattr(self, "trace_callback", None)
+                        if callable(cb):
+                            try:
+                                ok_flag = not (isinstance(result, dict) and result.get("success") is False)
+                                cb({
+                                    "state": "EXECUTE_STEP",
+                                    "title": f"Executed {func_name}",
+                                    "detail": (f"Checkpoint {pre_cp['checkpoint_id']} · " if pre_cp else "") + f"{t_exec_ms}ms",
+                                    "status": "done" if ok_flag else "warn",
+                                    "elapsed_ms": t_exec_ms,
+                                    "checkpoint_id": pre_cp["checkpoint_id"] if pre_cp else "",
+                                })
+                            except Exception:
+                                pass
                 else:
                     result = {"error": f"Tool not available: {func_name}"}
 

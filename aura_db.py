@@ -574,6 +574,61 @@ def init_database():
     """)
 
     c.execute("""
+        CREATE TABLE IF NOT EXISTS aura_project_twin (
+            id TEXT PRIMARY KEY,
+            user_id INTEGER NOT NULL,
+            item_type TEXT NOT NULL DEFAULT 'DECISION',
+            title TEXT NOT NULL,
+            statement TEXT NOT NULL,
+            source_provenance TEXT DEFAULT 'Workspace Turn',
+            confidence TEXT DEFAULT 'High',
+            scope TEXT DEFAULT 'workspace',
+            why_remembered TEXT DEFAULT '',
+            status TEXT DEFAULT 'active',
+            conflict_note TEXT DEFAULT '',
+            last_confirmed TEXT NOT NULL,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        )
+    """)
+
+    c.execute("""
+        CREATE TABLE IF NOT EXISTS aura_time_machine (
+            checkpoint_id TEXT PRIMARY KEY,
+            user_id INTEGER NOT NULL,
+            action_kind TEXT NOT NULL,
+            target_path TEXT NOT NULL,
+            summary TEXT NOT NULL,
+            risk_level TEXT DEFAULT 'reversible_local',
+            before_sha256 TEXT DEFAULT '',
+            after_sha256 TEXT DEFAULT '',
+            existed_before INTEGER DEFAULT 0,
+            before_content TEXT DEFAULT '',
+            diff_preview TEXT DEFAULT '',
+            status TEXT DEFAULT 'active',
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        )
+    """)
+
+    c.execute("""
+        CREATE TABLE IF NOT EXISTS aura_artifact_mesh (
+            artifact_id TEXT PRIMARY KEY,
+            user_id INTEGER NOT NULL,
+            thread_id TEXT DEFAULT 'default',
+            artifact_type TEXT NOT NULL,
+            title TEXT NOT NULL,
+            format TEXT DEFAULT 'markdown',
+            content TEXT NOT NULL,
+            lineage_json TEXT DEFAULT '{}',
+            validation_status TEXT DEFAULT 'verified',
+            version INTEGER DEFAULT 1,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        )
+    """)
+
+    c.execute("""
         CREATE TABLE IF NOT EXISTS revoked_sessions (
             token_hash TEXT PRIMARY KEY,
             revoked_at REAL NOT NULL
@@ -2690,12 +2745,26 @@ def export_user_vault(user_id: int) -> Optional[Dict[str, Any]]:
         c.execute("SELECT id, name, company, stack, path, description, is_pinned, created_at, updated_at FROM projects WHERE user_id = ?", (user_id,))
         projects = [dict(r) for r in c.fetchall()]
 
+        try:
+            c.execute("SELECT id, item_type, title, statement, source_provenance, confidence, scope, why_remembered, status, conflict_note, last_confirmed, created_at FROM aura_project_twin WHERE user_id = ?", (user_id,))
+            project_twin = [dict(r) for r in c.fetchall()]
+        except Exception:
+            project_twin = []
+
+        try:
+            c.execute("SELECT artifact_id, thread_id, artifact_type, title, format, content, lineage_json, validation_status, version, created_at FROM aura_artifact_mesh WHERE user_id = ? ORDER BY created_at DESC LIMIT 60", (user_id,))
+            artifacts = [dict(r) for r in c.fetchall()]
+        except Exception:
+            artifacts = []
+
         payload = {
             "user": user_public,
             "threads": threads,
             "messages": messages,
             "user_memories": memories,
             "projects": projects,
+            "project_twin": project_twin,
+            "artifacts": artifacts,
         }
         canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"))
         sig = compute_vault_signature(canonical)
@@ -2842,6 +2911,49 @@ def restore_user_vault(vault_envelope: Any, authenticated_user_id: Optional[int]
                     safe_pid, target_user_id, str(p["name"]), str(p.get("company", "")),
                     str(p.get("stack", "Python")), str(p.get("path", "")), str(p.get("description", "")),
                     int(p.get("is_pinned", 0))
+                ))
+
+        for pt in payload.get("project_twin", []):
+            if isinstance(pt, dict) and pt.get("id") and pt.get("title") and pt.get("statement"):
+                safe_ptid = "".join(ch for ch in str(pt["id"]) if ch.isalnum() or ch in ("_", "-"))[:64]
+                if not safe_ptid:
+                    continue
+                c.execute("SELECT user_id FROM aura_project_twin WHERE id = ?", (safe_ptid,))
+                pt_owner = c.fetchone()
+                if pt_owner and pt_owner["user_id"] != target_user_id:
+                    continue
+                c.execute("""
+                    INSERT OR IGNORE INTO aura_project_twin
+                    (id, user_id, item_type, title, statement, source_provenance, confidence, scope, why_remembered, status, conflict_note, last_confirmed)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """, (
+                    safe_ptid, target_user_id, str(pt.get("item_type", "DECISION"))[:32],
+                    str(pt["title"])[:140], str(pt["statement"])[:1200],
+                    str(pt.get("source_provenance", "Vault Restore"))[:140],
+                    str(pt.get("confidence", "High"))[:24], str(pt.get("scope", "workspace"))[:32],
+                    str(pt.get("why_remembered", ""))[:300], str(pt.get("status", "active"))[:24],
+                    str(pt.get("conflict_note", ""))[:240], str(pt.get("last_confirmed", ""))[:40],
+                ))
+
+        for art in payload.get("artifacts", []):
+            if isinstance(art, dict) and art.get("artifact_id") and art.get("title") and art.get("content"):
+                safe_aid = "".join(ch for ch in str(art["artifact_id"]) if ch.isalnum() or ch in ("_", "-"))[:64]
+                if not safe_aid:
+                    continue
+                c.execute("SELECT user_id FROM aura_artifact_mesh WHERE artifact_id = ?", (safe_aid,))
+                a_owner = c.fetchone()
+                if a_owner and a_owner["user_id"] != target_user_id:
+                    continue
+                c.execute("""
+                    INSERT OR IGNORE INTO aura_artifact_mesh
+                    (artifact_id, user_id, thread_id, artifact_type, title, format, content, lineage_json, validation_status, version)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """, (
+                    safe_aid, target_user_id, str(art.get("thread_id", "default"))[:64],
+                    str(art.get("artifact_type", "specification"))[:40], str(art["title"])[:160],
+                    str(art.get("format", "markdown"))[:24], str(art["content"])[:64000],
+                    str(art.get("lineage_json", "{}"))[:4000], str(art.get("validation_status", "verified"))[:32],
+                    int(art.get("version", 1) or 1),
                 ))
 
         conn.commit()

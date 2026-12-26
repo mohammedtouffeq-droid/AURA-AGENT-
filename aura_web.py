@@ -896,6 +896,7 @@ class AuraWebHandler(BaseHTTPRequestHandler):
             "/aura_cinematic_intro.js",
             "/aura_ultra_100.js",
             "/aura_v40_launch.js",
+            "/aura_signature_ui.js",
             "/wp_hacker_blue.jpg",
             "/wp_hacker_green.jpg",
             "/api/pwa/icon.svg",
@@ -1421,6 +1422,84 @@ class AuraWebHandler(BaseHTTPRequestHandler):
             user = self._get_auth_user()
             import aura_divisions
             self._send_json(aura_divisions.get_divisions_telemetry(user=user))
+
+        elif path == "/api/signature/overview":
+            user = self._get_auth_user()
+            if not user:
+                self._send_json({"success": False, "error": "Authentication required"}, status=401)
+                return
+            from aura_signature_core import ArtifactMeshRegistry, CapabilityRouter, ProjectTwinStore, TimeMachineLedger, probe_local_ollama
+            uid = int(user["id"])
+            self._send_json({
+                "success": True,
+                "project_twin": ProjectTwinStore.list_items(uid, include_outdated=True),
+                "time_machine": TimeMachineLedger.list_checkpoints(uid, limit=25),
+                "artifacts": ArtifactMeshRegistry.list_artifacts(uid, limit=25),
+                "local_ollama": probe_local_ollama(),
+            })
+
+        elif path == "/api/signature/project_twin":
+            user = self._get_auth_user()
+            if not user:
+                self._send_json({"success": False, "error": "Authentication required"}, status=401)
+                return
+            from aura_signature_core import ProjectTwinStore
+            self._send_json({"success": True, "items": ProjectTwinStore.list_items(int(user["id"]), include_outdated=True)})
+
+        elif path == "/api/signature/time_machine":
+            user = self._get_auth_user()
+            if not user:
+                self._send_json({"success": False, "error": "Authentication required"}, status=401)
+                return
+            from aura_signature_core import TimeMachineLedger
+            self._send_json({"success": True, "checkpoints": TimeMachineLedger.list_checkpoints(int(user["id"]), limit=30)})
+
+        elif path == "/api/signature/artifacts":
+            user = self._get_auth_user()
+            if not user:
+                self._send_json({"success": False, "error": "Authentication required"}, status=401)
+                return
+            from aura_signature_core import ArtifactMeshRegistry
+            aid = str((query.get("id") or [""])[0]).strip()
+            if aid:
+                art = ArtifactMeshRegistry.get_artifact(int(user["id"]), aid)
+                if not art:
+                    self._send_json({"success": False, "error": "Artifact not found"}, status=404)
+                    return
+                self._send_json({"success": True, "artifact": art})
+                return
+            self._send_json({"success": True, "artifacts": ArtifactMeshRegistry.list_artifacts(int(user["id"]), limit=30)})
+
+        elif path == "/api/signature/artifacts/export":
+            user = self._get_auth_user()
+            if not user:
+                self._send_json({"success": False, "error": "Authentication required"}, status=401)
+                return
+            from aura_signature_core import ArtifactMeshRegistry
+            aid = str((query.get("id") or [""])[0]).strip()
+            art = ArtifactMeshRegistry.get_artifact(int(user["id"]), aid) if aid else None
+            if not art:
+                self._send_json({"success": False, "error": "Artifact not found"}, status=404)
+                return
+            safe_slug = re.sub(r"[^a-zA-Z0-9_-]+", "_", str(art.get("title") or "aura_artifact")).strip("_")[:48] or "aura_artifact"
+            ext = "json" if str(art.get("format") or "").lower() == "json" else "md"
+            header_meta = (
+                f"<!-- AURA Artifact Mesh | ID: {art['artifact_id']} | Type: {art['artifact_type']} | "
+                f"Version: v{art['version']} | Status: {art['validation_status']} -->\n\n"
+                if ext == "md"
+                else ""
+            )
+            raw_bytes = (header_meta + str(art.get("content") or "")).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8" if ext == "json" else "text/markdown; charset=utf-8")
+            self.send_header("Content-Disposition", f'attachment; filename="{safe_slug}_v{art["version"]}.{ext}"')
+            self.send_header("Content-Length", str(len(raw_bytes)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Connection", "close")
+            self._apply_security_and_cors_headers()
+            self.end_headers()
+            self.wfile.write(raw_bytes)
+            return
 
         elif path == "/api/user/trust_ledger":
             user = self._get_auth_user()
@@ -2828,8 +2907,41 @@ class AuraWebHandler(BaseHTTPRequestHandler):
             dispatch_prompt, permission_mode, engine_plan, active_tier, resolved_lang = _prepare_aura_turn(
                 user, prompt, body, permission_mode, brain, membership=membership, device_ctx=device_ctx
             )
-            web_search_on = bool(body.get("web_search", False))
+            web_search_on = bool(body.get("web_search", False) or body.get("deep_research", False))
+            coder_mode_on = bool(body.get("coder_mode", False))
             council_on = bool(body.get("council_mode", False))
+            from aura_signature_core import (
+                ArtifactMeshRegistry,
+                AuraDeepWorkStateMachine,
+                CapabilityRouter,
+                ProjectTwinStore,
+                ProofGraphEngine,
+                VerificationLadder,
+            )
+            twin_captured = ProjectTwinStore.auto_extract_from_prompt(user_id, prompt, thread_id=thread_id)
+            route_info = CapabilityRouter.classify_and_route(
+                prompt,
+                coder_mode=coder_mode_on,
+                deep_research=web_search_on,
+                council_mode=council_on,
+                has_personal_key=has_any_personal_key,
+                preferred_provider=getattr(brain, "user_preferred_provider", "auto"),
+            )
+            if route_info["deep_work"] and not is_voice_turn:
+                brain.deep_work_mode = True
+                brain.max_output_tokens = int(route_info["max_output_tokens"])
+                brain.thinking_level = route_info["thinking_level"]
+            ws_scan = (
+                AuraDeepWorkStateMachine.scan_workspace_context(_resolve_workspace_dir(user_id))
+                if (coder_mode_on or route_info["deep_work"])
+                else {"file_count": 0, "files": [], "symbol_summary": "", "quarantined_findings": []}
+            )
+            twin_ctx = ProjectTwinStore.build_prompt_context(user_id)
+            if coder_mode_on or route_info["deep_work"]:
+                deep_dir = AuraDeepWorkStateMachine.build_deep_coder_system_directive(route_info, ws_scan, twin_ctx)
+                brain.extra_system_instruction = ((brain.extra_system_instruction or "") + "\n\n" + deep_dir).strip()
+            elif twin_ctx:
+                brain.extra_system_instruction = ((brain.extra_system_instruction or "") + "\n\n" + twin_ctx).strip()
             arena_on = bool(body.get("arena_mode", False)) and int(membership.get("rank") or 0) >= 3
             swarm_on = bool(body.get("swarm_mode", False)) and int(membership.get("rank") or 0) >= 5
             os_plan = aura_desktop_os.plan_desktop_and_ui_actions(prompt)
@@ -2897,6 +3009,27 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                 has_personal_key=has_any_personal_key,
             )
             followups = aura_research.generate_smart_followups(prompt, reply, web_used=bool(citations), council_used=council_on)
+            ver_report = VerificationLadder.verify_reply_and_workspace(reply, _resolve_workspace_dir(user_id) if coder_mode_on else None)
+            turn_cps = getattr(brain, "last_checkpoints", [])
+            proof_graph = ProofGraphEngine.build_proof_graph(
+                prompt,
+                reply,
+                citations=citations,
+                tools_used=tools_used,
+                verification=ver_report,
+                checkpoints=turn_cps,
+            )
+            captured_art = ArtifactMeshRegistry.auto_capture_from_turn(
+                user_id,
+                thread_id,
+                prompt,
+                reply,
+                proof_graph=proof_graph,
+                checkpoints=turn_cps,
+                verification=ver_report,
+                coder_mode=coder_mode_on,
+                deep_research=web_search_on,
+            )
             self._send_json({
                 "reply": reply,
                 "speech_text": prepare_text_for_speech(reply, resolved_lang),
@@ -2908,6 +3041,13 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                 "plugin_results": plugin_results,
                 "followups": followups,
                 "council_mode": council_on,
+                "coder_mode": coder_mode_on,
+                "route_info": route_info,
+                "verification": ver_report,
+                "proof_graph": proof_graph,
+                "checkpoints": turn_cps,
+                "artifact": captured_art,
+                "project_twin_captured": twin_captured,
                 "device": device_ctx,
                 "aura_model": active_tier,
                 "cloud_engine": raw_ce if isinstance(raw_ce, str) and raw_ce else "gemini",
@@ -3027,8 +3167,41 @@ class AuraWebHandler(BaseHTTPRequestHandler):
             dispatch_prompt, permission_mode, engine_plan, active_tier, resolved_lang = _prepare_aura_turn(
                 user, prompt, body, permission_mode, brain, membership=membership, device_ctx=device_ctx
             )
-            web_search_on = bool(body.get("web_search", False))
+            web_search_on = bool(body.get("web_search", False) or body.get("deep_research", False))
+            coder_mode_on = bool(body.get("coder_mode", False))
             council_on = bool(body.get("council_mode", False))
+            from aura_signature_core import (
+                ArtifactMeshRegistry,
+                AuraDeepWorkStateMachine,
+                CapabilityRouter,
+                ProjectTwinStore,
+                ProofGraphEngine,
+                VerificationLadder,
+            )
+            twin_captured = ProjectTwinStore.auto_extract_from_prompt(user_id, prompt, thread_id=thread_id)
+            route_info = CapabilityRouter.classify_and_route(
+                prompt,
+                coder_mode=coder_mode_on,
+                deep_research=web_search_on,
+                council_mode=council_on,
+                has_personal_key=has_any_personal_key,
+                preferred_provider=getattr(brain, "user_preferred_provider", "auto"),
+            )
+            if route_info["deep_work"] and not is_voice_turn:
+                brain.deep_work_mode = True
+                brain.max_output_tokens = int(route_info["max_output_tokens"])
+                brain.thinking_level = route_info["thinking_level"]
+            ws_scan = (
+                AuraDeepWorkStateMachine.scan_workspace_context(_resolve_workspace_dir(user_id))
+                if (coder_mode_on or route_info["deep_work"])
+                else {"file_count": 0, "files": [], "symbol_summary": "", "quarantined_findings": []}
+            )
+            twin_ctx = ProjectTwinStore.build_prompt_context(user_id)
+            if coder_mode_on or route_info["deep_work"]:
+                deep_dir = AuraDeepWorkStateMachine.build_deep_coder_system_directive(route_info, ws_scan, twin_ctx)
+                brain.extra_system_instruction = ((brain.extra_system_instruction or "") + "\n\n" + deep_dir).strip()
+            elif twin_ctx:
+                brain.extra_system_instruction = ((brain.extra_system_instruction or "") + "\n\n" + twin_ctx).strip()
             arena_on = bool(body.get("arena_mode", False)) and int(membership.get("rank") or 0) >= 3
             swarm_on = bool(body.get("swarm_mode", False)) and int(membership.get("rank") or 0) >= 5
             os_plan = aura_desktop_os.plan_desktop_and_ui_actions(prompt)
@@ -3070,6 +3243,43 @@ class AuraWebHandler(BaseHTTPRequestHandler):
             tools_used = []
 
             try:
+                turn_t0 = time.perf_counter()
+
+                def _emit_sse(evt_obj: Dict[str, Any]) -> None:
+                    raw_s = json.dumps(evt_obj, default=str)
+                    self.wfile.write(f"data: {raw_s}\n\n".encode("utf-8"))
+                    self.wfile.flush()
+
+                if not is_voice_turn and not is_casual_or_greeting_prompt(prompt):
+                    if coder_mode_on or route_info["deep_work"]:
+                        _emit_sse({
+                            "type": "trace_step",
+                            "state": "SCAN_REPO",
+                            "title": f"Scanned workspace ({ws_scan.get('file_count', 0)} files) & Project Twin",
+                            "detail": (
+                                f"Authority check clean · {len(twin_ctx.splitlines()) - 1 if twin_ctx else 0} active twin rules"
+                                if not ws_scan.get("quarantined_findings")
+                                else f"Quarantined {len(ws_scan['quarantined_findings'])} untrusted prompt-injection line(s)"
+                            ),
+                            "status": "done",
+                        })
+                    _emit_sse({
+                        "type": "trace_step",
+                        "state": "PLAN",
+                        "title": f"Routed via {route_info['routing_reason']}",
+                        "detail": f"Reasoning: {route_info['thinking_level']} · Budget: {int(route_info['turn_budget_sec'])}s · Max tokens: {route_info['max_output_tokens']}",
+                        "status": "done",
+                    })
+                    if citations:
+                        _emit_sse({
+                            "type": "trace_step",
+                            "state": "EXECUTE_STEP",
+                            "title": f"Retrieved {len(citations)} live web source(s)",
+                            "detail": ", ".join(str(c.get("domain") or "") for c in citations[:4] if c.get("domain")),
+                            "status": "done",
+                        })
+                    brain.trace_callback = lambda step_evt: _emit_sse({"type": "trace_step", **step_evt})
+
                 if ui_actions or os_actions:
                     act_payload = json.dumps({"type": "actions", "ui_actions": ui_actions, "os_actions": os_actions})
                     self.wfile.write(f"data: {act_payload}\n\n".encode("utf-8"))
@@ -3133,6 +3343,46 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                             has_personal_key=has_any_personal_key,
                         )
                         followups = aura_research.generate_smart_followups(prompt, final_reply_text, web_used=bool(citations), council_used=council_on)
+                        ver_report = VerificationLadder.verify_reply_and_workspace(
+                            final_reply_text,
+                            _resolve_workspace_dir(user_id) if coder_mode_on else None,
+                        )
+                        turn_cps = getattr(brain, "last_checkpoints", [])
+                        proof_graph = ProofGraphEngine.build_proof_graph(
+                            prompt,
+                            final_reply_text,
+                            citations=citations,
+                            tools_used=tools_used,
+                            verification=ver_report,
+                            checkpoints=turn_cps,
+                        )
+                        captured_art = ArtifactMeshRegistry.auto_capture_from_turn(
+                            user_id,
+                            thread_id,
+                            prompt,
+                            final_reply_text,
+                            proof_graph=proof_graph,
+                            checkpoints=turn_cps,
+                            verification=ver_report,
+                            coder_mode=coder_mode_on,
+                            deep_research=web_search_on,
+                        )
+                        if not is_voice_turn and not is_casual_or_greeting_prompt(prompt):
+                            if ver_report.get("checks_count", 0) > 0:
+                                _emit_sse({
+                                    "type": "trace_step",
+                                    "state": "FINAL_VERIFY",
+                                    "title": f"Verification Ladder: {ver_report['status']}",
+                                    "detail": "; ".join(c["detail"] for c in ver_report.get("checks", [])[:3]),
+                                    "status": "done" if ver_report.get("all_passed") else "warn",
+                                })
+                            _emit_sse({
+                                "type": "trace_step",
+                                "state": "DONE",
+                                "title": f"ProofGraph stamped ({proof_graph['evidence_backed_claims']}/{proof_graph['total_claims']} claims backed)",
+                                "detail": f"Completed in {round(time.perf_counter() - turn_t0, 2)}s" + (f" · Saved artifact {captured_art['artifact_id']}" if captured_art else ""),
+                                "status": "done",
+                            })
                         payload = json.dumps({
                             "type": "done",
                             "reply": final_reply_text,
@@ -3143,6 +3393,13 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                             "plugin_results": plugin_results,
                             "followups": followups,
                             "council_mode": council_on,
+                            "coder_mode": coder_mode_on,
+                            "route_info": route_info,
+                            "verification": ver_report,
+                            "proof_graph": proof_graph,
+                            "checkpoints": turn_cps,
+                            "artifact": captured_art,
+                            "project_twin_captured": twin_captured,
                             "device": device_ctx,
                             "cloud_engine": raw_ce if isinstance(raw_ce, str) and raw_ce else "gemini",
                             "cloud_error_code": raw_ec if isinstance(raw_ec, int) else None,
@@ -3154,7 +3411,7 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                             "trial": trial_after,
                             "credit_charge": credit_charge,
                             "user_vault": fresh_vault,
-                        })
+                        }, default=str)
                         self.wfile.write(f"data: {payload}\n\n".encode("utf-8"))
                         self.wfile.flush()
 
@@ -3210,6 +3467,74 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                 return
             ok = aura_db.delete_user_memory(uid, key)
             self._send_json({"success": ok, "cleared_all": False, "deleted": key})
+
+        elif path == "/api/signature/project_twin/upsert":
+            user = self._get_auth_user(body)
+            if not user:
+                self._send_json({"success": False, "error": "Authentication required"}, status=401)
+                return
+            from aura_signature_core import ProjectTwinStore
+            res = ProjectTwinStore.upsert_item(
+                int(user["id"]),
+                item_type=str(body.get("item_type") or "DECISION"),
+                title=str(body.get("title") or ""),
+                statement=str(body.get("statement") or ""),
+                source_provenance=str(body.get("source_provenance") or "Manual Project Twin Entry"),
+                confidence=str(body.get("confidence") or "High"),
+                scope=str(body.get("scope") or "workspace"),
+                why_remembered=str(body.get("why_remembered") or ""),
+                item_id=str(body.get("id") or "") or None,
+            )
+            self._send_json(res, status=200 if res.get("success") else 400)
+
+        elif path == "/api/signature/project_twin/action":
+            user = self._get_auth_user(body)
+            if not user:
+                self._send_json({"success": False, "error": "Authentication required"}, status=401)
+                return
+            from aura_signature_core import ProjectTwinStore
+            res = ProjectTwinStore.apply_action(
+                int(user["id"]),
+                str(body.get("id") or ""),
+                str(body.get("action") or ""),
+                title=body.get("title"),
+                statement=body.get("statement"),
+                why_remembered=body.get("why_remembered"),
+                scope=body.get("scope"),
+            )
+            self._send_json(res, status=200 if res.get("success") else 400)
+
+        elif path == "/api/signature/time_machine/rollback":
+            user = self._get_auth_user(body)
+            if not user:
+                self._send_json({"success": False, "error": "Authentication required"}, status=401)
+                return
+            from aura_signature_core import TimeMachineLedger
+            uid = int(user["id"])
+            cp_id = str(body.get("checkpoint_id") or "").strip()
+            if not cp_id:
+                self._send_json({"success": False, "error": "checkpoint_id is required"}, status=400)
+                return
+            res = TimeMachineLedger.rollback_checkpoint(uid, _resolve_workspace_dir(uid), cp_id)
+            self._send_json(res, status=200 if res.get("success") else 404)
+
+        elif path == "/api/signature/artifacts/save":
+            user = self._get_auth_user(body)
+            if not user:
+                self._send_json({"success": False, "error": "Authentication required"}, status=401)
+                return
+            from aura_signature_core import ArtifactMeshRegistry
+            res = ArtifactMeshRegistry.register_artifact(
+                int(user["id"]),
+                thread_id=str(body.get("thread_id") or "default"),
+                artifact_type=str(body.get("artifact_type") or "specification"),
+                title=str(body.get("title") or "Saved Deliverable"),
+                content=str(body.get("content") or ""),
+                fmt=str(body.get("format") or "markdown"),
+                lineage=body.get("lineage") if isinstance(body.get("lineage"), dict) else {},
+                validation_status=str(body.get("validation_status") or "verified"),
+            )
+            self._send_json(res, status=200 if res.get("success") else 400)
 
         # 5A. LIVE WEB RESEARCH CITATIONS ENDPOINT (PERPLEXITY-GRADE)
         elif path == "/api/research/search":

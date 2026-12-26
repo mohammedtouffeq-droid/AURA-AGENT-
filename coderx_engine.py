@@ -708,7 +708,12 @@ class CoderXStateGraph:
                         ]
                         comp_test = next((c for c in candidates if c.is_file()), None)
                         if comp_test is not None:
-                            comp_res = self.runner.execute([sys.executable, "-m", "unittest", str(comp_test)], cwd=workspace_root)
+                            for pyc in (target_path.parent / "__pycache__").glob(f"{stem}.*.pyc"):
+                                try:
+                                    pyc.unlink()
+                                except OSError:
+                                    pass
+                            comp_res = self.runner.execute([sys.executable, "-B", "-m", "unittest", str(comp_test)], cwd=workspace_root)
                             history.append({
                                 "iteration": iteration,
                                 "stage": "COMPANION_UNITTEST",
