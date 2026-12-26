@@ -565,10 +565,22 @@ html[data-aura-theme="white"] .v43-btn-back { border-color: rgba(0,0,0,0.18); }
         const clean = t.id;
         const root = document.documentElement;
         root.setAttribute('data-aura-theme', clean);
+        root.style.setProperty('--bg-primary', t.bg);
         root.style.setProperty('--bg-app', t.bg);
         root.style.setProperty('--bg-sidebar', t.side);
         root.style.setProperty('--bg-card', t.card);
         root.style.setProperty('--text-primary', t.fg);
+        let dyn = document.getElementById('auraDynamicThemeCss');
+        if (!dyn) {
+            dyn = document.createElement('style');
+            dyn.id = 'auraDynamicThemeCss';
+            document.head.appendChild(dyn);
+        }
+        dyn.textContent = `
+            html, body, .main-workspace, #chatContainer { background-color: ${t.bg} !important; color: ${t.fg} !important; }
+            .sidebar, aside.sidebar { background-color: ${t.side} !important; color: ${t.fg} !important; }
+            .input-dock-card, .hero-chip, .composer-pill-btn { background-color: ${t.card}; color: ${t.fg}; }
+        `;
         if (document.body) {
             document.body.style.backgroundColor = t.bg;
             document.body.style.color = t.fg;
@@ -592,11 +604,10 @@ html[data-aura-theme="white"] .v43-btn-back { border-color: rgba(0,0,0,0.18); }
         };
         const wpLayer = document.getElementById('wallpaperLayer') || document.querySelector('.aura-wallpaper-bg, video.wallpaper-video');
         if (wpLayer) wpLayer.style.filter = wpFilters[clean] || '';
-        const map = { obsidian: 'matte', white: 'white', blue: 'blue', graphite: 'graphite', emerald: 'emerald', champagne: 'obsidian', rose: 'matte', plum: 'matte', indigo: 'blue', sunset: 'obsidian' };
-        try { localStorage.setItem('aura_v40_theme', clean); } catch (_) {}
-        if (typeof global.applyAuraThemePreset === 'function') {
-            global.applyAuraThemePreset(map[clean] || 'matte');
-        }
+        try {
+            localStorage.setItem('aura_v40_theme', clean);
+            localStorage.setItem('aura_theme_preset', clean);
+        } catch (_) {}
     }
 
     // -----------------------------------------------------------------------
