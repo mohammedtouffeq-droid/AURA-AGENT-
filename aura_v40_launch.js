@@ -1890,6 +1890,10 @@ html[data-aura-theme="white"] .v43-btn-back { border-color: rgba(0,0,0,0.18); }
         handleAvatarUpload: function (input) {
             const file = input && input.files && input.files[0];
             if (!file) return;
+            if (!file.type || !file.type.startsWith('image/') || file.size > 5 * 1024 * 1024) {
+                alert('Please select an image file under 5 MB.');
+                return;
+            }
             const reader = new FileReader();
             reader.onload = function (ev) {
                 _obDraft.avatar_url = String((ev && ev.target && ev.target.result) || '');
@@ -1901,6 +1905,12 @@ html[data-aura-theme="white"] .v43-btn-back { border-color: rgba(0,0,0,0.18); }
         uploadCustomWallpaper: function (input) {
             const file = input && input.files && input.files[0];
             if (!file) return;
+            const isImg = file.type && file.type.startsWith('image/');
+            const isVid = file.type && file.type.startsWith('video/');
+            if ((!isImg && !isVid) || file.size > (isVid ? 15 : 5) * 1024 * 1024) {
+                alert('Please select an image (<= 5 MB) or video (<= 15 MB).');
+                return;
+            }
             const url = URL.createObjectURL(file);
             let host = document.getElementById('auraCustomWpHost');
             if (!host) {
