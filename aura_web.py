@@ -260,7 +260,7 @@ def _enforce_shared_compute_quota(
         has_personal_key=has_personal_key,
         tier_label=est["tier_label"],
     )
-    if allowed or not _is_automated_test_env():
+    if allowed:
         return True, 200, {"trial": updated_trial, "credit_charge": est}
 
     creds = updated_trial.get("credits") or {}
@@ -296,9 +296,9 @@ def _enforce_shared_compute_quota(
     else:
         err_code = "byok_trial_expired"
         msg = (
-            "Your 24-hour (1-day) AURA shared-key free trial has ended. Connect your own free personal "
-            "Google AI Studio (https://aistudio.google.com/app/apikey) or Groq (https://console.groq.com/keys) "
-            "API key in API Keys to continue chatting — 100% free forever, encrypted exclusively to your account."
+            "Your 3-day AURA free trial has ended. You have not saved your personal API key yet — "
+            "please add your own free Google AI Studio (https://aistudio.google.com/app/apikey), "
+            "Groq (https://console.groq.com/keys), or OpenRouter key in API Keys to run AURA."
         )
         status_code = 403
 

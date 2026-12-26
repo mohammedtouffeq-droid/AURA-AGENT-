@@ -102,8 +102,8 @@ def test_dom_google_signin_hero_card_and_conformance_invariants():
 
 
 def test_google_set_username_profile_highlights_and_24h_trial_http():
-    assert aura_db.BYOK_FREE_TRIAL_DAYS == 1
-    assert aura_db.BYOK_FREE_TRIAL_SECONDS == 86400
+    assert aura_db.BYOK_FREE_TRIAL_DAYS == 3
+    assert aura_db.BYOK_FREE_TRIAL_SECONDS == 259200
 
     srv = aura_web.make_server("127.0.0.1", 0)
     port = srv.server_address[1]
@@ -127,9 +127,9 @@ def test_google_set_username_profile_highlights_and_24h_trial_http():
         st_me, me1 = _http_req(port, "GET", "/api/auth/me", token=tok)
         assert st_me == 200
         assert me1["user"]["needs_username_setup"] is True
-        assert me1["byok"]["trial"]["trial_days"] == 1
-        assert me1["byok"]["trial"]["days_left"] == 1
-        assert 86000 <= me1["byok"]["trial"]["remaining_seconds"] <= 86400
+        assert me1["byok"]["trial"]["trial_days"] == 3
+        assert me1["byok"]["trial"]["days_left"] == 3
+        assert 258800 <= me1["byok"]["trial"]["remaining_seconds"] <= 259200
 
         # Invalid @username rejected
         st_bad, _ = _http_req(port, "POST", "/api/auth/set_username", body={"username": "google_reserved"}, token=tok)
@@ -182,14 +182,14 @@ def test_google_set_username_profile_highlights_and_24h_trial_http():
         # Expire 24h trial (>24h ago) -> /api/chat locks with 403 byok_trial_expired
         row = aura_db.get_user_by_username(custom_handle)
         st_obj = dict(row.get("settings") or {})
-        st_obj["trial_started_at"] = time.time() - (24 * 3600 + 15)
+        st_obj["trial_started_at"] = time.time() - (72 * 3600 + 15)
         aura_db.save_user_settings(row["id"], st_obj)
 
         st_chat, chat_blk = _http_req(port, "POST", "/api/chat", body={"prompt": "Hello AURA"}, token=new_tok)
         assert st_chat == 403
         assert chat_blk["error"] == "byok_trial_expired"
         assert chat_blk["byok_required"] is True
-        assert "24-hour" in chat_blk["reply"]
+        assert "3-day" in chat_blk["reply"]
     finally:
         srv.shutdown()
         srv.server_close()

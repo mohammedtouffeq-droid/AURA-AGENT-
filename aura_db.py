@@ -3947,7 +3947,7 @@ def get_byok_adoption_stats() -> Dict[str, Any]:
 # ---------------------------------------------------------------------------
 # V40–V44 LAUNCH SUITE: USER PROFILE, COMPUTE-WEIGHTED SHARED CREDITS & ADMIN CHAT
 # ---------------------------------------------------------------------------
-BYOK_FREE_TRIAL_DAYS = 1
+BYOK_FREE_TRIAL_DAYS = 3
 BYOK_FREE_TRIAL_SECONDS = BYOK_FREE_TRIAL_DAYS * 24 * 60 * 60
 BYOK_TRIAL_SHARED_DAILY_CAP = 15
 SHARED_CREDIT_POOL_FREE = 100

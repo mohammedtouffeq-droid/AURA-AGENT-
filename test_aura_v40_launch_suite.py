@@ -149,7 +149,7 @@ def test_profile_byok_5day_lock_plugins_and_admin_chat_e2e(monkeypatch):
         assert me["user"]["display_name"] == "Mohammed Ahmed"
         assert me["profile"]["email"] == "ahmed.demo@example.com"
         assert me["profile"]["theme"] == "white"
-        assert me["byok"]["trial"]["days_left"] == 1
+        assert me["byok"]["trial"]["days_left"] == 3
         assert me["byok"]["trial"]["locked"] is False
         assert "plugins_v1" not in (me["user"].get("settings") or {})
 
@@ -160,7 +160,7 @@ def test_profile_byok_5day_lock_plugins_and_admin_chat_e2e(monkeypatch):
         # 3B. 1-Day (24h) Personal BYOK Enforcement (per-user isolation!)
         user1_row = aura_db.get_user_by_username(u1)
         st_dict = dict(user1_row.get("settings") or {})
-        st_dict["trial_started_at"] = time.time() - (25 * 3600)  # 25 hours ago -> expired!
+        st_dict["trial_started_at"] = time.time() - (73 * 3600)  # 73 hours ago -> expired!
         aura_db.save_user_settings(user1_row["id"], st_dict)
 
         # Stub LLM so unlocked chats run offline instantly
