@@ -577,6 +577,20 @@ html[data-aura-theme="white"] .v43-btn-back { border-color: rgba(0,0,0,0.18); }
             stage.style.background = t.bg;
             stage.style.color = t.fg;
         }
+        const wpFilters = {
+            rose: 'hue-rotate(305deg) saturate(1.25) brightness(0.86)',
+            plum: 'hue-rotate(255deg) saturate(1.2) brightness(0.84)',
+            blue: 'hue-rotate(195deg) saturate(1.15) brightness(0.85)',
+            indigo: 'hue-rotate(220deg) saturate(1.25) brightness(0.85)',
+            emerald: 'hue-rotate(120deg) saturate(1.15) brightness(0.84)',
+            sunset: 'sepia(0.45) saturate(1.35) brightness(0.88)',
+            white: 'brightness(1.08) contrast(0.92)',
+            obsidian: 'brightness(0.82) contrast(1.05)',
+            graphite: 'grayscale(0.4) brightness(0.86)',
+            champagne: 'sepia(0.25) brightness(0.88)'
+        };
+        const wpLayer = document.getElementById('wallpaperLayer') || document.querySelector('.aura-wallpaper-bg, video.wallpaper-video');
+        if (wpLayer) wpLayer.style.filter = wpFilters[clean] || '';
         const map = { obsidian: 'matte', white: 'white', blue: 'blue', graphite: 'graphite', emerald: 'emerald', champagne: 'obsidian', rose: 'matte', plum: 'matte', indigo: 'blue', sunset: 'obsidian' };
         try { localStorage.setItem('aura_v40_theme', clean); } catch (_) {}
         if (typeof global.applyAuraThemePreset === 'function') {
@@ -1883,6 +1897,23 @@ html[data-aura-theme="white"] .v43-btn-back { border-color: rgba(0,0,0,0.18); }
                 renderQuestion();
             };
             reader.readAsDataURL(file);
+        },
+        uploadCustomWallpaper: function (input) {
+            const file = input && input.files && input.files[0];
+            if (!file) return;
+            const url = URL.createObjectURL(file);
+            let host = document.getElementById('auraCustomWpHost');
+            if (!host) {
+                host = document.createElement('div');
+                host.id = 'auraCustomWpHost';
+                host.style.cssText = 'position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;';
+                document.body.prepend(host);
+            }
+            if (file.type && file.type.startsWith('video/')) {
+                host.innerHTML = `<video src="${url}" autoplay loop muted playsinline style="width:100%;height:100%;object-fit:cover;opacity:0.42;"></video>`;
+            } else {
+                host.innerHTML = `<img src="${url}" alt="Custom Wallpaper" style="width:100%;height:100%;object-fit:cover;opacity:0.42;">`;
+            }
         },
         setSocialField: function (k, v) {
             if (!_obDraft.socials || typeof _obDraft.socials !== 'object') _obDraft.socials = {};
