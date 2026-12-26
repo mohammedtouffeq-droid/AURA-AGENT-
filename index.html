@@ -12325,7 +12325,7 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
         async function verifyAuth() {
             try {
                 let storedToken = '';
-                try { storedToken = sessionStorage.getItem('aura_auth_token') || ''; } catch (e) {}
+                try { storedToken = sessionStorage.getItem('aura_auth_token') || localStorage.getItem('aura_auth_token') || ''; } catch (e) {}
                 if (storedToken && !authToken) {
                     authToken = storedToken;
                 }

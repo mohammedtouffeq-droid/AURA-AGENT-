@@ -577,7 +577,8 @@ html[data-aura-theme="white"] .v43-btn-back { border-color: rgba(0,0,0,0.18); }
             document.head.appendChild(dyn);
         }
         dyn.textContent = `
-            html, body, .main-workspace, #chatContainer { background-color: ${t.bg} !important; color: ${t.fg} !important; }
+            html, body, .main-workspace, .main-chat-viewport, #chatContainer { background-color: ${t.bg} !important; color: ${t.fg} !important; }
+            .aura-wallpaper-layer::after { background: ${t.bg} !important; opacity: 0.48 !important; }
             .sidebar, aside.sidebar { background-color: ${t.side} !important; color: ${t.fg} !important; }
             .input-dock-card, .hero-chip, .composer-pill-btn { background-color: ${t.card}; color: ${t.fg}; }
         `;
