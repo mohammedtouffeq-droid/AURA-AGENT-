@@ -891,6 +891,8 @@ class AuraWebHandler(BaseHTTPRequestHandler):
             "/manifest.json",
             "/sw.js",
             "/aura_wallpapers.js",
+            "/aura_theme_engine.js",
+            "/aura_wallpaper_scroll.js",
             "/aura_offline_mobile.js",
             "/aura_work_ide.js",
             "/aura_cinematic_intro.js",

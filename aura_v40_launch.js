@@ -561,6 +561,10 @@ html[data-aura-theme="white"] .v43-btn-back { border-color: rgba(0,0,0,0.18); }
 
     function applyFullAppTheme(themeId) {
         if (!themeId) return;
+        if (global.AuraThemeEngine && typeof global.AuraThemeEngine.apply === 'function') {
+            global.AuraThemeEngine.apply(themeId, true);
+            return;
+        }
         const t = THEMES_LIST.find(x => x.id === themeId) || THEMES_LIST[0];
         const clean = t.id;
         const root = document.documentElement;

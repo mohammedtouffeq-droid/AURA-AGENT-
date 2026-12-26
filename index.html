@@ -17187,6 +17187,11 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
         }
 
         function applyAuraThemePreset(preset) {
+            if (window.AuraThemeEngine && typeof window.AuraThemeEngine.apply === 'function') {
+                window.AuraThemeEngine.apply(preset, true);
+                if (typeof syncThemeSwatchHighlight === 'function') syncThemeSwatchHighlight(preset);
+                return;
+            }
             const presets = {
                 matte: { bg: '#09090b', side: '#0d0d10', gold: '#e4e4e7', border: 'rgba(255, 255, 255, 0.24)' },
                 white: { bg: '#f6f6f7', side: '#ededef', gold: '#111113', border: 'rgba(0, 0, 0, 0.24)' },
@@ -22995,6 +23000,8 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
             }, 900);
         })();
     </script>
+    <script src="/aura_theme_engine.js?v=49"></script>
+    <script src="/aura_wallpaper_scroll.js?v=49"></script>
     <script src="/aura_v40_launch.js?v=49"></script>
     <script src="/aura_signature_ui.js?v=50"></script>
     <!-- AURA v48: Split-Screen Pro Studio (Live App Preview + Verified Execution Proof, Zero Emojis) -->
