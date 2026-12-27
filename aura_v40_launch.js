@@ -559,61 +559,42 @@ html[data-aura-theme="white"] .v43-btn-back { border-color: rgba(0,0,0,0.18); }
         document.head.appendChild(st);
     }
 
-    function applyFullAppTheme(themeId) {
+    function applyFullAppTheme(themeId, persistToServer) {
         if (!themeId) return;
+        let resolvedId = String(themeId).trim().toLowerCase();
         if (global.AuraThemeEngine && typeof global.AuraThemeEngine.apply === 'function') {
-            global.AuraThemeEngine.apply(themeId, true);
-            return;
+            const applied = global.AuraThemeEngine.apply(themeId, true);
+            if (applied && applied.id) resolvedId = applied.id;
+        } else {
+            const t = THEMES_LIST.find(x => x.id === resolvedId) || THEMES_LIST[0];
+            resolvedId = t.id;
+            const root = document.documentElement;
+            root.setAttribute('data-aura-theme', resolvedId);
+            root.style.setProperty('--bg-primary', t.bg);
+            root.style.setProperty('--bg-app', t.bg);
+            root.style.setProperty('--bg-sidebar', t.side);
+            root.style.setProperty('--bg-card', t.card);
+            root.style.setProperty('--text-primary', t.fg);
+            if (document.body) {
+                document.body.style.backgroundColor = t.bg;
+                document.body.style.color = t.fg;
+            }
+            try {
+                localStorage.setItem('aura_v40_theme', resolvedId);
+                localStorage.setItem('aura_theme_preset', resolvedId);
+            } catch (_) {}
         }
-        const t = THEMES_LIST.find(x => x.id === themeId) || THEMES_LIST[0];
-        const clean = t.id;
-        const root = document.documentElement;
-        root.setAttribute('data-aura-theme', clean);
-        root.style.setProperty('--bg-primary', t.bg);
-        root.style.setProperty('--bg-app', t.bg);
-        root.style.setProperty('--bg-sidebar', t.side);
-        root.style.setProperty('--bg-card', t.card);
-        root.style.setProperty('--text-primary', t.fg);
-        let dyn = document.getElementById('auraDynamicThemeCss');
-        if (!dyn) {
-            dyn = document.createElement('style');
-            dyn.id = 'auraDynamicThemeCss';
-            document.head.appendChild(dyn);
+        if (typeof global.syncThemeSwatchHighlight === 'function') {
+            global.syncThemeSwatchHighlight(resolvedId);
         }
-        dyn.textContent = `
-            html, body, .main-workspace { background-color: ${t.bg} !important; color: ${t.fg} !important; }
-            .main-chat-viewport, #chatContainer { background-color: transparent !important; color: ${t.fg} !important; }
-            .aura-wallpaper-layer::after { background: ${t.bg} !important; opacity: 0.44 !important; }
-            .sidebar, aside.sidebar { background-color: ${t.side} !important; color: ${t.fg} !important; }
-            .input-dock-card, .hero-chip, .composer-pill-btn { background-color: ${t.card}; color: ${t.fg}; }
-        `;
-        if (document.body) {
-            document.body.style.backgroundColor = t.bg;
-            document.body.style.color = t.fg;
+        if (persistToServer === true && global.currentUser && !global.currentUser.isGuest) {
+            if (_v40Profile) _v40Profile.theme = resolvedId;
+            if (_obDraft) _obDraft.theme = resolvedId;
+            apiCall('/api/user/profile', {
+                method: 'POST',
+                body: JSON.stringify({ theme: resolvedId })
+            }).catch(() => {});
         }
-        const stage = document.getElementById(ONBOARD_ID);
-        if (stage) {
-            stage.style.background = t.bg;
-            stage.style.color = t.fg;
-        }
-        const wpFilters = {
-            rose: 'hue-rotate(305deg) saturate(1.25) brightness(0.86)',
-            plum: 'hue-rotate(255deg) saturate(1.2) brightness(0.84)',
-            blue: 'hue-rotate(195deg) saturate(1.15) brightness(0.85)',
-            indigo: 'hue-rotate(220deg) saturate(1.25) brightness(0.85)',
-            emerald: 'hue-rotate(120deg) saturate(1.15) brightness(0.84)',
-            sunset: 'sepia(0.45) saturate(1.35) brightness(0.88)',
-            white: 'brightness(1.08) contrast(0.92)',
-            obsidian: 'brightness(0.82) contrast(1.05)',
-            graphite: 'grayscale(0.4) brightness(0.86)',
-            champagne: 'sepia(0.25) brightness(0.88)'
-        };
-        const wpLayer = document.getElementById('wallpaperLayer') || document.querySelector('.aura-wallpaper-bg, video.wallpaper-video');
-        if (wpLayer) wpLayer.style.filter = wpFilters[clean] || '';
-        try {
-            localStorage.setItem('aura_v40_theme', clean);
-            localStorage.setItem('aura_theme_preset', clean);
-        } catch (_) {}
     }
 
     // -----------------------------------------------------------------------
@@ -809,7 +790,7 @@ html[data-aura-theme="white"] .v43-btn-back { border-color: rgba(0,0,0,0.18); }
                         `<input id="v43ObKeyInput" class="v43-big-input" type="password" autocomplete="off" placeholder="Optional now: paste AIza..., gsk_..., or sk-or-..." style="height:46px;font-size:14px;flex:1;min-width:220px;">` +
                         `<button type="button" class="v40-btn-pri" style="height:46px;padding:0 20px;" onclick="AuraV40.saveKeyFromInput('v43ObKeyInput','v43ObKeyNote')">Encrypt &amp; Attach</button>` +
                     `</div>` +
-                    `<div id="v43ObKeyNote" style="font-size:12px;font-family:var(--font-code,monospace);opacity:0.76;min-height:16px;">Or start your 24-hour free trial now and add your key anytime from the sidebar countdown card.</div>` +
+                    `<div id="v43ObKeyNote" style="font-size:12px;font-family:var(--font-code,monospace);opacity:0.76;min-height:16px;">Or start your 3-day (72h) free trial now and add your key anytime from the sidebar countdown card.</div>` +
                 `</div>` +
                 `<div class="v43-nav-bar">` +
                     `<button type="button" class="v43-btn-back" onclick="AuraV40.openProfileThemesSetup()">← Profile</button>` +
@@ -1225,10 +1206,10 @@ html[data-aura-theme="white"] .v43-btn-back { border-color: rgba(0,0,0,0.18); }
                 `<div class="v40-body">` +
                     `<div class="v40-grid-2">` +
                         `<div class="v40-card"><span class="v40-badge" style="align-self:flex-start;">01 · BOTTOM COMPOSER</span><strong>Chat Box &amp; Flagship Modes</strong><div style="font-size:12.5px;opacity:0.74;line-height:1.55;">Switch AURA 2.0 / 2.3 / 2.6, turn on Live Web Citations, Liberty Council, <strong>Arena 2x</strong> (Plus+), <strong>Swarm 4x</strong> (Ultra), or tap VOX for live voice conversation.</div></div>` +
-                        `<div class="v40-card"><span class="v40-badge" style="align-self:flex-start;">02 · LEFT SIDEBAR -> WALLPAPERS</span><strong>71 Living Worlds &amp; 6 Themes</strong><div style="font-size:12.5px;opacity:0.74;line-height:1.55;">Starts on NASA Rotating Earth. Open <strong>Wallpapers</strong> or <strong>Settings -> Appearance</strong> anytime to switch worlds or toggle Black, White, Blue, Graphite, Forest &amp; Charcoal themes.</div></div>` +
+                        `<div class="v40-card"><span class="v40-badge" style="align-self:flex-start;">02 · LEFT SIDEBAR -> WALLPAPERS</span><strong>71 Living Worlds &amp; 10 Themes</strong><div style="font-size:12.5px;opacity:0.74;line-height:1.55;">Starts on NASA Rotating Earth. Open <strong>Wallpapers</strong> or <strong>Settings -> Appearance</strong> anytime to switch worlds or toggle all 10 signature themes (Black, White, Blue, Graphite, Forest, Charcoal, Rose Pink, Royal Plum, Indigo &amp; Sunset).</div></div>` +
                         `<div class="v40-card"><span class="v40-badge" style="align-self:flex-start;">03 · SIDEBAR &amp; CHAT BAR -> PLUGINS</span><strong>Universal Real Plugins Hub</strong><div style="font-size:12.5px;opacity:0.74;line-height:1.55;">Plug real Gmail/Email, GitHub, Discord, Slack, Telegram, Notion, Vercel, Weather, RSS, or build custom connectors for ANY HTTPS API in the world.</div></div>` +
                         `<div class="v40-card"><span class="v40-badge" style="align-self:flex-start;">04 · SETTINGS -> DESKTOP APP</span><strong>Official Safe Desktop App</strong><div style="font-size:12.5px;opacity:0.74;line-height:1.55;">Install AURA straight onto your Desktop &amp; Start Menu as a verified standalone window — 100% virus-free, zero source code downloaded.</div></div>` +
-                        `<div class="v40-card"><span class="v40-badge" style="align-self:flex-start;">05 · SIDEBAR -> API KEYS</span><strong>24-Hour Free Trial &amp; Isolated Vault</strong><div style="font-size:12.5px;opacity:0.74;line-height:1.55;">Attach your own free Google AI Studio, Groq, or OpenRouter key within 24 hours for unlimited free answers — 100% isolated to your account with shared server keys deactivated.</div></div>` +
+                        `<div class="v40-card"><span class="v40-badge" style="align-self:flex-start;">05 · SIDEBAR -> API KEYS</span><strong>3-Day Free Trial &amp; Isolated Vault</strong><div style="font-size:12.5px;opacity:0.74;line-height:1.55;">Attach your own free Google AI Studio, Groq, or OpenRouter key within 3 days (72h) for unlimited free answers — 100% isolated to your account with shared server keys deactivated.</div></div>` +
                         `<div class="v40-card"><span class="v40-badge" style="align-self:flex-start;">06 · SIDEBAR -> CHAT WITH ADMIN</span><strong>Direct Founder Support &amp; Plans</strong><div style="font-size:12.5px;opacity:0.74;line-height:1.55;">Message the AURA Founder privately inside the app anytime to request Plus / Pro / Ultra keys, renewals, or priority help.</div></div>` +
                     `</div>` +
                     `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-top:6px;">` +
@@ -1638,12 +1619,12 @@ html[data-aura-theme="white"] .v43-btn-back { border-color: rgba(0,0,0,0.18); }
             t.locked = true;
             if (!t.lock_reason) t.lock_reason = 'byok_trial_expired';
             card.style.borderColor = 'rgba(248,113,113,0.48)';
-            if (titleEl) titleEl.textContent = '24h Trial Ended';
+            if (titleEl) titleEl.textContent = '3-Day Trial Ended';
             if (timerEl) timerEl.textContent = '00:00:00';
             if (metaEl) metaEl.textContent = 'Chat locked — tap to attach free personal key';
         } else {
             card.style.borderColor = remSec < 3600 ? 'rgba(229,193,123,0.5)' : 'rgba(255,255,255,0.14)';
-            if (titleEl) titleEl.textContent = '24h Free Trial';
+            if (titleEl) titleEl.textContent = '3-Day Free Trial';
             if (timerEl) timerEl.textContent = formatCountdownHMS(remSec);
             const crRem = typeof cr.remaining === 'number' ? cr.remaining : 100;
             if (metaEl) metaEl.textContent = `${crRem} shared credits · Add personal key anytime`;
@@ -1691,12 +1672,12 @@ html[data-aura-theme="white"] .v43-btn-back { border-color: rgba(0,0,0,0.18); }
         const tot = typeof cr.total_limit === 'number' ? cr.total_limit : 100;
         const dRem = typeof cr.daily_remaining === 'number' ? cr.daily_remaining : 0;
         const dCap = typeof cr.daily_cap === 'number' ? cr.daily_cap : 35;
-        const hrs = typeof t.hours_left === 'number' ? t.hours_left : 24;
+        const hrs = typeof t.hours_left === 'number' ? t.hours_left : 72;
         const lastInfo = (creditCharge && creditCharge.cost)
             ? ` · Last turn: -${creditCharge.cost} cr (${creditCharge.tier_label || 'Q'})`
             : '';
         txt.textContent = `Credits: ${rem}/${tot}`;
-        badge.title = `Shared Compute Pool: ${rem}/${tot} total · Today left: ${dRem}/${dCap} · 24h Trial: ${hrs}h left${lastInfo}. Click to attach your own $0 free API key for unlimited use.`;
+        badge.title = `Shared Compute Pool: ${rem}/${tot} total · Today left: ${dRem}/${dCap} · 3-Day Trial: ${hrs}h left${lastInfo}. Click to attach your own $0 free API key for unlimited use.`;
         badge.style.borderColor = rem <= 15 ? 'rgba(255,255,255,0.58)' : 'rgba(255,255,255,0.16)';
     }
 
@@ -2017,5 +1998,5 @@ html[data-aura-theme="white"] .v43-btn-back { border-color: rgba(0,0,0,0.18); }
 
     global.openAdminSupportChat = openAdminChat;
     global.openUniversalPluginsHub = openPluginsModal;
-    try { const _savedTheme = localStorage.getItem('aura_v40_theme'); if (_savedTheme) applyFullAppTheme(_savedTheme); } catch (_) {}
+    try { const _savedTheme = localStorage.getItem('aura_v40_theme'); if (_savedTheme) applyFullAppTheme(_savedTheme, false); } catch (_) {}
 })(window);

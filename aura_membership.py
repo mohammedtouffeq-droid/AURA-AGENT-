@@ -97,9 +97,9 @@ MEMBERSHIP_TIERS: Dict[str, Dict[str, Any]] = {
         "feature_coverage": "+40% Brain · Plus Luxury Suite",
         "unlocked_wallpapers_label": "12 Exclusive Plus 4K Atelier Wallpapers",
         "unlocked_voices": ["VOX Executive", "VOX Studio Neutral"],
-        "tagline": "Zero-wait managed cloud keys (no 24-hour lock), unlimited real plugins + custom API builder, 3-pass zero-bug self-healer, and all 71 living worlds.",
+        "tagline": "Zero-wait managed cloud keys (no 3-day lock), unlimited real plugins + custom API builder, 3-pass zero-bug self-healer, and all 71 living worlds.",
         "features": [
-            "Zero-Wait Managed Cloud Keys Included (No 24-Hour BYOK Lock)",
+            "Zero-Wait Managed Cloud Keys Included (No 3-Day BYOK Lock)",
             "Unlimited Live Connected Plugins + Custom Universal API / Webhook Builder",
             "3-Pass Relentless Zero-Bug Code Self-Healer + Full-Stack Project Export",
             "100 Chats / Day (24h Rolling) · 20-Day Validity · All 71 Living Wallpapers",

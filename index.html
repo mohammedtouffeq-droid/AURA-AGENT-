@@ -7094,10 +7094,10 @@
                     </div>
                 </div>
             </div>
-            <div class="sidebar-sub-card" id="sidebarTrialCountdownCard" style="display:none; cursor:pointer; margin-bottom:6px; border-color:rgba(255,255,255,0.14);" onclick="if(window.AuraV40) AuraV40.openByokRequiredModal(); closeMobileSidebar();" title="24-Hour Free Trial Countdown — Click to attach your own free personal API key for unlimited isolated compute">
+            <div class="sidebar-sub-card" id="sidebarTrialCountdownCard" style="display:none; cursor:pointer; margin-bottom:6px; border-color:rgba(255,255,255,0.14);" onclick="if(window.AuraV40) AuraV40.openByokRequiredModal(); closeMobileSidebar();" title="3-Day (72h) Free Trial Countdown — Click to attach your own free personal API key for unlimited isolated compute">
                 <div class="sidebar-sub-top">
-                    <span class="sidebar-sub-name" id="sidebarTrialTitle">24h Free Trial</span>
-                    <span class="sidebar-sub-days" id="sidebarTrialTimer" style="font-family:var(--font-code,monospace); font-variant-numeric:tabular-nums;">24:00:00</span>
+                    <span class="sidebar-sub-name" id="sidebarTrialTitle">3-Day Free Trial</span>
+                    <span class="sidebar-sub-days" id="sidebarTrialTimer" style="font-family:var(--font-code,monospace); font-variant-numeric:tabular-nums;">72:00:00</span>
                 </div>
                 <div class="sidebar-sub-meta" id="sidebarTrialMeta">Attach your free API key anytime for unlimited use</div>
             </div>
@@ -7236,7 +7236,7 @@
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#e4e4e7" stroke-width="2" style="flex-shrink:0;"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
                 <div style="line-height:1.4;">
                     <strong id="dailyByokBannerTitle" style="color:#ffffff;">Connect Your Free Personal API Key</strong>
-                    <span id="dailyByokBannerMsg" style="color:#a1a1aa; margin-left:6px;">24-hour (1-day) free trial included. Add your own free Google AI Studio or Groq key anytime — encrypted privately to your account only.</span>
+                    <span id="dailyByokBannerMsg" style="color:#a1a1aa; margin-left:6px;">3-day (72h) free trial included. Add your own free Google AI Studio or Groq key anytime — encrypted privately to your account only.</span>
                 </div>
             </div>
             <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
@@ -8704,23 +8704,31 @@
 
                         <div class="settings-panel-card">
                             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-                                <div class="settings-card-eyebrow">App Theme (Black, White, Blue &amp; Monochrome)</div>
-                                <select id="themePresetSelect" onchange="if(window.AuraV40) AuraV40.applyTheme(this.value); else applyAuraThemePreset(this.value);" style="display:none;">
+                                <div class="settings-card-eyebrow">App Theme (10 Signature Themes · Synced to Account)</div>
+                                <select id="themePresetSelect" onchange="if(window.AuraV40) AuraV40.applyTheme(this.value, true); else applyAuraThemePreset(this.value);" style="display:none;">
                                     <option value="obsidian">Obsidian Black (Default)</option>
                                     <option value="white">Alabaster White (Light)</option>
                                     <option value="blue">Midnight Blue</option>
                                     <option value="graphite">Graphite Slate</option>
                                     <option value="emerald">Deep Forest</option>
                                     <option value="champagne">Warm Charcoal</option>
+                                    <option value="rose">Rose Pink</option>
+                                    <option value="plum">Royal Plum</option>
+                                    <option value="indigo">Cyber Indigo</option>
+                                    <option value="sunset">Amber Sunset</option>
                                 </select>
                             </div>
-                            <div class="settings-theme-swatches" id="settingsThemeSwatches">
-                                <button type="button" class="settings-theme-swatch" data-preset="matte" onclick="if(window.AuraV40) AuraV40.applyTheme('obsidian'); else selectAuraThemePresetFromSwatch('matte')"><span class="settings-swatch-dot" style="background:#09090b;border:1px solid rgba(255,255,255,0.3);"></span>Black</button>
-                                <button type="button" class="settings-theme-swatch" data-preset="white" onclick="if(window.AuraV40) AuraV40.applyTheme('white'); else selectAuraThemePresetFromSwatch('white')"><span class="settings-swatch-dot" style="background:#f6f6f7;border:1px solid rgba(0,0,0,0.3);"></span>White</button>
-                                <button type="button" class="settings-theme-swatch" data-preset="blue" onclick="if(window.AuraV40) AuraV40.applyTheme('blue'); else selectAuraThemePresetFromSwatch('blue')"><span class="settings-swatch-dot" style="background:#172554;border:1px solid rgba(255,255,255,0.25);"></span>Blue</button>
-                                <button type="button" class="settings-theme-swatch" data-preset="graphite" onclick="if(window.AuraV40) AuraV40.applyTheme('graphite'); else selectAuraThemePresetFromSwatch('graphite')"><span class="settings-swatch-dot" style="background:#27272a;border:1px solid rgba(255,255,255,0.25);"></span>Graphite</button>
-                                <button type="button" class="settings-theme-swatch" data-preset="emerald" onclick="if(window.AuraV40) AuraV40.applyTheme('emerald'); else selectAuraThemePresetFromSwatch('emerald')"><span class="settings-swatch-dot" style="background:#0c211a;border:1px solid rgba(255,255,255,0.25);"></span>Forest</button>
-                                <button type="button" class="settings-theme-swatch" data-preset="obsidian" onclick="if(window.AuraV40) AuraV40.applyTheme('champagne'); else selectAuraThemePresetFromSwatch('obsidian')"><span class="settings-swatch-dot" style="background:#1c1917;border:1px solid rgba(255,255,255,0.25);"></span>Charcoal</button>
+                            <div class="settings-theme-swatches" id="settingsThemeSwatches" style="flex-wrap:wrap;">
+                                <button type="button" class="settings-theme-swatch" data-preset="obsidian" onclick="if(window.AuraV40) AuraV40.applyTheme('obsidian', true); else selectAuraThemePresetFromSwatch('obsidian')"><span class="settings-swatch-dot" style="background:#09090b;border:1px solid rgba(255,255,255,0.3);"></span>Black</button>
+                                <button type="button" class="settings-theme-swatch" data-preset="white" onclick="if(window.AuraV40) AuraV40.applyTheme('white', true); else selectAuraThemePresetFromSwatch('white')"><span class="settings-swatch-dot" style="background:#f6f6f7;border:1px solid rgba(0,0,0,0.3);"></span>White</button>
+                                <button type="button" class="settings-theme-swatch" data-preset="blue" onclick="if(window.AuraV40) AuraV40.applyTheme('blue', true); else selectAuraThemePresetFromSwatch('blue')"><span class="settings-swatch-dot" style="background:#172554;border:1px solid rgba(255,255,255,0.25);"></span>Blue</button>
+                                <button type="button" class="settings-theme-swatch" data-preset="graphite" onclick="if(window.AuraV40) AuraV40.applyTheme('graphite', true); else selectAuraThemePresetFromSwatch('graphite')"><span class="settings-swatch-dot" style="background:#27272a;border:1px solid rgba(255,255,255,0.25);"></span>Graphite</button>
+                                <button type="button" class="settings-theme-swatch" data-preset="emerald" onclick="if(window.AuraV40) AuraV40.applyTheme('emerald', true); else selectAuraThemePresetFromSwatch('emerald')"><span class="settings-swatch-dot" style="background:#0c211a;border:1px solid rgba(255,255,255,0.25);"></span>Forest</button>
+                                <button type="button" class="settings-theme-swatch" data-preset="champagne" onclick="if(window.AuraV40) AuraV40.applyTheme('champagne', true); else selectAuraThemePresetFromSwatch('champagne')"><span class="settings-swatch-dot" style="background:#1c1917;border:1px solid rgba(253,230,138,0.4);"></span>Charcoal</button>
+                                <button type="button" class="settings-theme-swatch" data-preset="rose" onclick="if(window.AuraV40) AuraV40.applyTheme('rose', true); else selectAuraThemePresetFromSwatch('rose')"><span class="settings-swatch-dot" style="background:#831843;border:1px solid rgba(244,114,182,0.5);"></span>Rose Pink</button>
+                                <button type="button" class="settings-theme-swatch" data-preset="plum" onclick="if(window.AuraV40) AuraV40.applyTheme('plum', true); else selectAuraThemePresetFromSwatch('plum')"><span class="settings-swatch-dot" style="background:#4c1d95;border:1px solid rgba(192,132,252,0.5);"></span>Royal Plum</button>
+                                <button type="button" class="settings-theme-swatch" data-preset="indigo" onclick="if(window.AuraV40) AuraV40.applyTheme('indigo', true); else selectAuraThemePresetFromSwatch('indigo')"><span class="settings-swatch-dot" style="background:#312e81;border:1px solid rgba(129,140,248,0.5);"></span>Indigo</button>
+                                <button type="button" class="settings-theme-swatch" data-preset="sunset" onclick="if(window.AuraV40) AuraV40.applyTheme('sunset', true); else selectAuraThemePresetFromSwatch('sunset')"><span class="settings-swatch-dot" style="background:#7c2d12;border:1px solid rgba(251,146,60,0.5);"></span>Sunset</button>
                             </div>
                         </div>
 
@@ -10858,10 +10866,13 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
         }
 
         function syncThemeSwatchHighlight(preset) {
-            const active = preset || 'matte';
+            const raw = String(preset || 'obsidian').trim().toLowerCase();
+            const active = raw === 'matte' ? 'obsidian' : (raw === 'cyan' ? 'blue' : raw);
             document.querySelectorAll('#settingsThemeSwatches .settings-theme-swatch').forEach(btn => {
                 btn.classList.toggle('active', btn.dataset.preset === active);
             });
+            const sel = document.getElementById('themePresetSelect');
+            if (sel && sel.value !== active) sel.value = active;
         }
 
         function selectAuraThemePresetFromSwatch(preset) {
@@ -13554,7 +13565,7 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
             }
 
             if (!text.startsWith('/') && window.AuraV40 && typeof window.AuraV40.isTrialLocked === 'function' && window.AuraV40.isTrialLocked()) {
-                window.AuraV40.openByokRequiredModal(null, 'Your 24-hour (1-day) AURA shared-key free trial has ended. Connect your own free Google AI Studio, Groq, or OpenRouter API key to unlock unlimited isolated chat.');
+                window.AuraV40.openByokRequiredModal(null, 'Your 3-day (72h) AURA shared-key free trial has ended. Connect your own free Google AI Studio, Groq, or OpenRouter API key to unlock unlimited isolated chat.');
                 return;
             }
 
@@ -18069,7 +18080,7 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
             const box = document.getElementById('membershipTierMatrix');
             if (!box) return;
             const fallbackPlans = [
-                { id: 'tier_3', plan_number: 1, rank: 3, name: 'AURA Plus', price_label: '$40', duration_label: '20 Days', daily_limit: 100, unlimited: false, feature_coverage: 'Zero-Wait Managed Keys + Unlimited Plugins', features: ['Zero-Wait Managed Cloud Keys Included (No 5-Day BYOK Lock)', 'Unlimited Live Connected Plugins + Custom Universal API Builder', '3-Pass Relentless Zero-Bug Code Self-Healer + Project Export', '100 Chats / Day (24h Rolling) · 20-Day Validity · All 71 Worlds', 'Direct Priority Support via In-App Chat with Admin'] },
+                { id: 'tier_3', plan_number: 1, rank: 3, name: 'AURA Plus', price_label: '$40', duration_label: '20 Days', daily_limit: 100, unlimited: false, feature_coverage: 'Zero-Wait Managed Keys + Unlimited Plugins', features: ['Zero-Wait Managed Cloud Keys Included (No 3-Day BYOK Lock)', 'Unlimited Live Connected Plugins + Custom Universal API Builder', '3-Pass Relentless Zero-Bug Code Self-Healer + Project Export', '100 Chats / Day (24h Rolling) · 20-Day Validity · All 71 Worlds', 'Direct Priority Support via In-App Chat with Admin'] },
                 { id: 'tier_4', plan_number: 2, rank: 4, name: 'AURA Pro', price_label: '$79', duration_label: '30 Days', daily_limit: 300, unlimited: false, feature_coverage: '5-Pass Builder + Live Browser + 6 Voices', features: ['5-Pass Autonomous App & Game Builder + Deep Research Reports', 'Unlimited Live Plugins, Webhooks & Daily Briefing Automations', '6 Unlocked VOX Neural Voice Personas + Studio Controls', '300 Chats / Day (3x Plus Capacity) · 30-Day Validity', 'Live Cloud Browser Control, Git Diffs & Security AST Audits'] },
                 { id: 'tier_5', plan_number: 3, rank: 5, name: 'AURA Ultra', price_label: '$149', duration_label: '30 Days', daily_limit: null, unlimited: true, feature_coverage: '4-Agent Swarm + 100 Ultra Powers', features: ['4-Agent Parallel Swarm Mode (Architect + Coder + Security + UX)', '8-Pass Flagship Engine + Unlimited Daily Chats (Zero 24h Cap)', '100 Antigravity Ultra Powers, Live Browser & Autonomous Ops', 'Unlimited Custom API / MCP / Email / GitHub / Webhook Plugins', 'Priority Direct Founder Chat + ALL 71 Living Worlds & VOX Voices'] }
             ];
