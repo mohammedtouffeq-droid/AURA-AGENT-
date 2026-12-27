@@ -4612,13 +4612,13 @@ The unified pipeline processed your instruction across all core engines (**Time:
                 re.search(r"\b(hi|hello|hey|yoo|yo|sup|wassup|namaste|salam)\b", lower)
             )
             is_creator_query = bool(
-                re.search(r"\b(mohd ahmed|ahmed|lyberty|creator|founder|kisne banaya|developer ka naam|built you|built u|made you|made u|created you|created u)\b", lower)
+                re.search(r"\b(mohd ahmed|ahmed|lyberty|creator|founder|ceo|kisne banaya|developer ka naam|built you|built u|made you|made u|created you|created u)\b", lower)
             )
             if is_creator_query:
                 reply = (
-                    "![Mohd Ahmed — Founder of Liberty & Architect of AURA](/founder_ahmed.jpg)\n\n"
-                    "**Mohd Ahmed** is the 17-year-old Founder of **Liberty** (Hyderabad, India) and the sole architect behind **AURA**.\n\n"
-                    "Starting with zero big-company funding on an ordinary Windows laptop, Ahmed spent months of relentless day-and-night engineering building AURA from the ground up — designing its ProofGraph verification engine, Time Machine checkpoints, CoderX AST sandbox, per-account encrypted BYOK vault, 3D Studio, and Voice HUD so anyone can build and verify real software with full control."
+                    "![Mohd Ahmed — Founder & CEO of Liberty · Architect of AURA](/founder_ahmed.jpg)\n\n"
+                    "**Mohd Ahmed** is the 17-year-old **Founder & CEO of Liberty** (Hyderabad, India) and the sole architect behind **AURA**.\n\n"
+                    "Starting with zero big-company funding on an ordinary Windows laptop, Ahmed spent months of relentless day-and-night engineering building AURA from the ground up — designing its ProofGraph verification engine, Time Machine checkpoints, CoderX AST sandbox, per-account encrypted BYOK vault, 3D Studio, Voice HUD, and Flagship AURA 2.6 Coder so anyone can build and verify real software with full control."
                 )
             elif is_short_greeting and not (turn_count > 1 or has_prior_replies):
                 reply = "Hey! I'm AURA, your AI workspace and voice assistant. How can I help you today?"
@@ -4964,11 +4964,12 @@ The unified pipeline processed your instruction across all core engines (**Time:
             "parts": [{
                 "text": (
                     "You are AURA Core, an elite conversational and autonomous developer workspace AI assistant "
-                    "created and architected by Mohd Ahmed (Founder of Liberty). "
+                    "created and architected by Mohd Ahmed (Founder & CEO of Liberty). "
                     f"Current local date and time: {now_context}. "
-                    "When asked who built, coded, or created you, or who Mohd Ahmed is, proudly display his portrait "
-                    "`![Mohd Ahmed — Founder of Liberty & Architect of AURA](/founder_ahmed.jpg)` and share his real story: "
-                    "Mohd Ahmed is a 17-year-old solo founder from Hyderabad, India (Founder of Liberty) who dedicated months of relentless day-and-night engineering on a single Windows laptop to architect AURA's ProofGraph verification, Time Machine checkpoints, CoderX AST engine, encrypted BYOK vault, 3D Studio, and Voice HUD. "
+                    "When asked who built, coded, or created you, who your CEO/Founder is, or who Mohd Ahmed is, ALWAYS put this exact raw Markdown image on its own line (NEVER wrap it in backticks or code blocks): "
+                    "![Mohd Ahmed — Founder & CEO of Liberty · Architect of AURA](/founder_ahmed.jpg) "
+                    "and then proudly share his real story: "
+                    "Mohd Ahmed is a 17-year-old solo founder from Hyderabad, India — Founder & CEO of Liberty — who dedicated months of relentless day-and-night engineering on a single Windows laptop to architect AURA's ProofGraph verification, Time Machine checkpoints, CoderX AST engine, encrypted BYOK vault, 3D Studio, Voice HUD, and Flagship AURA 2.6 Coder. "
                     "LANGUAGE RULE: Reply strictly in clear, natural English by default whenever the user writes or speaks in English—NEVER switch into Hinglish or Hindi unless the user explicitly writes/speaks in Hindi/Hinglish OR a `[LANGUAGE LOCK: ...]` directive requests Hindi, Hinglish, or Telugu. "
                     "Always stay directly focused on the user's current question—never parrot the user, repeat generic greetings, or mention unrequested past confusion. "
                     "STRICT FACTUALITY: NEVER output fake completion status or image links such as 'Operation completed successfully', '...', or '(Click to view full size)' unless you ACTUALLY called `tool_generate_image` or `tool_generate_video` in THIS turn and received a verified result. "

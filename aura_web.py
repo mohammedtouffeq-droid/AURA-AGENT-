@@ -402,13 +402,13 @@ def _prepare_aura_turn(
     plan = AURA_MODEL_ROUTER.prepare_turn(user_id, norm_tier, prompt, reasoning_mode=reasoning_mode)
     if brain.provider == "gemini" and getattr(plan, "preferred_llm", ""):
         brain.model = plan.preferred_llm
-    if reasoning_mode == "fast":
-        brain.temperature = plan.temperature
-        brain.thinking_level = "minimal" if (norm_tier == "aura-2.0" or int(mem.get("rank", 0)) >= 1) else "low"
-    elif reasoning_mode == "deep" and int(mem.get("rank", 0)) >= 2:
-        brain.thinking_level = "high"
-    elif reasoning_mode == "verifier":
-        brain.thinking_level = "low"
+    brain.temperature = plan.temperature
+    if norm_tier == "aura-2.6":
+        brain.thinking_level = "high" if reasoning_mode in ("deep", "architect", "verifier") else "medium"
+    elif norm_tier == "aura-2.3":
+        brain.thinking_level = "medium" if reasoning_mode in ("deep", "architect", "verifier") else "low"
+    else:
+        brain.thinking_level = "low" if reasoning_mode in ("deep", "architect", "verifier") else "minimal"
     head_parts = [p for p in (lang_policy, device_block, tier_profile, plan.system_framing) if p]
     brain.extra_system_instruction = "\n\n".join(head_parts)
     return dispatch_prompt, effective_permission, plan, norm_tier, resolved_lang
@@ -899,6 +899,9 @@ class AuraWebHandler(BaseHTTPRequestHandler):
             "/aura_ultra_100.js",
             "/aura_v40_launch.js",
             "/aura_signature_ui.js",
+            "/aura_3d_studio.html",
+            "/aura_voice_hud.html",
+            "/founder_ahmed.jpg",
             "/wp_hacker_blue.jpg",
             "/wp_hacker_green.jpg",
             "/api/pwa/icon.svg",
@@ -983,6 +986,8 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                 data = asset_file.read_bytes()
                 if path.endswith(".jpg") or path.endswith(".jpeg"):
                     ctype_hdr = "image/jpeg"
+                elif path.endswith(".html"):
+                    ctype_hdr = "text/html; charset=utf-8"
                 elif path.endswith(".json"):
                     ctype_hdr = "application/manifest+json; charset=utf-8"
                 else:
