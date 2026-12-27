@@ -105,6 +105,7 @@ from aura_jarvis_hub import JARVIS_HUB
 from aura_live_actions import LIVE_ACTION_HUB
 from aura_live_browser import LIVE_BROWSER
 from aura_models_hub import AURA_MODEL_ROUTER
+import aura_email_bot
 from aura_platform_ext import PLATFORM_EXT
 from aura_workspace_tools import (
     WORKSPACE_TERMINAL,
@@ -1835,6 +1836,31 @@ class AuraWebHandler(BaseHTTPRequestHandler):
             msgs = aura_db.get_admin_chat_messages(user["username"], mark_read_sender="admin")
             self._send_json({"success": True, "username": user["username"], "messages": msgs})
 
+        elif path == "/api/cron/email_bot":
+            cron_secret = (os.environ.get("CRON_SECRET") or "").strip()
+            auth_hdr = str(self.headers.get("Authorization") or "").strip()
+            is_cron_ok = bool(cron_secret and auth_hdr == f"Bearer {cron_secret}")
+            is_admin_ok = False
+            if not is_cron_ok:
+                user = self._get_auth_user()
+                vault_tok = str(self.headers.get("X-Admin-Vault-Token") or "").strip()
+                is_admin_ok = bool(user and aura_membership.verify_admin_vault_token(user, vault_tok))
+            if not (is_cron_ok or is_admin_ok):
+                self._send_json({"success": False, "error": "Unauthorized cron trigger"}, status=401)
+                return
+            self._send_json({"success": True, "summary": aura_email_bot.run_scheduled_email_bot()})
+
+        elif path == "/api/admin/email/status":
+            user = self._get_auth_user()
+            if not user:
+                self._send_json({"success": False, "error": "Authentication required"}, status=401)
+                return
+            vault_tok = str(self.headers.get("X-Admin-Vault-Token") or "").strip()
+            if not aura_membership.verify_admin_vault_token(user, vault_tok):
+                self._send_json({"success": False, "error": "Forbidden: Admin vault authentication required."}, status=403)
+                return
+            self._send_json(aura_email_bot.get_email_bot_admin_summary())
+
         elif path == "/api/admin/chats":
             user = self._get_auth_user()
             if not user:
@@ -2536,6 +2562,12 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                     _resolve_workspace_dir(uid)
                     res["csrf_token"] = aura_db.compute_csrf_token(res["token"])
                     res["user_vault"] = aura_db.export_user_vault(uid)
+                    if fb_email:
+                        threading.Thread(
+                            target=aura_email_bot.maybe_send_welcome_email,
+                            args=(uid, fb_email, fb_name),
+                            daemon=True,
+                        ).start()
                     extra = [("Set-Cookie", self._build_session_cookie(res["token"]))]
                     ap_cookie = self._build_updated_account_proof_cookie(res["user"]["username"], res.get("account_proof", ""))
                     if ap_cookie:
@@ -3575,6 +3607,15 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                 self._send_json({"success": False, "error": "Authentication required"}, status=401)
                 return
             res = aura_db.update_user_profile(user, body if isinstance(body, dict) else {})
+            if res.get("success") and isinstance(res.get("profile"), dict):
+                saved_em = str(res["profile"].get("email") or "").strip()
+                saved_nm = str(res["profile"].get("display_name") or user.get("username") or "").strip()
+                if saved_em and user.get("id"):
+                    threading.Thread(
+                        target=aura_email_bot.maybe_send_welcome_email,
+                        args=(int(user["id"]), saved_em, saved_nm),
+                        daemon=True,
+                    ).start()
             self._send_json(res, status=200 if res.get("success") else 400)
 
         # 5A4. UNIVERSAL REAL PLUGINS API (CONNECT / DISCONNECT / CUSTOM / EXECUTE)
@@ -4963,6 +5004,8 @@ class AuraWebHandler(BaseHTTPRequestHandler):
             "/api/admin/users/set_role",
             "/api/admin/users/force_logout",
             "/api/admin/system/broadcast",
+            "/api/admin/email/run_bot",
+            "/api/admin/email/broadcast",
         ):
             user = self._get_auth_user(body)
             if not user:
@@ -4986,6 +5029,18 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                 aura_db.set_system_config("global_broadcast", bc_obj)
                 aura_db.record_admin_audit(admin_uname, "broadcast_updated", target="global", details=msg[:120] or "cleared")
                 self._send_json({"success": True, "broadcast": bc_obj, "message": "Global broadcast updated live for all users!"})
+            elif path == "/api/admin/email/run_bot":
+                summary = aura_email_bot.run_scheduled_email_bot(max_sends=50)
+                aura_db.record_admin_audit(admin_uname, "email_bot_run", target="users", details=f"sent={summary.get('welcome_sent',0)+summary.get('trial_key_sent',0)+summary.get('comeback_sent',0)}")
+                self._send_json({"success": True, "summary": summary})
+            elif path == "/api/admin/email/broadcast":
+                em_title = str(body.get("title") or "").strip()[:120]
+                em_summary = str(body.get("summary") or "").strip()[:800]
+                raw_hl = body.get("highlights")
+                hl_list = [x.strip() for x in str(raw_hl or "").splitlines() if x.strip()] if isinstance(raw_hl, str) else (raw_hl if isinstance(raw_hl, list) else [])
+                res_em = aura_email_bot.send_product_update_broadcast(em_title, em_summary, hl_list)
+                aura_db.record_admin_audit(admin_uname, "email_update_broadcast", target="opted_in_users", details=em_title[:100])
+                self._send_json(res_em, status=200 if res_em.get("success") else 400)
             elif path == "/api/admin/users/delete":
                 if not target_u or target_u == owner_u:
                     self._send_json({"success": False, "error": "Cannot delete owner account or empty username."}, status=400)

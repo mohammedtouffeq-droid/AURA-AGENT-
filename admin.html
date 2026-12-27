@@ -460,6 +460,30 @@ textarea { resize: vertical; min-height: 76px; line-height: 1.5; }
         <div id="bcStatus" class="status-msg"></div>
       </div>
 
+      <div class="card" style="border-color: rgba(96, 165, 250, 0.28);">
+        <div class="card-head">
+          <div>
+            <div class="card-title">AURA Automated Email Bot &amp; Update Broadcaster</div>
+            <div class="card-sub">Sends branded English emails from <span class="mono" id="ebFromAddr">hello@aura-agent.xyz</span> (Welcome on 1st login, 3-Day Trial Key Reminder, Every-3-Day Project Comeback, &amp; New Update Blasts).</div>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <span class="pill" id="ebStatusPill">Checking...</span>
+            <button type="button" class="btn btn-sm" onclick="runEmailBotNow()">Run 3-Day Email Bot Now</button>
+          </div>
+        </div>
+        <div id="ebMetricsRow" style="display:flex; gap:14px; flex-wrap:wrap; font-size:12px; color:var(--muted);"></div>
+        <div style="display:flex; flex-direction:column; gap:10px; border-top:1px solid var(--border); padding-top:12px;">
+          <div style="font-size:12.5px; font-weight:700; color:#f4f5f7;">Send "New AURA Update" Email to All Opted-In Users</div>
+          <input id="ebUpdateTitle" type="text" maxlength="120" placeholder="Update title (e.g. AURA v50 — Flagship 2.6 Coder & 10 Themes Live)">
+          <textarea id="ebUpdateSummary" rows="2" maxlength="800" placeholder="Write a crisp English summary of what's new in AURA..."></textarea>
+          <textarea id="ebUpdateHighlights" rows="2" maxlength="600" placeholder="Optional highlights (one per line)"></textarea>
+          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary" onclick="sendUpdateEmailBlast()">Send Update Email to All Users</button>
+            <div id="ebActionStatus" class="status-msg"></div>
+          </div>
+        </div>
+      </div>
+
       <div class="card">
         <div class="card-head">
           <div class="card-title">Active Pushed Notifications</div>
@@ -790,6 +814,7 @@ async function refreshAll() {
   loadKeys();
   loadReports();
   loadAudit();
+  loadEmailBotStatus();
 }
 
 function renderOverview(d) {
@@ -930,6 +955,65 @@ async function publishBroadcast(active) {
   const r = await api('/api/admin/system/broadcast', { method: 'POST', body: JSON.stringify({ active, message, level }) });
   st.className = 'status-msg' + (r.ok ? '' : ' err');
   st.textContent = r.ok ? (active ? 'Global broadcast strip is now live.' : 'Global broadcast strip cleared.') : (r.data.error || 'Failed.');
+}
+
+async function loadEmailBotStatus() {
+  const pill = document.getElementById('ebStatusPill');
+  const fromEl = document.getElementById('ebFromAddr');
+  const row = document.getElementById('ebMetricsRow');
+  if (!pill) return;
+  const r = await api('/api/admin/email/status');
+  if (!r.ok || !r.data) { pill.textContent = 'Status unavailable'; return; }
+  const d = r.data;
+  if (fromEl && d.from_address) fromEl.textContent = d.from_address;
+  pill.className = 'pill ' + (d.configured ? 'ok' : 'warn');
+  pill.innerHTML = `<span class="dot"></span>${d.configured ? ('LIVE · ' + esc(d.provider).toUpperCase()) : 'Add RESEND_API_KEY in Vercel'}`;
+  if (row) {
+    row.innerHTML =
+      `<span>Opted-In Users: <strong style="color:#fff;">${Number(d.opted_in_users || 0)}</strong></span>` +
+      `<span>Welcome Sent: <strong style="color:var(--ok);">${Number(d.welcome_emails_sent || 0)}</strong></span>` +
+      `<span>Total Bot Emails Sent: <strong style="color:var(--gold);">${Number(d.total_emails_sent || 0)}</strong></span>`;
+  }
+}
+
+async function runEmailBotNow() {
+  const st = document.getElementById('ebActionStatus');
+  st.className = 'status-msg';
+  st.textContent = 'Running 3-day AURA Email Bot sweep...';
+  const r = await api('/api/admin/email/run_bot', { method: 'POST', body: JSON.stringify({}) });
+  if (r.ok && r.data && r.data.summary) {
+    const s = r.data.summary;
+    st.textContent = s.configured
+      ? `Bot done — Scanned: ${s.scanned}, Welcome: ${s.welcome_sent}, 3-Day Key: ${s.trial_key_sent}, Project Comeback: ${s.comeback_sent}.`
+      : (s.note || 'Add RESEND_API_KEY in Vercel to enable live sending.');
+    loadEmailBotStatus();
+  } else {
+    st.className = 'status-msg err';
+    st.textContent = (r.data && r.data.error) || 'Failed to run email bot.';
+  }
+}
+
+async function sendUpdateEmailBlast() {
+  const st = document.getElementById('ebActionStatus');
+  const title = (document.getElementById('ebUpdateTitle')?.value || '').trim();
+  const summary = (document.getElementById('ebUpdateSummary')?.value || '').trim();
+  const highlights = (document.getElementById('ebUpdateHighlights')?.value || '').trim();
+  if (!title || !summary) {
+    st.className = 'status-msg err';
+    st.textContent = 'Enter both an update title and summary first.';
+    return;
+  }
+  st.className = 'status-msg';
+  st.textContent = 'Sending branded update email to all opted-in users...';
+  const r = await api('/api/admin/email/broadcast', {
+    method: 'POST',
+    body: JSON.stringify({ title, summary, highlights })
+  });
+  st.className = 'status-msg' + (r.ok ? '' : ' err');
+  st.textContent = r.ok
+    ? `Update email delivered to ${r.data.sent || 0} user(s) from ${r.data.from_address}.`
+    : ((r.data && r.data.error) || 'Email broadcast failed.');
+  loadEmailBotStatus();
 }
 
 async function runLiveTrickTest() {
