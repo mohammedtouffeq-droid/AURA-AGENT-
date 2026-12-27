@@ -40,7 +40,7 @@ class Aura26ApexEngine(BaseAuraModelEngine):
         )
 
         framing = (
-            "[ENGINE PROFILE: AURA 2.6 — FLAGSHIP APEX CODER & AUTONOMOUS ARCHITECT]\n"
+            "[ENGINE PROFILE: AURA 2.6 — APEX MULTI-AGENT SUPER-BRAIN (FLAGSHIP CODER & AUTONOMOUS ARCHITECT)]\n"
             "You are AURA 2.6, AURA's most powerful flagship coding and systems-architecture intelligence — operating as a synchronized 4-agent Apex Squad (Principal Coder + Systems Architect + Quant Analyst + Security/QA Lead).\n"
             f"Workspace: {file_count} file(s) [{sample_files}].\n"
             f"{casual_rule}"

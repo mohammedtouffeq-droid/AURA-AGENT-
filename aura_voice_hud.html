@@ -190,7 +190,7 @@
         reply = 'Running AST security audit and repository status check with zero-trust guardrails.';
       } else if (q.includes('key') || q.includes('trial') || q.includes('timer')) {
         tool = 'byok_status_check';
-        reply = 'Checking 24-hour free trial timer and strict personal-key isolation status.';
+        reply = 'Checking 3-day (72h) free trial timer and strict personal-key isolation status.';
       }
       document.getElementById('toolTrace').textContent = JSON.stringify({
         tool,

@@ -7458,8 +7458,8 @@
                         <span class="aura-model-opt-sub">Production code, debugging &amp; systems architecture (Online)</span>
                     </button>
                     <button type="button" class="aura-model-option" id="auraTierBtn_aura-2.6" onclick="selectAuraModelTier('aura-2.6')">
-                        <span class="aura-model-opt-head"><span>AURA 2.6</span><span style="font-size:10px;color:#e5c17b;">WI-FI · Autonomous Co.</span></span>
-                        <span class="aura-model-opt-sub">Multi-agent strategist, builder &amp; QA engine (Online)</span>
+                        <span class="aura-model-opt-head"><span>AURA 2.6</span><span style="font-size:10px;color:#e5c17b;">FLAGSHIP CODER</span></span>
+                        <span class="aura-model-opt-sub">5-stage principal coder, deep architect &amp; security audit</span>
                     </button>
                     <div class="popover-section-title" style="margin-top:4px;">Reasoning Depth</div>
                     <select id="reasoningModeSelect" class="reasoning-select" style="width:100%; border-radius:8px; padding:7px 9px; font-size:12.5px;" aria-label="Reasoning Mode">
@@ -17183,16 +17183,6 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
         }
 
         async function selectAuraModelTier(tierId) {
-            const _rankTier = Number((activeMembershipState && activeMembershipState.rank) || 0);
-            const _ownerTier = typeof isCurrentUserKeyAdmin === 'function' && isCurrentUserKeyAdmin();
-            if (tierId === 'aura-2.6' && _rankTier < 3 && !_ownerTier) {
-                closeComposerPopovers();
-                if (typeof showBridgeToast === 'function') {
-                    showBridgeToast('AURA 2.6 Autonomous Engine requires AURA Plus ($40), Pro ($79), or Ultra ($149).', '#fbbf24');
-                }
-                if (typeof openModelSettings === 'function') openModelSettings('membership');
-                return;
-            }
             syncAuraTierUi(tierId);
             closeComposerPopovers();
             if (!isAuthenticated()) return;
@@ -22649,8 +22639,12 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                 const dot = document.getElementById('notifBellDot');
                 if (dot) dot.style.display = ((!hasPersonalKey && daily.enabled !== false) || adminItems.length > 0) ? 'block' : 'none';
 
-                // Show Daily Personal Key Banner once per configured interval (default 24h) if no personal key yet
-                if (allowAutoBanner && daily.enabled !== false && !hasPersonalKey) {
+                // Show Daily Personal Key Banner once per configured interval only after sign-in (keeps Login Gate clean on desktop & mobile)
+                const signedInForBanner = typeof isAuthenticated === 'function' && isAuthenticated();
+                if (!signedInForBanner) {
+                    const banner = document.getElementById('auraDailyByokBanner');
+                    if (banner) banner.style.display = 'none';
+                } else if (allowAutoBanner && daily.enabled !== false && !hasPersonalKey) {
                     const intervalMs = Math.max(1, Number(daily.interval_hours || 24)) * 3600 * 1000;
                     let lastDismiss = 0;
                     try { lastDismiss = Number(localStorage.getItem(DAILY_BYOK_DISMISS_KEY) || '0'); } catch (_) {}
@@ -23019,10 +23013,10 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
             }, 900);
         })();
     </script>
-    <script src="/aura_theme_engine.js?v=49"></script>
-    <script src="/aura_wallpaper_scroll.js?v=49"></script>
-    <script src="/aura_v40_launch.js?v=49"></script>
-    <script src="/aura_signature_ui.js?v=50"></script>
+    <script src="/aura_theme_engine.js?v=51"></script>
+    <script src="/aura_wallpaper_scroll.js?v=51"></script>
+    <script src="/aura_v40_launch.js?v=51"></script>
+    <script src="/aura_signature_ui.js?v=51"></script>
     <!-- AURA v48: Split-Screen Pro Studio (Live App Preview + Verified Execution Proof, Zero Emojis) -->
     <style>
         #auraProStudioDrawer {

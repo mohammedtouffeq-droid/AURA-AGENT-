@@ -80,8 +80,12 @@
             const saved = localStorage.getItem('aura_v40_theme') || localStorage.getItem('aura_theme_preset');
             if (saved && saved !== 'matte') {
                 apply(saved, false);
+            } else {
+                document.documentElement.setAttribute('data-aura-theme', 'obsidian');
             }
-        } catch (_) {}
+        } catch (_) {
+            document.documentElement.setAttribute('data-aura-theme', 'obsidian');
+        }
     }
 
     global.AuraThemeEngine = {

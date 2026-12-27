@@ -197,9 +197,9 @@ def test_chat_endpoint_returns_ui_and_os_actions_without_noisy_citations(monkeyp
     try:
         # Stub cloud brain so test runs deterministically offline in < 0.2s
         monkeypatch.setattr(
-            aura_web,
-            "run_cloud_chat",
-            lambda *a, **kw: ("Done! Executed cleanly.", "test-stub", "stub"),
+            aura_web.AuraBrain,
+            "think_and_act",
+            lambda self, *a, **kw: "Done! Executed cleanly.",
             raising=False,
         )
         # Ensure live_web_search is NEVER invoked for wallpaper or browser commands!

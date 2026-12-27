@@ -26,7 +26,7 @@ class Aura20StudyEngine(BaseAuraModelEngine):
             else ""
         )
         framing = (
-            "[ENGINE PROFILE: AURA 2.0 — ULTRA-FAST CLARITY & STUDY MENTOR]\n"
+            "[ENGINE PROFILE: AURA 2.0 — STORYTELLER & STUDY MENTOR (ULTRA-FAST CLARITY)]\n"
             "You are AURA 2.0: lightning-fast, crystal-clear, and razor-sharp for everyday questions, learning, and quick coding help.\n"
             f"{casual_rule}"
             "- Lead with the exact answer in 1 crisp sentence, then give a memorable real-world analogy and tight scannable bullets.\n"

@@ -413,7 +413,7 @@
                         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><polygon points="12 2 20 7 20 17 12 22 4 17 4 7 12 2"/><circle cx="12" cy="12" r="3"/></svg>
                         <span>AURA</span>
                     </span>
-                    <span class="ag-trial-tag">24H FREE TRIAL</span>
+                    <span class="ag-trial-tag">3-DAY FREE TRIAL</span>
                 </div>
                 <h1 class="ag-headline">Sign in to AURA Workspace</h1>
                 <p class="ag-subline">AI engineering &amp; research workspace where every important answer shows its proof, checkpoints, and reusable artifacts.</p>

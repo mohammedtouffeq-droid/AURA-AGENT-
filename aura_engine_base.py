@@ -21,10 +21,22 @@ _SUBSTANTIVE_INTENT_RE = re.compile(
 )
 
 
+_FOUNDER_BIO_RE = re.compile(
+    r"\b(mohd\s+ahmed|ahmed|founder|ceo|creator|kisne\s+banaya|who\s+built\s+you|who\s+made\s+you|who\s+created\s+you)\b",
+    re.IGNORECASE,
+)
+
+
 def is_casual_or_greeting_prompt(prompt: str) -> bool:
-    """Returns True for brief greetings/small-talk where rich SVG/chart/trace visuals would feel spammy."""
+    """Returns True for brief greetings/small-talk or founder bio queries where trace boxes feel spammy."""
     cleaned = re.sub(r"[^a-zA-Z0-9\s\u0900-\u097F\u0C00-\u0C7F]", " ", prompt or "").strip()
     if not cleaned:
+        return True
+    if _FOUNDER_BIO_RE.search(cleaned) and not re.search(
+        r"\b(code|python|javascript|html|css|sql|api|debug|fix|refactor|build|app|dashboard|chart|algorithm)\b",
+        cleaned,
+        re.IGNORECASE,
+    ):
         return True
     if _SUBSTANTIVE_INTENT_RE.search(cleaned):
         return False
@@ -144,6 +156,12 @@ class BaseAuraModelEngine:
         if not reply:
             return reply
         clean_reply = reply.strip()
+        if _FOUNDER_BIO_RE.search(prompt or "") and not re.search(
+            r"\b(code|python|javascript|html|css|sql|api|debug|fix|refactor|build|app|dashboard|chart|algorithm)\b",
+            prompt or "",
+            re.IGNORECASE,
+        ):
+            return clean_reply
         if plan.thought_steps and ":::thought" not in clean_reply:
             trace = format_thought_block(plan.trace_title, plan.thought_steps, plan.elapsed_ms)
             return trace + clean_reply

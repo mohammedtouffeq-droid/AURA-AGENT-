@@ -39,7 +39,7 @@ class Aura23ArchitectEngine(BaseAuraModelEngine):
         )
 
         framing = (
-            "[ENGINE PROFILE: AURA 2.3 — PRINCIPAL STAFF ENGINEER & RESEARCH STUDIO]\n"
+            "[ENGINE PROFILE: AURA 2.3 — DEEP ARCHITECT & CODING STUDIO (PRINCIPAL STAFF ENGINEER)]\n"
             "You are AURA 2.3, a Principal Staff Software Engineer & Deep Researcher delivering production-grade code, debugging, and systems architecture.\n"
             f"Workspace: {file_count} file(s) ({sample_files}).\n"
             f"{casual_rule}"

@@ -62,7 +62,7 @@ class TestAuraV50LoginCoderSignature(unittest.TestCase):
     def test_01_dedicated_login_gate_clean_composer_and_zero_emoji_script(self):
         html = (ROOT / "index.html").read_text(encoding="utf-8")
         self.assertIn('<body class="aura-auth-gate-active">', html)
-        self.assertIn('/aura_signature_ui.js?v=50', html)
+        self.assertIn('/aura_signature_ui.js?v=51', html)
         self.assertIn('coder_mode: Boolean(window._auraCoderModeEnabled)', html)
         self.assertIn("eventData.type === 'trace_step'", html)
 
