@@ -22,11 +22,19 @@ _STOP_WORDS = frozenset({
     "concise", "short", "brief", "detailed", "bullets", "bullet", "points", "sentences", "words",
     "steps", "summary", "summarize", "about", "what", "how", "why", "when", "where", "which", "who",
     "compare", "comparison", "difference", "between", "best", "top", "good", "using", "use", "into",
-    "bro", "broo", "brooo", "bhai", "bhaii", "yaar", "right", "now", "keep", "change", "one", "just",
+    "bro", "broo", "brooo", "bhai", "bhaii", "bhaiii", "yaar", "yaaar", "right", "now", "keep", "change", "one", "just",
+    "ye", "yeh", "wo", "woh", "sab", "kya", "hai", "hia", "hain", "tha", "tah", "tu", "tum", "mai", "main", "maine",
+    "mera", "mere", "tera", "tere", "abhi", "kuch", "bata", "batao", "samjh", "samjha", "nahi", "nhi", "kyu", "kyuu",
+    "kaise", "kar", "karo", "karna", "time", "something", "anything", "stuff", "thing", "things", "huh",
 })
 
 _NON_SEARCH_GREETING_RE = re.compile(
     r"^(?:yo+|hey+|hi+|hello+|hlo+|sup|wassup|gm|gn|good\s+(?:morning|afternoon|evening|night)|thanks?|thank\s+you|ok+|okay|cool|nice|done|bye)(?:\s+(?:bro+|bhai+|aura|man|buddy|dude))?[!.?\s]*$",
+    re.I,
+)
+_CONVERSATIONAL_NO_WEB_RE = re.compile(
+    r"\b(?:ye\s+sab\s+kya|kya\s+hai\s+ye|kya\s+hua|samjh\s+nahi|what\s+is\s+this|what\s+was\s+that|why\s+did\s+you|"
+    r"tell\s+me\s+what\s+to\s+build|what\s+should\s+(?:i|we)\s+build|who\s+(?:is\s+mohd\s+ahmed|built\s+you|created\s+you|made\s+you|is\s+your\s+(?:founder|ceo)))\b",
     re.I,
 )
 _LOCAL_ACTION_NO_WEB_RE = re.compile(
@@ -36,15 +44,19 @@ _LOCAL_ACTION_NO_WEB_RE = re.compile(
 
 
 def should_run_web_search(prompt: str) -> bool:
-    """Prevents irrelevant web citations on casual greetings or direct local UI/OS automation commands."""
+    """Prevents irrelevant web citations on casual greetings, conversational follow-ups, or local UI/OS commands."""
     clean = _clean_text(prompt, 240)
     if not clean or clean.startswith("/"):
         return False
     if _NON_SEARCH_GREETING_RE.match(clean):
         return False
+    if _CONVERSATIONAL_NO_WEB_RE.search(clean):
+        return False
     if _LOCAL_ACTION_NO_WEB_RE.search(clean):
         return False
-    return len(distill_search_query(clean, max_terms=4)) >= 2
+    distilled = distill_search_query(clean, max_terms=4)
+    meaningful = [w for w in distilled.split() if w.lower() not in _STOP_WORDS and len(w) >= 2]
+    return len(meaningful) >= 2
 
 
 def _clean_text(val: Any, cap: int = 240) -> str:

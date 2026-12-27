@@ -14694,8 +14694,8 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                 return '```' + (lang || '') + '\n' + cleanInner + '\n```';
             });
 
-            // 1. Extract fenced code blocks first (contents strictly HTML-escaped; charts/visuals cleanly wrapped)
-            text = text.replace(/```([a-zA-Z0-9_-]*)[ \t]*\n([\s\S]*?)```/g, (match, lang, code) => {
+            // 1. Extract fenced code blocks first (line-anchored closing fence prevents nested ``` in JS strings from spilling raw code!)
+            function _replaceFenceBlock(match, lang, code) {
                 const rawLang = (lang || 'code').toLowerCase();
                 const trimmedCode = String(code || '').replace(/^\s*(?:>\s*)+/gm, '').trim();
                 const idx = codeBlocks.length;
@@ -14751,7 +14751,9 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
                     );
                 }
                 return `\x00AURA_CB_${idx}\x00`;
-            });
+            }
+            text = text.replace(/^[ \t]*```([a-zA-Z0-9_-]*)[ \t]*\n([\s\S]*?)^[ \t]*```[ \t]*$/gm, _replaceFenceBlock);
+            text = text.replace(/```([a-zA-Z0-9_-]*)[ \t]*\n([\s\S]*?)```/g, _replaceFenceBlock);
 
             // 2. Extract inline code spans (contents strictly HTML-escaped)
             text = text.replace(/`([^`\n]+)`/g, (match, code) => {

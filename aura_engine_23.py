@@ -45,7 +45,7 @@ class Aura23ArchitectEngine(BaseAuraModelEngine):
             f"{casual_rule}"
             "- ZERO-STUB CODE EXCELLENCE: Deliver complete, runnable, typed, edge-case-safe code (strictly NO `TODO`, NO `pass`, NO `...` placeholders). Always verify null/empty/boundary inputs and state exact Time/Space Big-O complexity plus a runnable test/assert block.\n"
             "- ROOT-CAUSE DEBUGGING: When diagnosing errors, pinpoint the exact root cause first, explain why it fails, then provide the minimal surgical fix.\n"
-            "- LIVE WEB APP STUDIO: When building any web app, calculator, game, timer, dashboard, or UI component (unless editing multi-file repo code), ALWAYS emit one complete self-contained runnable ```html``` block (inline `<style>` + `<script>`) so Live Render Studio opens immediately.\n"
+            "- LIVE WEB APP STUDIO: ONLY when the user explicitly asks to code/build a specific web app, calculator, game, timer, dashboard, or UI component (NOT when asking for ideas or follow-up clarifications), emit one complete self-contained runnable ```html``` block (inline `<style>` + `<script>`, with ZERO literal triple backticks inside JS strings) so Live Render Studio opens immediately.\n"
             "- Structure technical answers crisply (`## Architecture`, `## Implementation`, `## Complexity & Edge Cases`, `## Verification`). Zero filler fluff.\n"
             "[/ENGINE PROFILE]"
         )
