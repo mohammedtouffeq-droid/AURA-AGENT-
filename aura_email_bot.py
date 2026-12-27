@@ -9,9 +9,12 @@ from __future__ import annotations
 import html
 import json
 import os
+import smtplib
 import time
 import urllib.error
 import urllib.request
+from email.mime.multipart import MIMEMultipart
+from email.mime.text import MIMEText
 from typing import Any, Dict, List, Optional, Tuple
 
 import aura_db
@@ -25,10 +28,12 @@ def get_email_bot_config() -> Dict[str, Any]:
     """Returns non-secret provider configuration status for Admin & health checks."""
     resend_key = (os.environ.get("RESEND_API_KEY") or "").strip()
     brevo_key = (os.environ.get("BREVO_API_KEY") or "").strip()
-    sender = (os.environ.get("AURA_EMAIL_FROM") or DEFAULT_FROM).strip() or DEFAULT_FROM
-    provider = "resend" if resend_key else ("brevo" if brevo_key else "unconfigured")
+    smtp_user = (os.environ.get("AURA_SMTP_USER") or "").strip()
+    smtp_pass = (os.environ.get("AURA_SMTP_PASS") or "").strip()
+    sender = (os.environ.get("AURA_EMAIL_FROM") or (f"AURA by Liberty <{smtp_user}>" if smtp_user and not (resend_key or brevo_key) else DEFAULT_FROM)).strip() or DEFAULT_FROM
+    provider = "resend" if resend_key else ("brevo" if brevo_key else ("smtp" if (smtp_user and smtp_pass) else "unconfigured"))
     return {
-        "configured": bool(resend_key or brevo_key),
+        "configured": bool(resend_key or brevo_key or (smtp_user and smtp_pass)),
         "provider": provider,
         "from_address": sender,
         "app_url": APP_URL,
@@ -185,6 +190,25 @@ def send_transactional_email(to_email: str, subject: str, html_body: str, text_b
             return {"sent": False, "provider": "brevo", "reason": f"http_{exc.code}", "detail": err_txt}
         except Exception as exc:
             return {"sent": False, "provider": "brevo", "reason": str(exc)[:180]}
+
+    smtp_user = (os.environ.get("AURA_SMTP_USER") or "").strip()
+    smtp_pass = (os.environ.get("AURA_SMTP_PASS") or "").strip()
+    if smtp_user and smtp_pass:
+        smtp_host = (os.environ.get("AURA_SMTP_HOST") or "smtp.gmail.com").strip()
+        smtp_port = int(os.environ.get("AURA_SMTP_PORT") or "465")
+        msg = MIMEMultipart("alternative")
+        msg["Subject"] = subject[:160]
+        msg["From"] = (os.environ.get("AURA_EMAIL_FROM") or f"AURA by Liberty <{smtp_user}>").strip()
+        msg["To"] = to_email.strip().lower()
+        msg.attach(MIMEText(text_body, "plain", "utf-8"))
+        msg.attach(MIMEText(html_body, "html", "utf-8"))
+        try:
+            with smtplib.SMTP_SSL(smtp_host, smtp_port, timeout=10) as srv:
+                srv.login(smtp_user, smtp_pass)
+                srv.sendmail(smtp_user, [to_email.strip().lower()], msg.as_string())
+            return {"sent": True, "provider": "smtp", "id": f"smtp_{int(time.time())}"}
+        except Exception as exc:
+            return {"sent": False, "provider": "smtp", "reason": str(exc)[:180]}
 
     return {"sent": False, "reason": "not_configured"}
 

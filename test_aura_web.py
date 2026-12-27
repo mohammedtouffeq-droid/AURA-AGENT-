@@ -247,7 +247,7 @@ if (!isExplicitWorkspaceTaskPrompt('Build a website for my portfolio')) throw ne
             self.assertEqual(resp.status, 200)
             set_cookie = resp.headers.get("Set-Cookie", "")
             self.assertIn("HttpOnly", set_cookie)
-            self.assertIn("SameSite=Strict", set_cookie)
+            self.assertIn("SameSite=Lax", set_cookie)
             reg_data = json.loads(resp.read().decode())
         self.assertTrue(reg_data["success"])
         token1 = reg_data["token"]

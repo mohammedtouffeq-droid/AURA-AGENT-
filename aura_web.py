@@ -627,8 +627,8 @@ class AuraWebHandler(BaseHTTPRequestHandler):
         is_https = bool(os.environ.get("VERCEL")) or (self.headers.get("X-Forwarded-Proto", "").lower() == "https")
         secure_attr = "; Secure" if is_https else ""
         if clear:
-            return f"aura_session=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict{secure_attr}"
-        return f"aura_session={token}; Path=/; Max-Age=2592000; HttpOnly; SameSite=Strict{secure_attr}"
+            return f"aura_session=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax{secure_attr}"
+        return f"aura_session={token}; Path=/; Max-Age=2592000; HttpOnly; SameSite=Lax{secure_attr}"
 
     def _extract_cookie_token(self) -> str:
         raw_cookie = self.headers.get("Cookie", "")
