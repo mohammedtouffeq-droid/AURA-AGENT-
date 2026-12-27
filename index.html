@@ -71,7 +71,7 @@
             gap: 14px;
             margin-top: 12px;
         }
-        .main-chat-viewport > section#assistant.assistant, .assistant { position: fixed !important; top: 250vh !important; left: 0; right: 0; z-index: 1; max-width: 720px; margin: 0 auto; border-radius: 14px; padding: 14px 16px; background: rgba(16, 20, 29, 0.68); }
+        section#assistant.assistant { position: relative !important; top: auto !important; margin: 92vh auto 48px !important; max-width: 780px; width: 100%; border-radius: 14px; padding: 14px 16px; background: rgba(16, 20, 29, 0.88); z-index: 2; }
         #agent-app.ns-composed-app [data-ns-slot="chat"] { height: 180px; }
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
@@ -7425,6 +7425,20 @@
                 </div>
 
             </div>
+            <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+                <h2 id="assistant-heading">Ask AURA Core (Open Agentic Web Assistant)</h2>
+                <p>Inspect active AURA Core engines and workspace state, run Red-Team static security audits on code snippets, queue engineering missions, or stamp verified release snapshots.</p>
+                <p class="assistant-note">Your messages and this page's data go directly to the AI provider configured in the settings below. You explicitly confirm any irreversible action before it runs.</p>
+                <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+                <div id="agent-app">
+                    <div data-ns-slot="header"></div>
+                    <div class="assistant-panels">
+                        <div data-ns-slot="chat"></div>
+                        <div data-ns-slot="agents"></div>
+                    </div>
+                    <div data-ns-slot="settings"></div>
+                </div>
+            </section>
         </div>
 
         <!-- Floating Bottom Input Dock (Antigravity-Style Model Left + JARVIS Right) -->
@@ -7600,21 +7614,6 @@
                 AURA by Liberty · Press <span style="font-family:var(--font-code);color:#cbd5e1;">Ctrl+K</span> for Command Palette · Click Stop anytime during generation.
             </div>
         </div>
-
-        <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
-            <h2 id="assistant-heading">Ask AURA Core (Open Agentic Web Assistant)</h2>
-            <p>Inspect active AURA Core engines and workspace state, run Red-Team static security audits on code snippets, queue engineering missions, or stamp verified release snapshots.</p>
-            <p class="assistant-note">Your messages and this page's data go directly to the AI provider configured in the settings below. You explicitly confirm any irreversible action before it runs.</p>
-            <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
-            <div id="agent-app">
-                <div data-ns-slot="header"></div>
-                <div class="assistant-panels">
-                    <div data-ns-slot="chat"></div>
-                    <div data-ns-slot="agents"></div>
-                </div>
-                <div data-ns-slot="settings"></div>
-            </div>
-        </section>
     </main>
 
     <!-- Cursor / Linear Keyboard Command Palette (Ctrl+K / Cmd+K) -->
@@ -12316,6 +12315,9 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
             const name = user.display_name || user.username || 'User';
             userName.innerText = name;
             userAvatar.innerText = name[0].toUpperCase();
+            if (window.AuraV40 && typeof window.AuraV40.syncSidebarAvatar === 'function') {
+                window.AuraV40.syncSidebarAvatar();
+            }
             if (typeof syncIdeRoleBadges === 'function') {
                 syncIdeRoleBadges(user);
             }
@@ -14202,7 +14204,13 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
 
         function scrollChatToBottom() {
             setTimeout(() => {
-                chatContainer.scrollTop = chatContainer.scrollHeight;
+                const stream = document.getElementById('chatStream');
+                if (stream && stream.children.length > 0) {
+                    const target = stream.offsetTop + stream.offsetHeight - chatContainer.clientHeight + 36;
+                    chatContainer.scrollTop = Math.max(0, target);
+                } else {
+                    chatContainer.scrollTop = 0;
+                }
             }, 30);
         }
 

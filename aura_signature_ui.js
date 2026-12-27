@@ -654,7 +654,14 @@
         const strip = document.createElement('div');
         strip.className = 'aura-proof-strip';
 
-        if (pg && pg.total_claims > 0) {
+        const showInlineProof = Boolean(
+            pg && pg.total_claims > 0 && (
+                Number(pg.evidence_backed_claims || 0) > 0 ||
+                Number(pg.evidence_coverage_pct || 0) > 0 ||
+                Boolean(window._auraCoderModeEnabled)
+            )
+        );
+        if (showInlineProof) {
             const c = document.createElement('button');
             c.type = 'button';
             c.className = 'aura-sig-chip';
@@ -696,6 +703,7 @@
             strip.appendChild(t);
         }
 
+        if (!strip.children.length) return;
         if (turnData.bubble && turnData.bubble.parentNode === turnData.turn) {
             turnData.bubble.insertAdjacentElement('afterend', strip);
         } else {

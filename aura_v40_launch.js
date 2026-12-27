@@ -590,10 +590,41 @@ html[data-aura-theme="white"] .v43-btn-back { border-color: rgba(0,0,0,0.18); }
         if (persistToServer === true && global.currentUser && !global.currentUser.isGuest) {
             if (_v40Profile) _v40Profile.theme = resolvedId;
             if (_obDraft) _obDraft.theme = resolvedId;
-            apiCall('/api/user/profile', {
-                method: 'POST',
-                body: JSON.stringify({ theme: resolvedId })
-            }).catch(() => {});
+            apiCall('/api/user/profile', 'POST', { theme: resolvedId }).catch(() => {});
+        }
+    }
+
+    function syncSidebarProfileAvatar(prof) {
+        const p = prof || _v40Profile || {};
+        const avEl = document.getElementById('userAvatar');
+        const nameEl = document.getElementById('userName');
+        const fallbackName = (global.currentUser && (global.currentUser.display_name || global.currentUser.username)) || 'User';
+        const displayName = (p.display_name && String(p.display_name).trim()) || fallbackName;
+        if (nameEl && displayName) nameEl.textContent = displayName;
+        if (!avEl) return;
+        const avUrl = String(p.avatar_url || '').trim();
+        const safeImg = avUrl && (avUrl.startsWith('data:image/') || avUrl === '/founder_ahmed.jpg');
+        const bg = String(p.avatar_bg || '').trim();
+        if (safeImg) {
+            avEl.textContent = '';
+            avEl.style.padding = '0';
+            avEl.style.overflow = 'hidden';
+            avEl.style.background = bg || '#1a2030';
+            const img = document.createElement('img');
+            img.src = avUrl;
+            img.alt = displayName;
+            img.style.cssText = 'width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;';
+            avEl.appendChild(img);
+        } else if (p.avatar_emoji && String(p.avatar_emoji).trim()) {
+            avEl.style.padding = '';
+            avEl.style.overflow = '';
+            avEl.style.background = bg || '#1a2030';
+            avEl.textContent = String(p.avatar_emoji).trim().slice(0, 4);
+        } else {
+            avEl.style.padding = '';
+            avEl.style.overflow = '';
+            if (bg) avEl.style.background = bg;
+            avEl.textContent = (displayName[0] || 'U').toUpperCase();
         }
     }
 
@@ -985,6 +1016,7 @@ html[data-aura-theme="white"] .v43-btn-back { border-color: rgba(0,0,0,0.18); }
                 _v40Profile = r.data.profile;
                 if (_v40Profile.display_name) global.currentUser.display_name = _v40Profile.display_name;
                 if (typeof global.updateUserUI === 'function') global.updateUserUI(global.currentUser);
+                syncSidebarProfileAvatar(_v40Profile);
                 if (typeof global.updateTimeGreeting === 'function') global.updateTimeGreeting();
             }
         }
@@ -1858,8 +1890,9 @@ html[data-aura-theme="white"] .v43-btn-back { border-color: rgba(0,0,0,0.18); }
             if (typeof global.updateUserUI === 'function') global.updateUserUI(global.currentUser);
             if (typeof global.updateTimeGreeting === 'function') global.updateTimeGreeting();
         }
+        syncSidebarProfileAvatar(_v40Profile);
         const savedTheme = _v40Profile.theme || localStorage.getItem('aura_v40_theme') || 'obsidian';
-        applyFullAppTheme(savedTheme);
+        applyFullAppTheme(savedTheme, false);
         if (_v40Trial) updateCreditMeter(_v40Trial);
         if (authData.user.needs_username_setup) {
             startGoogleNewMemberFlow(authData.user, true);
@@ -1973,6 +2006,7 @@ html[data-aura-theme="white"] .v43-btn-back { border-color: rgba(0,0,0,0.18); }
         closeWorkspaceGuide: closeWorkspaceGuide,
         openTour: openWorkspaceGuide,
         applyTheme: applyFullAppTheme,
+        syncSidebarAvatar: syncSidebarProfileAvatar,
         openPluginsModal: openPluginsModal,
         closePluginsModal: closePluginsModal,
         setPluginCat: function (c) { _v40ActivePluginCategory = c; _v40EditingPluginId = null; renderPluginsUI(); },
