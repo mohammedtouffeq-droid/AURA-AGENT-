@@ -472,6 +472,15 @@ def init_database():
     conn = get_connection()
     c = conn.cursor()
 
+    if isinstance(conn, _RemoteLibSQLConnection):
+        try:
+            c.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='aura_time_machine'")
+            if c.fetchone():
+                conn.close()
+                return
+        except Exception:
+            pass
+
     c.execute("""
         CREATE TABLE IF NOT EXISTS users (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -3971,7 +3980,7 @@ SHARED_CREDIT_DAILY_BY_RANK = {
 SHARED_IP_DAILY_CREDIT_CAP = 140  # Anti-secret-multi-account IP guard per UTC day (Owner exempt)
 _SHARED_IP_LEDGER_LOCK = threading.Lock()
 _SHARED_IP_DAILY_LEDGER: Dict[str, Dict[str, Any]] = {}
-ALLOWED_THEMES = ("obsidian", "white", "blue", "graphite", "emerald", "champagne")
+ALLOWED_THEMES = ("obsidian", "white", "blue", "graphite", "emerald", "champagne", "rose", "plum", "indigo", "sunset")
 
 _HEAVY_TASK_KEYWORDS = (
     "build a ", "create a ", "full stack", "fullstack", "full app", "complete app",
@@ -4150,6 +4159,11 @@ def get_user_profile(user: Optional[Dict[str, Any]]) -> Dict[str, Any]:
         theme = "obsidian"
     raw_hl = prof.get("highlights") if isinstance(prof.get("highlights"), list) else []
     clean_hl = [str(x).strip()[:28] for x in raw_hl if str(x).strip()][:4]
+    raw_soc = prof.get("socials") if isinstance(prof.get("socials"), dict) else {}
+    clean_soc = {
+        k: str(raw_soc.get(k) or "").strip()[:120]
+        for k in ("github", "website", "x", "linkedin")
+    }
     return {
         "display_name": str(prof.get("display_name") or "").strip()[:48],
         "email": str(prof.get("email") or "").strip()[:120],
@@ -4157,6 +4171,14 @@ def get_user_profile(user: Optional[Dict[str, Any]]) -> Dict[str, Any]:
         "age": prof.get("age") if isinstance(prof.get("age"), int) else None,
         "dob": str(prof.get("dob") or "").strip()[:16],
         "bio": str(prof.get("bio") or "").strip()[:160],
+        "headline": str(prof.get("headline") or "").strip()[:90],
+        "location": str(prof.get("location") or "").strip()[:60],
+        "banner": str(prof.get("banner") or "obsidian").strip()[:24],
+        "avatar_emoji": str(prof.get("avatar_emoji") or "").strip()[:8],
+        "avatar_bg": str(prof.get("avatar_bg") or "#1a2030").strip()[:24],
+        "avatar_url": str(prof.get("avatar_url") or "").strip()[:260000],
+        "socials": clean_soc,
+        "public_card": bool(prof.get("public_card", True)),
         "highlights": clean_hl,
         "theme": theme,
         "onboarding_completed": bool(prof.get("onboarding_completed", False)),
@@ -4195,6 +4217,27 @@ def update_user_profile(user: Dict[str, Any], updates: Dict[str, Any]) -> Dict[s
             cur["dob"] = ""
     if "bio" in updates:
         cur["bio"] = str(updates.get("bio") or "").strip()[:160]
+    if "headline" in updates:
+        cur["headline"] = str(updates.get("headline") or "").strip()[:90]
+    if "location" in updates:
+        cur["location"] = str(updates.get("location") or "").strip()[:60]
+    if "banner" in updates:
+        cur["banner"] = str(updates.get("banner") or "obsidian").strip()[:24]
+    if "avatar_emoji" in updates:
+        cur["avatar_emoji"] = str(updates.get("avatar_emoji") or "").strip()[:8]
+    if "avatar_bg" in updates:
+        cur["avatar_bg"] = str(updates.get("avatar_bg") or "#1a2030").strip()[:24]
+    if "avatar_url" in updates:
+        av = str(updates.get("avatar_url") or "").strip()
+        if not av or av == "/founder_ahmed.jpg" or (av.startswith("data:image/") and len(av) <= 260000):
+            cur["avatar_url"] = av
+    if "socials" in updates and isinstance(updates.get("socials"), dict):
+        cur["socials"] = {
+            k: str(updates["socials"].get(k) or "").strip()[:120]
+            for k in ("github", "website", "x", "linkedin")
+        }
+    if "public_card" in updates:
+        cur["public_card"] = bool(updates.get("public_card"))
     if "highlights" in updates and isinstance(updates.get("highlights"), list):
         cur["highlights"] = [str(x).strip()[:28] for x in updates["highlights"] if str(x).strip()][:4]
     if "theme" in updates:

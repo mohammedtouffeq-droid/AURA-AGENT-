@@ -791,9 +791,9 @@ html[data-aura-theme="white"] .v43-btn-back { border-color: rgba(0,0,0,0.18); }
             center.classList.remove('wide');
             if (stageEl) stageEl.classList.remove('preview-wall');
             center.innerHTML =
-                `<div class="v43-eyebrow">Final Step · 24-Hour Free Trial &amp; Personal Key Vault</div>` +
+                `<div class="v43-eyebrow">Final Step · 3-Day Free Trial &amp; Personal Key Vault</div>` +
                 `<h1 class="v43-q-title">Connect your personal API key</h1>` +
-                `<p class="v43-q-sub">Every new account includes a <strong>24-hour (1-day) free trial</strong>. After 24 hours, chat locks until you attach your own free Gemini, Groq, or OpenRouter key — once attached, 100% of your requests run strictly on your own isolated key.</p>` +
+                `<p class="v43-q-sub">Every new account includes a <strong>3-day (72-hour) free trial</strong>. After 3 days, chat locks until you attach your own free Gemini, Groq, or OpenRouter key — once attached, 100% of your requests run strictly on your own isolated key.</p>` +
                 `<div class="v43-key-panel">` +
                     `<div style="font-size:13px;line-height:1.65;opacity:0.88;">` +
                         `<strong>1.</strong> Open a free official provider link below ($0 free tier, no credit card).<br>` +
@@ -986,6 +986,14 @@ html[data-aura-theme="white"] .v43-btn-back { border-color: rgba(0,0,0,0.18); }
             age: _obDraft.age || undefined,
             dob: _obDraft.dob || undefined,
             bio: _obDraft.bio !== undefined ? _obDraft.bio : undefined,
+            headline: _obDraft.headline !== undefined ? _obDraft.headline : undefined,
+            location: _obDraft.location !== undefined ? _obDraft.location : undefined,
+            banner: _obDraft.banner || undefined,
+            avatar_emoji: _obDraft.avatar_emoji !== undefined ? _obDraft.avatar_emoji : undefined,
+            avatar_bg: _obDraft.avatar_bg || undefined,
+            avatar_url: _obDraft.avatar_url !== undefined ? _obDraft.avatar_url : undefined,
+            socials: _obDraft.socials && typeof _obDraft.socials === 'object' ? _obDraft.socials : undefined,
+            public_card: _obDraft.public_card !== undefined ? Boolean(_obDraft.public_card) : undefined,
             highlights: Array.isArray(_obDraft.highlights) ? _obDraft.highlights : undefined,
             theme: _obDraft.theme || 'obsidian',
             onboarding_completed: Boolean(markDone),
@@ -1004,6 +1012,11 @@ html[data-aura-theme="white"] .v43-btn-back { border-color: rgba(0,0,0,0.18); }
     function openProfileThemesSetup() {
         injectStyles();
         ensureStage();
+        if (_v40Profile && typeof _v40Profile === 'object') {
+            ['display_name','bio','headline','location','banner','avatar_emoji','avatar_bg','avatar_url','socials','public_card','highlights','theme'].forEach(k => {
+                if (_v40Profile[k] !== undefined && _obDraft[k] === undefined) _obDraft[k] = _v40Profile[k];
+            });
+        }
         _obMode = 'profile_setup';
         renderQuestion();
         document.getElementById(ONBOARD_ID).classList.add('open');

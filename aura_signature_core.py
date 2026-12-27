@@ -876,16 +876,20 @@ class ProjectTwinStore:
     def list_items(cls, user_id: int, include_outdated: bool = True) -> List[Dict[str, Any]]:
         conn = aura_db.get_connection()
         try:
+            uid = int(user_id)
+        except (TypeError, ValueError):
+            return []
+        try:
             c = conn.cursor()
             if include_outdated:
                 c.execute(
                     "SELECT * FROM aura_project_twin WHERE user_id = ? ORDER BY CASE WHEN status='active' THEN 0 ELSE 1 END, created_at DESC LIMIT 60",
-                    (int(user_id),),
+                    (uid,),
                 )
             else:
                 c.execute(
                     "SELECT * FROM aura_project_twin WHERE user_id = ? AND status = 'active' ORDER BY created_at DESC LIMIT 30",
-                    (int(user_id),),
+                    (uid,),
                 )
             return [dict(r) for r in c.fetchall()]
         finally:

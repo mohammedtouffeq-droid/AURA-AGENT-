@@ -2920,7 +2920,7 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                 ProofGraphEngine,
                 VerificationLadder,
             )
-            twin_captured = ProjectTwinStore.auto_extract_from_prompt(user_id, prompt, thread_id=thread_id)
+            twin_captured = ProjectTwinStore.auto_extract_from_prompt(user_id, prompt, thread_id=thread_id) if str(user_id).isdigit() else []
             route_info = CapabilityRouter.classify_and_route(
                 prompt,
                 coder_mode=coder_mode_on,
@@ -3012,7 +3012,8 @@ class AuraWebHandler(BaseHTTPRequestHandler):
             )
             followups = aura_research.generate_smart_followups(prompt, reply, web_used=bool(citations), council_used=council_on)
             ver_report = VerificationLadder.verify_reply_and_workspace(reply, _resolve_workspace_dir(user_id) if coder_mode_on else None)
-            turn_cps = getattr(brain, "last_checkpoints", [])
+            raw_cps = getattr(brain, "last_checkpoints", [])
+            turn_cps = raw_cps if isinstance(raw_cps, list) else []
             proof_graph = ProofGraphEngine.build_proof_graph(
                 prompt,
                 reply,
@@ -3031,7 +3032,7 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                 verification=ver_report,
                 coder_mode=coder_mode_on,
                 deep_research=web_search_on,
-            )
+            ) if str(user_id).isdigit() else None
             self._send_json({
                 "reply": reply,
                 "speech_text": prepare_text_for_speech(reply, resolved_lang),
@@ -3180,7 +3181,7 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                 ProofGraphEngine,
                 VerificationLadder,
             )
-            twin_captured = ProjectTwinStore.auto_extract_from_prompt(user_id, prompt, thread_id=thread_id)
+            twin_captured = ProjectTwinStore.auto_extract_from_prompt(user_id, prompt, thread_id=thread_id) if str(user_id).isdigit() else []
             route_info = CapabilityRouter.classify_and_route(
                 prompt,
                 coder_mode=coder_mode_on,

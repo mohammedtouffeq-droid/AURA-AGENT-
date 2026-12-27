@@ -124,7 +124,7 @@ class TestWeek01FoundationDays04To07(unittest.TestCase):
         st_tl1, tl1 = self._req("GET", "/api/user/trust_ledger", headers=auth_a)
         self.assertEqual(st_tl1, 200)
         self.assertEqual(tl1["memory_count"], 2)
-        self.assertEqual(tl1["trial_24h"]["trial_days"], 1)
+        self.assertEqual(tl1["trial_24h"]["trial_days"], 3)
         self.assertFalse(tl1["key_isolation"]["has_personal_key"])
         self.assertFalse(tl1["key_isolation"]["founder_server_keys_blocked"])
 

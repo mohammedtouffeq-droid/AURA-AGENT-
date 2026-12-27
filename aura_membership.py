@@ -67,9 +67,9 @@ MEMBERSHIP_TIERS: Dict[str, Dict[str, Any]] = {
         "theme": "standard",
         "accent": "#7aa2ff",
         "feature_coverage": "Core Starter",
-        "tagline": "24-hour (1-day) shared trial, then free forever with your own free Google AI Studio or Groq key. Includes 3 live plugins & Desktop OS bridge.",
+        "tagline": "3-day (72h) shared trial, then free forever with your own free Google AI Studio or Groq key. Includes 3 live plugins & Desktop OS bridge.",
         "features": [
-            "1-Day (24h) Trial -> Free Forever with Your Own Free AI Studio / Groq Key",
+            "3-Day (72h) Trial -> Free Forever with Your Own Free AI Studio / Groq Key",
             "Up to 3 Real Live Connected Plugins (Email, GitHub, Weather, RSS & More)",
             "Universal Desktop OS Automation Bridge (127.0.0.1:5055)",
             "NASA Space & Core Wallpapers + Full App Themes (Black, White, Blue)",
