@@ -12156,6 +12156,10 @@ print("AURA Sandbox Verified:", fibonacci(10))</textarea>
 
             const parsedVault = await loadIsolatedUserVault(u);
             const loginPayload = { username: u, password: p, device_label: detectClientDeviceLabel() };
+            if (authMode === 'register' && window._auraPendingRegisterEmail) {
+                loginPayload.email = String(window._auraPendingRegisterEmail).trim();
+                window._auraPendingRegisterEmail = '';
+            }
             if (authMode === 'login') {
                 const storedProof = await loadAccountProofAsync(u);
                 if (storedProof) {

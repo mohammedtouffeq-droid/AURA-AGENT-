@@ -2445,12 +2445,19 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                 return
             username = str(body.get("username", ""))
             password = str(body.get("password", ""))
+            reg_email = str(body.get("email", "") or "").strip().lower()[:120]
             dev_label = self._detect_device_label(body)
             res = aura_db.register_user(username, password, device_label=dev_label)
             res["storage_status"] = aura_db.get_storage_status()
             if res.get("success") and res.get("token"):
                 uid = int(res["user"]["id"])
                 _resolve_workspace_dir(uid)
+                if reg_email and "@" in reg_email:
+                    try:
+                        aura_db.update_user_profile(res["user"], {"email": reg_email})
+                        aura_email_bot.maybe_send_welcome_email(uid, reg_email, str(res["user"].get("display_name") or username))
+                    except Exception:
+                        pass
                 res["csrf_token"] = aura_db.compute_csrf_token(res["token"])
                 res["user_vault"] = aura_db.export_user_vault(uid)
                 extra = [("Set-Cookie", self._build_session_cookie(res["token"]))]
@@ -2563,11 +2570,10 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                     res["csrf_token"] = aura_db.compute_csrf_token(res["token"])
                     res["user_vault"] = aura_db.export_user_vault(uid)
                     if fb_email:
-                        threading.Thread(
-                            target=aura_email_bot.maybe_send_welcome_email,
-                            args=(uid, fb_email, fb_name),
-                            daemon=True,
-                        ).start()
+                        try:
+                            aura_email_bot.maybe_send_welcome_email(uid, fb_email, fb_name)
+                        except Exception:
+                            pass
                     extra = [("Set-Cookie", self._build_session_cookie(res["token"]))]
                     ap_cookie = self._build_updated_account_proof_cookie(res["user"]["username"], res.get("account_proof", ""))
                     if ap_cookie:
@@ -3611,11 +3617,10 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                 saved_em = str(res["profile"].get("email") or "").strip()
                 saved_nm = str(res["profile"].get("display_name") or user.get("username") or "").strip()
                 if saved_em and user.get("id"):
-                    threading.Thread(
-                        target=aura_email_bot.maybe_send_welcome_email,
-                        args=(int(user["id"]), saved_em, saved_nm),
-                        daemon=True,
-                    ).start()
+                    try:
+                        aura_email_bot.maybe_send_welcome_email(int(user["id"]), saved_em, saved_nm)
+                    except Exception:
+                        pass
             self._send_json(res, status=200 if res.get("success") else 400)
 
         # 5A4. UNIVERSAL REAL PLUGINS API (CONNECT / DISCONNECT / CUSTOM / EXECUTE)

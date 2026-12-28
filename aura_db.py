@@ -1324,6 +1324,23 @@ def login_user(
         (username,)
     )
     row = c.fetchone()
+    if not row and "@" in username:
+        # Email + Password login: resolve user whose profile.email matches (case-insensitive)
+        c.execute(
+            "SELECT id, username, password_hash, salt, display_name, settings_json, COALESCE(role, 'user') as role, COALESCE(is_banned, 0) as is_banned, COALESCE(ban_reason, '') as ban_reason FROM users WHERE LOWER(COALESCE(settings_json, '')) LIKE ?",
+            (f"%{username}%",),
+        )
+        for cand in c.fetchall() or []:
+            try:
+                st_c = json.loads(cand["settings_json"] or "{}")
+                prof_c = st_c.get("profile") if isinstance(st_c, dict) else {}
+                em_c = str((prof_c or {}).get("email") or "").strip().lower()
+                if em_c == username:
+                    row = cand
+                    username = str(cand["username"] or username).strip().lower()
+                    break
+            except Exception:
+                continue
     if row and int(row["is_banned"] or 0) == 1:
         reason = str(row["ban_reason"] or "").strip()
         conn.close()
