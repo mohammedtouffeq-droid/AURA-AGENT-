@@ -302,7 +302,7 @@ class _RemoteLibSQLConnection:
         if self.auth_token:
             headers["Authorization"] = f"Bearer {self.auth_token}"
         req = urllib.request.Request(self.url, data=payload, headers=headers, method="POST")
-        with urllib.request.urlopen(req, timeout=15) as resp:
+        with urllib.request.urlopen(req, timeout=15) as resp:  # nosec B310 - HTTPS Turso LibSQL endpoint
             data = json.loads(resp.read().decode("utf-8"))
 
         last_res: Dict[str, Any] = {}

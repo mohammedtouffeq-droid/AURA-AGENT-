@@ -2533,7 +2533,7 @@ class AuraWebHandler(BaseHTTPRequestHandler):
                     method="POST",
                 )
                 try:
-                    with urllib.request.urlopen(req_obj, timeout=10) as lookup_resp:
+                    with urllib.request.urlopen(req_obj, timeout=10) as lookup_resp:  # nosec B310 - hardcoded https://identitytoolkit.googleapis.com
                         lookup_status = lookup_resp.status
                         lookup_raw = lookup_resp.read().decode("utf-8", errors="replace")
                 except urllib.error.HTTPError as http_err:

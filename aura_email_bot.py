@@ -152,7 +152,7 @@ def send_transactional_email(to_email: str, subject: str, html_body: str, text_b
             },
         )
         try:
-            with urllib.request.urlopen(req, timeout=8) as resp:
+            with urllib.request.urlopen(req, timeout=8) as resp:  # nosec B310 - hardcoded HTTPS provider API
                 data = json.loads(resp.read().decode("utf-8", errors="replace") or "{}")
                 return {"sent": True, "provider": "resend", "id": data.get("id", "")}
         except urllib.error.HTTPError as exc:
@@ -187,7 +187,7 @@ def send_transactional_email(to_email: str, subject: str, html_body: str, text_b
             },
         )
         try:
-            with urllib.request.urlopen(req, timeout=8) as resp:
+            with urllib.request.urlopen(req, timeout=8) as resp:  # nosec B310 - hardcoded HTTPS provider API
                 data = json.loads(resp.read().decode("utf-8", errors="replace") or "{}")
                 return {"sent": True, "provider": "brevo", "id": data.get("messageId", "")}
         except urllib.error.HTTPError as exc:

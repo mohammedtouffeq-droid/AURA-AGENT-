@@ -19,7 +19,7 @@
 (function () {
     'use strict';
 
-    let _gateMode = 'login';
+    let _gateMode = 'email';
     let _latestProofGraph = null;
     let _activeSigTab = 'proof';
 
@@ -423,20 +423,22 @@
                     <span>Continue with Google</span>
                 </button>
 
-                <div class="ag-divider">or email / username &amp; password</div>
+                <div class="ag-divider">or sign in with email or username</div>
 
-                <div class="ag-seg-tabs">
-                    <button type="button" id="gateTabLogin" class="ag-seg-tab active">Log In</button>
+                <div class="ag-seg-tabs" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;">
+                    <button type="button" id="gateTabEmail" class="ag-seg-tab active">Email</button>
+                    <button type="button" id="gateTabLogin" class="ag-seg-tab">Username</button>
                     <button type="button" id="gateTabRegister" class="ag-seg-tab">Create Account</button>
                 </div>
 
                 <div id="gateAuthErrorMsg" style="display:none; margin-bottom:10px; padding:8px 10px; border-radius:8px; background:rgba(239,68,68,0.14); border:1px solid rgba(248,113,113,0.35); color:#fca5a5; font-size:11.5px;"></div>
 
                 <form id="gateAuthForm" style="display:flex; flex-direction:column; gap:9px; margin:0;">
-                    <input type="text" id="gateAuthUsername" class="ag-input" placeholder="Email or Username (@handle)" autocomplete="username" autocapitalize="none" spellcheck="false" required minlength="3">
+                    <input type="email" id="gateAuthLoginEmail" class="ag-input" placeholder="Email address (you@example.com)" autocomplete="email" autocapitalize="none" spellcheck="false" required>
+                    <input type="text" id="gateAuthUsername" class="ag-input" placeholder="Username (@handle)" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" style="display:none;">
                     <input type="email" id="gateAuthEmail" class="ag-input" placeholder="Email address (for Welcome &amp; Email Login)" autocomplete="email" autocapitalize="none" spellcheck="false" style="display:none;">
                     <input type="password" id="gateAuthPassword" class="ag-input" placeholder="Password" autocomplete="current-password" required minlength="1">
-                    <button type="submit" id="btnGateAuthSubmit" class="ag-submit-btn">Log In</button>
+                    <button type="submit" id="btnGateAuthSubmit" class="ag-submit-btn">Log In with Email</button>
                 </form>
 
                 <button type="button" id="btnGateGuestAccess" class="ag-guest-btn">Continue as Guest</button>
@@ -451,6 +453,7 @@
         document.getElementById('btnGateGoogleSignIn').addEventListener('click', function () {
             if (typeof window.signInWithGoogle === 'function') window.signInWithGoogle('gate');
         });
+        document.getElementById('gateTabEmail').addEventListener('click', function () { switchGateTab('email'); });
         document.getElementById('gateTabLogin').addEventListener('click', function () { switchGateTab('login'); });
         document.getElementById('gateTabRegister').addEventListener('click', function () { switchGateTab('register'); });
         document.getElementById('btnGateGuestAccess').addEventListener('click', async function () {
@@ -469,6 +472,7 @@
         });
         document.getElementById('gateAuthForm').addEventListener('submit', async function (e) {
             e.preventDefault();
+            const loginEmEl = document.getElementById('gateAuthLoginEmail');
             const uEl = document.getElementById('gateAuthUsername');
             const emEl = document.getElementById('gateAuthEmail');
             const pEl = document.getElementById('gateAuthPassword');
@@ -479,8 +483,9 @@
             const modalErr = document.getElementById('authErrorMsg');
             if (!uEl || !pEl || !modalU || !modalP) return;
             errEl.style.display = 'none';
-            if (typeof window.switchAuthTab === 'function') window.switchAuthTab(_gateMode);
-            modalU.value = uEl.value;
+            const backendMode = _gateMode === 'register' ? 'register' : 'login';
+            if (typeof window.switchAuthTab === 'function') window.switchAuthTab(backendMode);
+            modalU.value = (_gateMode === 'email' && loginEmEl) ? loginEmEl.value.trim() : uEl.value.trim();
             modalP.value = pEl.value;
             window._auraPendingRegisterEmail = (emEl && _gateMode === 'register') ? emEl.value.trim() : '';
             subBtn.disabled = true;
@@ -505,29 +510,41 @@
     }
 
     function switchGateTab(mode) {
-        _gateMode = mode === 'register' ? 'register' : 'login';
+        _gateMode = (mode === 'register' || mode === 'email') ? mode : 'login';
+        const tEm = document.getElementById('gateTabEmail');
         const tIn = document.getElementById('gateTabLogin');
         const tUp = document.getElementById('gateTabRegister');
+        const loginEmEl = document.getElementById('gateAuthLoginEmail');
         const uEl = document.getElementById('gateAuthUsername');
         const emEl = document.getElementById('gateAuthEmail');
         const pwd = document.getElementById('gateAuthPassword');
         const sub = document.getElementById('btnGateAuthSubmit');
         const err = document.getElementById('gateAuthErrorMsg');
         if (err) err.style.display = 'none';
+        if (tEm) tEm.classList.toggle('active', _gateMode === 'email');
         if (tIn) tIn.classList.toggle('active', _gateMode === 'login');
         if (tUp) tUp.classList.toggle('active', _gateMode === 'register');
+        if (loginEmEl) {
+            loginEmEl.style.display = _gateMode === 'email' ? 'block' : 'none';
+            loginEmEl.required = (_gateMode === 'email');
+        }
         if (uEl) {
-            uEl.placeholder = _gateMode === 'register' ? 'Choose Username (@handle)' : 'Email or Username (@handle)';
+            uEl.style.display = _gateMode === 'email' ? 'none' : 'block';
+            uEl.required = (_gateMode !== 'email');
+            uEl.placeholder = _gateMode === 'register' ? 'Choose Username (@handle)' : 'Username (@handle)';
         }
         if (emEl) {
             emEl.style.display = _gateMode === 'register' ? 'block' : 'none';
+            emEl.required = (_gateMode === 'register');
         }
         if (pwd) {
             pwd.minLength = _gateMode === 'register' ? 8 : 1;
             pwd.placeholder = _gateMode === 'register' ? 'Password (min 8 chars, letters + numbers)' : 'Password';
             pwd.autocomplete = _gateMode === 'register' ? 'new-password' : 'current-password';
         }
-        if (sub) sub.textContent = _gateMode === 'register' ? 'Create Account' : 'Log In';
+        if (sub) {
+            sub.textContent = _gateMode === 'register' ? 'Create Account' : (_gateMode === 'email' ? 'Log In with Email' : 'Log In with Username');
+        }
     }
 
     function syncLoginGateState() {
